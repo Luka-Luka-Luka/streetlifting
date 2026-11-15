@@ -66,6 +66,16 @@ th:first-child,td:first-child{text-align:left}
 #nechmsg{border:2px solid var(--av);background:var(--av-bg);color:#000;padding:.5rem .75rem;margin:.5rem 0;font-weight:600}   /* lot 74 B */
 #echange .paire{display:grid;gap:.5rem;border-top:2px solid var(--av);padding-top:.6rem}
 #res{display:none}
+.planche{display:grid;gap:.5rem;border-top:2px solid #999;padding-top:.6rem}
+.pgrille{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem}
+.prep{margin:0;display:grid;gap:.3rem}
+.prep canvas{width:100%;height:auto;border-radius:6px;background:#222;touch-action:manipulation}
+.prep figcaption{font-size:.9rem}
+.pverd{display:grid;grid-template-columns:repeat(3,1fr);gap:.25rem}
+.pverd button{padding:.45rem .2rem;font-size:.9rem;background:#fff;color:#000;border:2px solid #999}
+.pverd button.on[data-v="ok"]{background:#1b7f3b;color:#fff;border-color:#1b7f3b}
+.pverd button.on[data-v="dt"]{background:#b07000;color:#fff;border-color:#b07000}
+.pverd button.on[data-v="ko"]{background:#b00020;color:#fff;border-color:#b00020}
 #bilan td,#bilan th{font-size:1rem}
 </style>
 </head>
@@ -91,7 +101,7 @@ th:first-child,td:first-child{text-align:left}
 
 <section class="carte" id="formulaire"><h2>2. La séance (une seule fois)</h2>
 <div class="grille">
-<label>Mouvement<select id="mouvement"><option value="tractions">Tractions</option></select></label>
+<label>Mouvement<select id="mouvement"><option value="tractions">Tractions</option><option value="dips">Dips</option></select></label>
 <label>Poids de corps (kg)<input id="pdc" inputmode="decimal" autocomplete="off" placeholder="88,1"></label>
 <label>Semaine<input id="semaine" inputmode="numeric" autocomplete="off" placeholder="3"></label>
 <label>Séance<input id="seance" inputmode="numeric" autocomplete="off" placeholder="1"></label>
@@ -100,6 +110,15 @@ th:first-child,td:first-child{text-align:left}
 <label>Variante (toute la séance)<select id="variseance"><option value="">Aucune (normale)</option><option value="hautes">Hautes</option><option value="bloquées">Bloquées</option><option value="stato">Stato</option><option value="pausées">Pausées (en bas)</option><option value="tempo">Tempo</option></select></label>
 </div>
 <p class="petit">Type de séance « Secondaire » (séance secondaire ou légère) met toutes les lignes en « Secondaire » (modifiable ligne par ligne). Semaine, séance et date peuvent rester vides. La date est proposée d'après la vidéo la plus ancienne (son nom, sinon la date de prise de vue enregistrée dans le fichier, sinon aujourd'hui). « Variante (toute la séance) » met la même variante sur toutes les lignes (modifiable ligne par ligne). <b>Si l'app a été ouverte sur ce téléphone, la séance de tractions de la date des vidéos est pré-remplie</b> (prévue, ou telle qu'enregistrée), d'après les séries cochées en 1 : vérifiez chaque ligne. Taper le lest ou les reps d'un back-off le recopie sur les back-offs suivants que vous n'avez pas tapés (de même pour les lignes « Série » et « Secondaire »).</p>
+<div id="dipsreg" hidden style="margin-top:.75rem;display:grid;gap:.5rem;border-top:2px solid var(--bord,#999);padding-top:.6rem">
+<p class="petit"><b>Dips</b> : l'échelle vient des deux marques orange du montant, et la profondeur se juge sur la planche des points bas, après l'analyse. Ces réglages sont gardés sur ce téléphone.</p>
+<div class="grille">
+<label>Écart des marques orange (cm)<input id="dipsecart" inputmode="decimal" autocomplete="off" placeholder="76" value="76"></label>
+<label>Téléphone → montant (m)<input id="dipsdm" inputmode="decimal" autocomplete="off" placeholder="2,40"></label>
+<label>Téléphone → ceinture (m)<input id="dipsdc" inputmode="decimal" autocomplete="off" placeholder="2,10"></label>
+</div>
+<p class="petit">Sans les deux distances, les cm restent approximatifs (le montant et la ceinture ne sont pas à la même distance du téléphone). Filmez à 30 images par seconde ou plus : dans une pièce sombre, le téléphone descend à 14 et les vitesses ne valent plus grand-chose.</p>
+</div>
 <p class="petit" id="prevu" role="status" style="color:var(--fg);font-weight:600"></p></section>
 
 <section class="carte"><h2>3. Analyser</h2>
@@ -4426,10 +4445,323 @@ function demuxerMaison(buf) {
 // <<< BLOC SEANCE36 - FIN >>>
 </script>
 <script>
+// <<< BLOC DIPS - DEBUT >>>
+// Analyse des DIPS (15/11/2026, demande de Luka). Les tractions ne passent jamais par ici :
+// leur calcul (SE, portage au bit du script Python) n'est pas touche.
+// Ce qui change par rapport aux tractions :
+//  - echelle : deux marques fixes ORANGE sur le montant de la tour (ecart saisi, 76 cm par
+//    defaut), et non le fil rose ; facteur de profondeur = distance au montant / distance a
+//    la ceinture, si les deux distances sont donnees ;
+//  - une rep part bras tendus, en haut : on cherche les POINTS BAS (descente d'au moins
+//    PROM_CM), la reference est l'appui bras tendus juste avant, la profondeur est la
+//    descente de la marque depuis cet appui ;
+//  - la marque passe derriere la poignee et l'avant-bras bras tendus : les trous sont
+//    combles (interpolation de suivreMarque) et une montee dont le haut est comble est
+//    dite « fin estimee » ;
+//  - le verdict de profondeur ne vient pas de la marque (le buste plus ou moins penche la
+//    fait descendre plus ou moins) : il vient de Luka, sur la planche des points bas.
+// Pur (sans DOM), n'expose qu'un nom : DIPS. Depend du noyau (masques, composantes,
+// marquesFixes, suivreMarque), de SG (lissage) et de FP (find_peaks).
+(function () {
+  "use strict";
+  const PROM_CM = 6;          // descente minimale d'une rep (la course a la ceinture va de 17 a 21 cm le 15/11)
+  // v186 : S >= 170 et V >= 140 (06/12, dips le soir sous la lampe : a S >= 110 la peau et les bras passaient pour de l'orange ;
+  // bande orange de la ceinture H 11-12 S ~200 V ~190, marques du montant H 13-15 S ~170-195)
+  const ORANGE = { HMIN: 10, HMAX: 19, SMIN: 170, VMIN: 140, AIRE_MIN: 150, DX_MAX: 60, DY_MIN: 200 };
+  const FPS_MINI = 25;
+
+  // masque orange, teinte facon OpenCV (0..179) : rouge max, vert au milieu, bleu min
+  function masqueOrange(data, W, H, stride, etat) {
+    const n = W * H, m = etat.m;
+    for (let i = 0, p = 0; i < n; i++, p += stride) {
+      const r = data[p], g = data[p + 1], b = data[p + 2];
+      let v = 0;
+      if (r >= g && g >= b && r >= ORANGE.VMIN) {
+        const d = r - b;
+        if (d !== 0 && Math.round((255 * d) / r) >= ORANGE.SMIN) {
+          const hh = Math.round((60 * (g - b)) / d / 2);
+          if (hh >= ORANGE.HMIN && hh <= ORANGE.HMAX) v = 1;
+        }
+      }
+      m[i] = v;
+    }
+    return m;
+  }
+  function marquesOrange(data, W, H, stride, etat) {
+    const m = ouverture(masqueOrange(data, W, H, stride, etat), W, H, etat);
+    return composantes(m, W, H, etat).filter((b) => b.aire >= ORANGE.AIRE_MIN);
+  }
+
+  // les deux marques du montant : fixes, l'une au-dessus de l'autre, assez ecartees
+  function echelleTour(fixes, ecartCm) {
+    let best = null;
+    for (let i = 0; i < fixes.length; i++) for (let j = i + 1; j < fixes.length; j++) {
+      const a = fixes[i], b = fixes[j], haut = a.y < b.y ? a : b, bas = a.y < b.y ? b : a;
+      if (Math.abs(haut.x - bas.x) > ORANGE.DX_MAX || bas.y - haut.y < ORANGE.DY_MIN) continue;
+      const note = Math.min(haut.aire, bas.aire);
+      if (!best || note > best.note) best = { note, haut, bas };
+    }
+    if (!best) return null;
+    const d = best.bas.y - best.haut.y;
+    return { pxcm: d / ecartCm, d, dx: best.bas.x - best.haut.x, haut: best.haut, bas: best.bas };
+  }
+
+  const arr = (x, n) => { const f = Math.pow(10, n); return Math.round(x * f) / f; };
+  function argmax(a, i, j) { let k = i; for (let q = i + 1; q < j; q++) if (a[q] > a[k]) k = q; return k; }
+  function mediane(a) { const s = a.slice().sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; }
+
+  // y (px, vers le bas), vus (detection reelle), fps, pxcm (ceinture) -> reps
+  function mesurer(y, vus, fps, pxcm, masse) {
+    const n = y.length;
+    const k = Math.max(5, 2 * Math.floor(0.125 * fps) + 1);
+    const ys = SG.savgolFilter(Float64Array.from(y), k, 2), dy = SG.savgolFilter(Float64Array.from(y), k, 2, { deriv: 1 });
+    let ymax = -Infinity; for (let i = 0; i < n; i++) if (ys[i] > ymax) ymax = ys[i];
+    const h = new Float64Array(n), v = new Float64Array(n), neg = new Float64Array(n);
+    for (let i = 0; i < n; i++) { h[i] = (ymax - ys[i]) / pxcm; v[i] = (-dy[i] * fps) / pxcm / 100; neg[i] = -h[i]; }
+    const bas = FP.findPeaks(neg, { prominence: PROM_CM, distance: Math.max(1, Math.trunc(0.8 * fps)) }).indices.map((x) => x | 0);
+    const reps = [], infos = [];
+    let num = 0;
+    for (let j = 0; j < bas.length; j++) {
+      const b = bas[j], a = j ? bas[j - 1] : 0, c = j + 1 < bas.length ? bas[j + 1] : n;
+      if (b - a < 2) continue;
+      const tAv = argmax(h, a, b);
+      if (h[tAv] - h[b] < PROM_CM) continue;                       // pas d'appui avant ce point bas (montee sur les barres)
+      // reference bras tendus : images VUES seulement (la marque est souvent cachee en haut, l'interpolation n'y vaut rien)
+      let hv = -Infinity; for (let q = a; q < b; q++) if (vus[q] && h[q] > hv) hv = h[q];
+      if (hv === -Infinity) hv = h[tAv];
+      const hautes = []; for (let q = a; q < b; q++) if (vus[q] && h[q] >= hv - 1.5) hautes.push(h[q]);
+      const ref = hautes.length ? mediane(hautes) : hv, prof = ref - h[b];
+      const tAp = argmax(h, b, c), monte = h[tAp] - h[b];
+      if (monte < 0.5 * prof) {
+        if (j === bas.length - 1) { infos.push("descente des barres en fin de video, ignoree"); continue; }
+      }
+      // v186 : montee prise de 10 % a 90 % de la course (point bas -> blocage) : ni la pause au point bas, ni la derive
+      // lente du buste une fois bras tendus (1 a 2 cm le 06/12) ne comptent ; une image isolee fausse ne coupe plus la montee
+      const c10 = h[b] + 0.1 * (h[tAp] - h[b]), c90 = h[b] + 0.9 * (h[tAp] - h[b]);
+      let s = b; while (s < tAp && h[s + 1] <= c10) s++;
+      let t = s; while (t < tAp && h[t] < c90) t++;
+      if (t <= s) t = Math.min(tAp, s + 1);
+      const p = argmax(v, s, t + 1);
+      let u = b; while (u > tAv && h[u - 1] < ref - 1.0) u--;
+      // montee mesuree jusqu'a la derniere image VUE : si la marque disparait avant le haut (poignee, avant-bras),
+      // la vitesse porte sur la partie visible, toujours la meme (la poignee ne bouge pas) ; la rep est dite « fin estimee »
+      // v186 : un trou de 0,6 s au plus (aucune des deux bandes visible, ceinture dans l'ombre des mains) ne coupe pas la montee
+      // quand une bande revient avant le haut : la vitesse moyenne se prend du depart au blocage, le trou est interpole
+      const sautMax = Math.max(3, Math.round(0.6 * fps));
+      let tv = s, trouMontee = 0;
+      while (tv < t) {
+        let q = tv + 1; while (q < n && q <= tv + sautMax + 1 && !vus[q]) q++;
+        if (q >= n || !vus[q]) break;                 // trou trop long : la montee s'arrete a la derniere image vue
+        if (q - tv - 1 > trouMontee) trouMontee = q - tv - 1;
+        tv = Math.min(q, t);
+      }
+      const cache = tv < t;
+      if (cache && tv > s) t = tv;
+      const course = h[t] - h[s], montee = (t - s) / fps;
+      num++;
+      const r = {
+        rep: num, image_debut: s, image_point_bas: b, image_sommet: t,
+        profondeur_cm: arr(prof, 1), course_cm: arr(course, 1), montee_s: arr(montee, 2),
+        vitesse_moy_ms: montee > 0 ? arr(course / 100 / montee, 3) : null, vitesse_pic_ms: arr(v[p], 3),
+        descente_s: arr((b - u) / fps, 2),
+        vitesse_descente_ms: b > u ? arr((ref - h[b]) / 100 / ((b - u) / fps), 3) : null,   // v186 : statistique secondaire
+        puissance_moy_w: masse && montee > 0 ? Math.round((masse * 9.81 * course / 100) / montee) : null,
+      };
+      if (cache) r.fin_estimee = true;
+      if (trouMontee) r.trou_montee_s = arr(trouMontee / fps, 2);
+      if (cache && course < Math.max(8, 0.5 * prof)) {   // marque cachee presque toute la montee : pas de vitesse
+        r.montee_cachee = true; r.vitesse_moy_ms = null; r.vitesse_pic_ms = null; r.puissance_moy_w = null; r.montee_s = null;
+      }
+      if (h[tAp] < ref - Math.max(4, 0.4 * prof)) r.tentative_ratee = true;
+      reps.push(r);
+    }
+    return { reps, infos, h, k };
+  }
+
+  function resume(reps) {
+    const t = reps.filter((r) => !r.tentative_ratee), c = t.filter((r) => r.vitesse_moy_ms != null);
+    if (!t.length) return {};
+    const pr = t.map((r) => r.profondeur_cm);
+    if (!c.length) return { nb_reps: t.length, profondeur_mini_cm: Math.min(...pr), profondeur_maxi_cm: Math.max(...pr) };
+    const a = c[0], z = c[c.length - 1];
+    return { nb_reps: t.length, nb_reps_vitesse: c.length, v_moy_rep1: a.vitesse_moy_ms, v_moy_derniere: z.vitesse_moy_ms,
+      perte_v_moy_pct: c.length > 1 && a.vitesse_moy_ms ? arr((100 * (z.vitesse_moy_ms - a.vitesse_moy_ms)) / a.vitesse_moy_ms, 1) : null,
+      profondeur_mini_cm: Math.min(...pr), profondeur_maxi_cm: Math.max(...pr), puissance_moy_rep1_w: a.puissance_moy_w };
+  }
+
+  const f1 = (x) => String(arr(x, 1)).replace(".", ",");
+
+  // suivi propre aux dips : la marque est souvent coupee par la poignee (aire qui chute de 700 a 100 px) ;
+  // pas de contrainte d'aire forte comme suivreMarque, mais un saut borne qui s'elargit avec le trou.
+  function suivre(tout, fixes) {
+    const n = tout.length;
+    const mobile = (bl) => bl.filter((b) => b.h <= SEUILS.H_MAX && !fixes.some((f) => Math.abs(b.y - f.y) < SEUILS.FIXE && Math.abs(b.x - f.x) < SEUILS.FIXE));
+    let g = -1, ga = 0;
+    for (let i = 0; i < n; i++) for (const b of mobile(tout[i])) if (b.aire > ga) { ga = b.aire; g = i; }
+    if (g < 0) return { erreur: "aucune marque mobile detectee" };
+    const y = new Array(n).fill(NaN), x = new Array(n).fill(NaN);
+    const graine = mobile(tout[g]).reduce((a, b) => (b.aire > a.aire ? b : a));
+    y[g] = graine.y; x[g] = graine.x;
+    const passe = (pas) => {
+      let cur = graine, aire = graine.aire, trou = 0;
+      for (let i = g + pas; i >= 0 && i < n; i += pas) {
+        const lim = 60 + 25 * trou;
+        let best = null, nb = Infinity;
+        for (const b of mobile(tout[i])) {
+          const d = Math.hypot(b.x - cur.x, b.y - cur.y);
+          if (d > lim || b.aire < 0.1 * aire) continue;
+          const note = d - 0.02 * b.aire;
+          if (note < nb) { nb = note; best = b; }
+        }
+        if (!best || trou > 40) { trou++; continue; }
+        cur = best; trou = 0; aire = 0.8 * aire + 0.2 * best.aire; y[i] = best.y; x[i] = best.x;
+      }
+    };
+    passe(1); passe(-1);
+    const vus = y.map((v) => !Number.isNaN(v)), idx = [];
+    for (let i = 0; i < n; i++) if (vus[i]) idx.push(i);
+    const taux = idx.length / n;
+    if (taux < 0.4) return { erreur: "marque perdue sur plus de 60 % de la video" };
+    let trouMax = 0, c = 0; for (const v of vus) { c = v ? 0 : c + 1; if (c > trouMax) trouMax = c; }
+    const yi = y.slice();
+    for (let i = 0, j = 0; i < n; i++) {
+      if (vus[i]) continue;
+      if (i < idx[0]) { yi[i] = y[idx[0]]; continue; }
+      if (i > idx[idx.length - 1]) { yi[i] = y[idx[idx.length - 1]]; continue; }
+      while (idx[j + 1] < i) j++;
+      const a = idx[j], b = idx[j + 1]; yi[i] = y[a] + ((y[b] - y[a]) * (i - a)) / (b - a);
+    }
+    return { erreur: null, y: yi, x: x, vus: vus, taux: taux, trouMax: trouMax };
+  }
+
+  // v186 (06/12/2026) : bande ORANGE cousue sur la ceinture, un peu au-dessus de la rose. Vue au blocage (la rose y est
+  // cachee par la main) et au point bas ; en montee la ceinture passe dans l'ombre des mains et l'une ou l'autre se perd.
+  // Trajectoire = orange quand elle est vue ; sinon rose + ecart rose-orange mesure sur les images proches ou les deux
+  // sont vues (le buste tourne : l'ecart varie de quelques px) ; la rose n'est prise que si elle reste dans la plage des
+  // valeurs orange qui encadrent le trou (au blocage, le masque rose prend aussi la main et la peau sous la lampe).
+  function fusionner(so, tout, fixesR, n, fps) {
+    if (so.erreur) return so;
+    const vo = so.vus, yo = so.y, xo = so.x, y = new Array(n).fill(NaN);
+    for (let i = 0; i < n; i++) if (vo[i]) y[i] = yo[i];
+    const roses = (i) => (tout[i] || []).filter((b) => !fixesR.some((f) => Math.abs(b.y - f.y) < SEUILS.FIXE && Math.abs(b.x - f.x) < SEUILS.FIXE));
+    // ecart rose - orange la ou les deux sont vues : la rose juste sous l'orange (10 a 110 px plus bas, 70 px de cote au plus)
+    const ec = new Array(n).fill(NaN);
+    for (let i = 0; i < n; i++) {
+      if (!vo[i]) continue;
+      let best = null;
+      for (const b of roses(i)) { const dy = b.y - yo[i]; if (dy < 10 || dy > 110 || Math.abs(b.x - xo[i]) > 70) continue; if (!best || dy < best) best = dy; }
+      if (best !== null) ec[i] = best;
+    }
+    const dep = Math.round(0.7 * fps);
+    let ajout = 0;
+    for (let i = 0; i < n; i++) {
+      if (vo[i]) continue;
+      let a = i - 1; while (a >= 0 && !vo[a]) a--;
+      let b = i + 1; while (b < n && !vo[b]) b++;
+      if (a < 0 || b >= n || b - a - 1 > Math.round(1.5 * fps)) continue;
+      // ecart : les images appariees les plus proches avant le trou, sinon apres
+      const av = []; for (let q = a; q >= Math.max(0, a - dep) && av.length < 3; q--) if (!Number.isNaN(ec[q])) av.push(ec[q]);
+      const ap = []; for (let q = b; q <= Math.min(n - 1, b + dep) && ap.length < 3; q++) if (!Number.isNaN(ec[q])) ap.push(ec[q]);
+      const e = av.length ? mediane(av) : ap.length ? mediane(ap) : null;
+      if (e === null) continue;
+      const lo = Math.min(yo[a], yo[b]) - 15, hi = Math.max(yo[a], yo[b]) + 15;
+      const xa = xo[a] + ((xo[b] - xo[a]) * (i - a)) / (b - a), prev = Number.isNaN(y[i - 1]) ? yo[a] + ((yo[b] - yo[a]) * (i - a)) / (b - a) : y[i - 1];
+      let best = null, bd = Infinity;
+      for (const r of roses(i)) {
+        const v = r.y - e; if (v < lo || v > hi || Math.abs(r.x - xa) > 90) continue;
+        const d = Math.abs(v - prev); if (d < bd) { bd = d; best = v; }
+      }
+      if (best !== null) { y[i] = best; ajout++; }
+    }
+    const vus = y.map((v) => !Number.isNaN(v)), idx = [];
+    for (let i = 0; i < n; i++) if (vus[i]) idx.push(i);
+    let trouMax = 0, c = 0; for (const v of vus) { c = v ? 0 : c + 1; if (c > trouMax) trouMax = c; }
+    const yi = y.slice();
+    for (let i = 0, j = 0; i < n; i++) {
+      if (vus[i]) continue;
+      if (i < idx[0]) { yi[i] = y[idx[0]]; continue; }
+      if (i > idx[idx.length - 1]) { yi[i] = y[idx[idx.length - 1]]; continue; }
+      while (idx[j + 1] < i) j++;
+      const a = idx[j], b = idx[j + 1]; yi[i] = y[a] + ((y[b] - y[a]) * (i - a)) / (b - a);
+    }
+    return { erreur: null, y: yi, x: xo, vus: vus, taux: idx.length / n, trouMax: trouMax, source: ajout ? "orange + rose" : "orange", ajoutRose: ajout };
+  }
+
+  // une video : { nom, tout (taches roses {x,y,h,aire} par image), toutO (orange), fps, n }, leg, base
+  function serie(vid, base, reg, analyseLe) {
+    const s = Object.assign({}, base);
+    const non = (msg) => { s.alertes = ["NON ANALYSEE : " + msg]; s.reps = []; s.resume = {}; return s; };
+    if (vid.erreur) return non(String(vid.erreur));
+    const tout = vid.tout, nb = tout.length, fps = vid.fps;
+    s.video = { fichier: vid.nom, fps: arr(fps, 2), nb_images: nb };
+    const fixesO = marquesFixes(vid.toutO, 1), e = echelleTour(fixesO, reg.ecart);
+    if (!e) return non("marques orange du montant introuvables (il en faut deux, l'une au-dessus de l'autre, visibles toute la video)");
+    const fp = reg.dm && reg.dc ? reg.dm / reg.dc : null;
+    const pxcm = e.pxcm * (fp || 1);
+    const fixesR = marquesFixes(tout, 1);
+    // v186 : la bande orange de la ceinture d'abord (les marques fixes du montant sont ecartees), la rose comble ses trous ;
+    // sans bande orange (videos d'avant le 06/12), la rose seule comme en v163
+    const suiviO = suivre(vid.toutO, fixesO);
+    const suivi = suiviO.erreur ? Object.assign({ source: "rose" }, suivre(tout, fixesR)) : fusionner(suiviO, tout, fixesR, nb, fps);
+    if (suivi.erreur) return non(suivi.erreur);
+    const m = mesurer(suivi.y, suivi.vus, fps, pxcm, base.charge_systeme_kg);
+    // abscisse de la marque, image par image (pour cadrer la planche)
+    const xs = suivi.x.map((v) => (Number.isNaN(v) ? null : v));
+    const xm = mediane(xs.filter((x) => x !== null));
+    m.reps.forEach((r) => { const xb = xs[r.image_point_bas]; r.x_point_bas = Math.round(xb !== null ? xb : xm); r.y_point_bas = Math.round(suivi.y[r.image_point_bas]); });
+    const al = [];
+    if (fps < FPS_MINI) al.push("cadence de " + Math.round(fps) + " images/s : vitesses peu fiables (30 ou plus conseille ; plus de lumiere)");
+    if (!fp) al.push("echelle sans facteur de profondeur (distances telephone-montant et telephone-ceinture non donnees) : cm approximatifs");
+    const comptees = m.reps.filter((r) => !r.tentative_ratee);
+    m.reps.filter((r) => r.tentative_ratee).forEach((r) => al.push("rep " + r.rep + " : bras pas tendus en haut, non comptee"));
+    if (base.reps_annoncees && comptees.length !== base.reps_annoncees) al.push(comptees.length + " reps detectees pour " + base.reps_annoncees + " annoncees");
+    const cach = m.reps.filter((r) => r.montee_cachee).map((r) => r.rep);
+    if (cach.length) al.push("marque cachee des le bas de la montee sur " + (cach.length > 1 ? "les reps " : "la rep ") + cach.join(", ") + " : pas de vitesse pour " + (cach.length > 1 ? "elles" : "elle"));
+    const trous = m.reps.filter((r) => r.trou_montee_s).map((r) => r.rep + " (" + String(r.trou_montee_s).replace(".", ",") + " s)");
+    if (trous.length) al.push("ceinture cachee un instant en montee, rep " + trous.join(", rep ") + " : passage interpole, vitesse moyenne du point bas au blocage");
+    const est = m.reps.filter((r) => r.fin_estimee && !r.montee_cachee).map((r) => r.rep);
+    if (est.length) al.push("haut de la montee cache (marque masquee) sur " + (est.length > 1 ? "les reps " : "la rep ") + est.join(", ") + " : vitesse mesuree sur la partie visible de la montee");
+    s.mesure = { repere: "bandes de la ceinture (dips) : " + (suivi.source || "rose"), marqueur: "couleur", px_par_cm: arr(pxcm, 3),
+      echelle: "marques orange du montant, " + f1(reg.ecart) + " cm (" + Math.round(e.d) + " px)" + (fp ? ", facteur de profondeur " + arr(fp, 3) : ""),
+      px_par_cm_tour: arr(e.pxcm, 3), facteur_profondeur: fp ? arr(fp, 3) : null,
+      echelle_epinglee: false, echelle_verifiee: !!fp, taux_detection: arr(suivi.taux, 3), analyse_le: analyseLe, reference: null,
+      trou_max_s: arr(suivi.trouMax / fps, 2), lissage_images: m.k, axe_montant: { dx: arr(e.dx, 1), dy: arr(e.d, 1) } };
+    s.alertes = al;
+    s.resume = resume(m.reps);
+    s.reps = m.reps;
+    s.observations_manuelles = { notes: "" };
+    s.infos = m.infos.concat(["profondeur = descente de la marque depuis l'appui bras tendus ; le verdict se donne sur la planche des points bas", "vitesse = montee moyenne du point bas au blocage ; descente en statistique secondaire (vitesse_descente_ms)"]);
+    return s;
+  }
+
+  // o = { videos: [{ nom, tout, toutO, fps } | { nom, erreur }], entrees (S36.lireSaisieSeance), analyseLe, reg: { ecart, dm, dc } }
+  function analyserSeance(o) {
+    const a = o.entrees.a, noms = o.videos.map((v) => v.nom).slice().sort();
+    const parNom = {}; o.videos.forEach((v) => { parNom[v.nom] = v; });
+    const vote = (k) => { for (const nm of noms) { const l = o.entrees.legendes[nm].leg; if (l[k] !== undefined && l[k] !== null) return l[k]; } return null; };
+    const date = vote("date"), sem = vote("semaine"), sea = vote("seance"), pdc = a.pdc;
+    const series = noms.map((nm, i) => {
+      const leg = o.entrees.legendes[nm].leg;
+      const base = { schema: "velocite-serie/v1", n: i + 1, id: nm.replace(/\.[^.]*$/, ""), date: date, mouvement: "dips", semaine: sem, seance: sea,
+        type_serie: leg.type_serie === undefined ? null : leg.type_serie, variante: leg.variante === undefined ? null : leg.variante,
+        lest_kg: leg.lest_kg, reps_annoncees: leg.reps_annoncees, poids_corps_kg: pdc, legende_ocr: "",
+        charge_systeme_kg: pdc != null && leg.lest_kg != null ? pdc + leg.lest_kg : null };
+      return serie(parNom[nm], base, o.reg, o.analyseLe);
+    });
+    const sortie = { schema: "velocite-seance/v1", date: date, mouvement: "dips", poids_corps_kg: pdc, semaine: sem, seance: sea,
+      script: "seance-telephone, dips", series: series };
+    return { sortie: sortie, nom: "seance-" + (date || "sans-date") + ".json" };
+  }
+
+  globalThis.DIPS = { marquesOrange, echelleTour, mesurer, suivre, fusionner, serie, analyserSeance, PROM_CM, ORANGE };
+})();
+// <<< BLOC DIPS - FIN >>>
+</script>
+<script>
 /* ==================== page : plusieurs videos, un fichier de seance (lot 34 ; ordre et echange : lot 36) ==================== */
 (function () {
 'use strict';
-const PAGE = {"version":"v184","note_v184":"06/12/2026 : filtre soleil (masque vif, ilots ecartes : passages de moins de 1,5 s entre deux bords concordants, a 5-30 cm de la ceinture ; debut ou fin atteints par un bond de plus de 30 px par image ; trous immobiles comptes comme suivis, seuil 85 %), employe quand le normal echoue ou quand normal et soleil se contredisent (nombre de reps ou course a plus de 20 %) ; signale dans les alertes","note_v177":"03/12/2026 : masque de nuit (vif ou blanc a peine rose : R >= 235, B >= 215, G <= min(R,B) - 4, R - G <= 60 ; ou R >= 245, B >= 240, R >= B, G <= B - 2), sur image ramenee a 1920 px de haut, quand le normal et le vif echouent (gommette brulee par la lampe) ; signale dans les alertes","note_v169":"22/11/2026 : a-coups au sommet (arret >= 0,3 s a la hauteur valide puis remontee >= 2 cm) : montee coupee au premier arret, alerte ; mesurer inchange","note_v167":"22/11/2026 : seance et series a analyser choisies (cases), serie du journal transmise a l'outil (rattachement direct), types serie / serie max, date lue dans le fichier si le nom n'en porte pas ; calcul inchange","note_v164":"19/11/2026 : masque vif de secours (S >= 110, teinte <= 4 ou >= 158, V >= 70) quand le suivi normal echoue (iPhone : short et peau pris pour la gommette ; soir : gommette trop sombre au sommet) ; signale dans les alertes","note_v132":"02/11/2026 : seuil de luminosite de la marque 70 -> 100 et saut lateral du suivi borne a 150 px (series du 01/11 : 5 et 4 reps trouvees sur 7)","note_lot90_version":"lot 90","note_lot90":"18/10/2026 : bouton Envoyer vers l'outil (cp-inbox), type Deload ; calcul inchange","note_lot82":"16/10/2026 : type Montee fixe (forme du jour), passe comme une ligne secondaire ; calcul inchange","note_lot74b":"15/10/2026 : reglage des echauffements filmes avant le top set, pre-remplissage decale, alertes de type ; calcul inchange","note_lotR3":"09/10/2026 : variantes pausees et tempo, durees (montee, descente, pauses) affichees ; calcul inchange","note_lot40":"06/10/2026 : pre-remplissage depuis l'app, variante pour toute la seance, recopie des back-offs ; calcul inchange","note_lot39":"05/10/2026 : option Dips retiree du menu Mouvement (pas d'analyse video des dips), calcul inchange","note_lot37":"05/10/2026 : blocs RESUME, SEANCE et SERIE31 modifies (suivi par programmation dynamique, cadrage, tentative ratee) ; empreintes ci-dessous non recalculees","page31_scripts_sha256":"546feb91cfc92a7eff7bc3472a2d18f6e5349cf75940677edeced7b47afdf7ab","decodeur31_sha256":"9de96080119e90ec2202922d92d8a38a4f79a7be21ea869d920eb526664c38e5","S33_sha256":"6b99e5b63dd606424f513fb71c6a1c2a44b2bd25baf297a6f8bae24d26c8a8ae","S34_sha256":"b8065895538f8d7a4dd82a909f63607c3c5e2f6a357baab2f90560105c263fc5","S36_sha256":"124f561fb759e70d632f113eeb4a61e9c1f13b0bed1f84ca0aa7da6e42cd05cc"};
+const PAGE = {"version":"v186","note_v186":"06/12/2026 : dips (reprise de la v163 : marques orange du montant, points bas, planche des points bas et verdict) + bande orange de la ceinture suivie avec la rose (trajectoire cousue, trou de 0,6 s au plus interpole en montee) : vitesse moyenne de montee du point bas au blocage, vitesse de descente en secondaire ; masque orange S >= 170, V >= 140 ; tractions inchangees","note_v184":"06/12/2026 : filtre soleil (masque vif, ilots ecartes : passages de moins de 1,5 s entre deux bords concordants, a 5-30 cm de la ceinture ; debut ou fin atteints par un bond de plus de 30 px par image ; trous immobiles comptes comme suivis, seuil 85 %), employe quand le normal echoue ou quand normal et soleil se contredisent (nombre de reps ou course a plus de 20 %) ; signale dans les alertes","note_v177":"03/12/2026 : masque de nuit (vif ou blanc a peine rose : R >= 235, B >= 215, G <= min(R,B) - 4, R - G <= 60 ; ou R >= 245, B >= 240, R >= B, G <= B - 2), sur image ramenee a 1920 px de haut, quand le normal et le vif echouent (gommette brulee par la lampe) ; signale dans les alertes","note_v169":"22/11/2026 : a-coups au sommet (arret >= 0,3 s a la hauteur valide puis remontee >= 2 cm) : montee coupee au premier arret, alerte ; mesurer inchange","note_v167":"22/11/2026 : seance et series a analyser choisies (cases), serie du journal transmise a l'outil (rattachement direct), types serie / serie max, date lue dans le fichier si le nom n'en porte pas ; calcul inchange","note_v164":"19/11/2026 : masque vif de secours (S >= 110, teinte <= 4 ou >= 158, V >= 70) quand le suivi normal echoue (iPhone : short et peau pris pour la gommette ; soir : gommette trop sombre au sommet) ; signale dans les alertes","note_v132":"02/11/2026 : seuil de luminosite de la marque 70 -> 100 et saut lateral du suivi borne a 150 px (series du 01/11 : 5 et 4 reps trouvees sur 7)","note_lot90_version":"lot 90","note_lot90":"18/10/2026 : bouton Envoyer vers l'outil (cp-inbox), type Deload ; calcul inchange","note_lot82":"16/10/2026 : type Montee fixe (forme du jour), passe comme une ligne secondaire ; calcul inchange","note_lot74b":"15/10/2026 : reglage des echauffements filmes avant le top set, pre-remplissage decale, alertes de type ; calcul inchange","note_lotR3":"09/10/2026 : variantes pausees et tempo, durees (montee, descente, pauses) affichees ; calcul inchange","note_lot40":"06/10/2026 : pre-remplissage depuis l'app, variante pour toute la seance, recopie des back-offs ; calcul inchange","note_lot39":"05/10/2026 : option Dips retiree du menu Mouvement (pas d'analyse video des dips), calcul inchange","note_lot37":"05/10/2026 : blocs RESUME, SEANCE et SERIE31 modifies (suivi par programmation dynamique, cadrage, tentative ratee) ; empreintes ci-dessous non recalculees","page31_scripts_sha256":"546feb91cfc92a7eff7bc3472a2d18f6e5349cf75940677edeced7b47afdf7ab","decodeur31_sha256":"9de96080119e90ec2202922d92d8a38a4f79a7be21ea869d920eb526664c38e5","S33_sha256":"6b99e5b63dd606424f513fb71c6a1c2a44b2bd25baf297a6f8bae24d26c8a8ae","S34_sha256":"b8065895538f8d7a4dd82a909f63607c3c5e2f6a357baab2f90560105c263fc5","S36_sha256":"124f561fb759e70d632f113eeb4a61e9c1f13b0bed1f84ca0aa7da6e42cd05cc"};
 const CAL = JSON.parse(document.getElementById('calibration').textContent);
 const K = 1;                                  // definitif depuis le lot 15
 const COMMUNS = S34.COMMUNS, PAR_VIDEO = S36.PAR_VIDEO;   // + variante (lot 36)
@@ -4538,7 +4870,7 @@ function infoImage(f) {
 }
 
 // decodage et taches : la boucle de la page du lot 29 (elle-meme celle du prototype)
-async function decoder(fichier) {
+async function decoder(fichier, dips) {
   if (!window.isSecureContext) throw new Echec('Page ouverte sans https', "Le décodeur vidéo du navigateur n'est disponible que sur une adresse sécurisée.",
     "Ouvrez la page par son adresse https://…github.io/… (celle donnée dans la passation).");
   if (!('VideoDecoder' in window)) throw new Echec('Navigateur sans décodeur vidéo (WebCodecs)', "Ce navigateur ne propose pas VideoDecoder.",
@@ -4582,6 +4914,10 @@ async function decoder(fichier) {
   let cxN = null;
   if (kN > 1) { const cvN = document.createElement('canvas'); cvN.width = cwN; cvN.height = chN; cxN = cvN.getContext('2d', { willReadFrequently: true, alpha: false }); }
   const etatN = nouvelEtat(cwN, chN);
+  // v-dips : marques orange du montant, et une vignette JPEG (demi-taille) par image pour la planche des points bas
+  const etatO = dips ? nouvelEtat(cw, ch) : null, toutO = [], vignettes = [];
+  let cvv = null, cxv = null;
+  if (dips) { cvv = document.createElement('canvas'); cvv.width = Math.round(cw / 2); cvv.height = Math.round(ch / 2); cxv = cvv.getContext('2d', { alpha: false }); }
   let image0 = null, attente = [], fini = false, erreurDec = null, apresBoucle = 0;
   const dec = new VideoDecoder({ output: (f) => attente.push(f), error: (e) => { erreurDec = e; } });
   dec.configure(cfg);
@@ -4609,6 +4945,11 @@ async function decoder(fichier) {
     tout.push(marques(px, cw, ch, 4, etatM, aireMin).map((b) => [b.x, b.y, b.h, b.aire]));
     toutV.push(marques(px, cw, ch, 4, etatV, aireMin, true).map((b) => [b.x, b.y, b.h, b.aire]));   // v164
     toutN.push(marques(cxN ? cxN.getImageData(0, 0, cwN, chN).data : px, cwN, chN, 4, etatN, aireMin, 'nuit').map((b) => [b.x, b.y, b.h, b.aire]));   // v177
+    if (dips) {
+      toutO.push(DIPS.marquesOrange(px, cw, ch, 4, etatO).map((b) => [b.x, b.y, b.h, b.aire]));
+      cxv.drawImage(cv, 0, 0, cvv.width, cvv.height);
+      vignettes.push(new Promise((ok) => cvv.toBlob((b) => ok(b), 'image/jpeg', 0.7)));
+    }
     if (tout.length % 5 === 0) {
       const ms = (performance.now() - t1) / tout.length, reste = Math.max(0, (n - tout.length) * ms / 1000);
       barre(tout.length / n);
@@ -4621,7 +4962,8 @@ async function decoder(fichier) {
   try { dec.close(); } catch (e) {}
   if (attente.length) { apresBoucle = attente.length; for (const f of attente) f.close(); attente = []; }
   barre(1);
-  return { tout, toutV, toutN, cwN, chN, tus, image0, n, apresBoucle, fc, fpsPage: dureeS > 0 ? (n - 1) / dureeS : 0, rot, cw, ch, m,
+  const vigs = dips ? await Promise.all(vignettes) : null;
+  return { toutO: dips ? toutO : null, vignettes: vigs, tout, toutV, toutN, cwN, chN, tus, image0, n, apresBoucle, fc, fpsPage: dureeS > 0 ? (n - 1) / dureeS : 0, rot, cw, ch, m,
     duree_s: Math.round((performance.now() - t1) / 100) / 10 };
 }
 // ---- fin de l'emprunt ----
@@ -4663,7 +5005,7 @@ async function analyser(entrees, analyseLe, saisie) {
     barre(0);
     let d = null, err = null;
     try {
-      d = await decoder(f);
+      d = await decoder(f, $('mouvement').value === 'dips');
       if (d.tout.length !== d.n) throw new Echec('Des images manquent', 'Le décodeur a rendu ' + d.tout.length + ' images sur ' + d.n + '.', '', 'images rendues après la boucle : ' + d.apresBoucle);
     } catch (e) {
       if (e instanceof Echec && FATALS.indexOf(e.titre) >= 0) throw e;   // le navigateur, pas la video
@@ -4684,7 +5026,7 @@ async function analyser(entrees, analyseLe, saisie) {
       if (vif) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 1;
       if (soleil) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 'soleil';
       if (nuit) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 'nuit';
-      const vid = { nom: f.name, tout: nuit ? d.toutN : (vif || soleil) ? d.toutV : d.tout, fps: d.fc.fps };
+      const vid = { toutO: d.toutO, vignettes: d.vignettes, nom: f.name, tout: nuit ? d.toutN : (vif || soleil) ? d.toutV : d.tout, fps: d.fc.fps };
       if (soleil) vid.soleil = true;
       videos.push(vid);
       controles.push({ video: f.name, taille_octets: f.size, fps: d.fc, fps_page: d.fpsPage, images_annoncees: d.n, images_mesurees: d.tout.length,
@@ -4706,6 +5048,7 @@ async function analyser(entrees, analyseLe, saisie) {
 // le calcul des series et tout ce qui suit le decodage ; echange = null (calcul du lot 34)
 // ou { a, b } (legendes des videos a et b echangees, a partir des memes taches)
 function finir(entrees, saisie, echange) {
+  if (entrees.a && entrees.a.mouvement === 'dips') return finirDips(entrees, saisie);
   const videos = memo.videos, controles = memo.controles, analyseLe = memo.analyseLe;
   const r = S34.analyserSeance({ videos, entrees, analyseLe, cal: CAL });
   (r.sortie.series || []).forEach((sr) => {   // v164
@@ -4743,6 +5086,101 @@ function finir(entrees, saisie, echange) {
   proposerEchanges(r.sortie, saisie, echange);
   const non = vs.filter((v) => !v.analysee).length;
   etat((echange ? 'Refait avec les légendes échangées. ' : '') + 'Terminé : ' + vs.length + ' série' + (vs.length > 1 ? 's' : '') + (non ? ', dont ' + non + ' non analysée' + (non > 1 ? 's' : '') : '') + '.');
+}
+
+// ---- v-dips : analyse des dips, planche des points bas et verdict de profondeur ----
+const CLE_DIPS = 'cp-dips-reglages';
+const nbr = (t) => { const x = parseFloat(String(t || '').replace(',', '.')); return Number.isFinite(x) && x > 0 ? x : null; };
+function lireRegDips() {
+  return { ecart: nbr($('dipsecart').value) || 76, dm: nbr($('dipsdm').value), dc: nbr($('dipsdc').value) };
+}
+function montrerRegDips() { $('dipsreg').hidden = $('mouvement').value !== 'dips'; }
+(function () {
+  try { const r = JSON.parse(localStorage.getItem(CLE_DIPS) || 'null'); if (r) { if (r.ecart) $('dipsecart').value = String(r.ecart).replace('.', ','); if (r.dm) $('dipsdm').value = String(r.dm).replace('.', ','); if (r.dc) $('dipsdc').value = String(r.dc).replace('.', ','); } } catch (e) {}
+  for (const i of ['dipsecart', 'dipsdm', 'dipsdc']) $(i).addEventListener('change', () => { try { localStorage.setItem(CLE_DIPS, JSON.stringify(lireRegDips())); } catch (e) {} });
+  $('mouvement').addEventListener('change', montrerRegDips); montrerRegDips();
+})();
+let dipsCourant = null;
+const tablo = (bl) => bl.map((t) => ({ x: t[0], y: t[1], h: t[2], aire: t[3] }));
+function fichierDips() {
+  const r = dipsCourant;
+  let fs = null;
+  try { fs = S34.fichierSeance(r.sortie, r.nom); }
+  catch (e) { throw new Echec('Fichier de séance impossible', "Le résultat s'affiche, mais le fichier de séance n'a pas pu être fabriqué.", "Faites une capture d'écran de ce cadre.", e.message); }
+  if (blobSeance) URL.revokeObjectURL(blobSeance);
+  if (!fs) { $('fseance').style.display = 'none'; texteSeance = null; return; }
+  const blob = new Blob([fs.texte], { type: 'application/json' });
+  blobSeance = URL.createObjectURL(blob); nomSeance = fs.nom; texteSeance = fs.texte; $('sendmsg').textContent = ''; $('send').disabled = false;
+  $('fseance-nom').textContent = fs.nom + ' · dips · ' + r.sortie.series.length + ' série' + (r.sortie.series.length > 1 ? 's' : '') + ' · ' + (blob.size / 1024).toFixed(1).replace('.', ',') + ' Ko';
+  $('fseance').style.display = 'grid';
+}
+function finirDips(entrees, saisie) {
+  const reg = lireRegDips();
+  try { localStorage.setItem(CLE_DIPS, JSON.stringify(reg)); } catch (e) {}
+  const vids = memo.videos.map((v) => v.erreur ? { nom: v.nom, erreur: v.erreur } : { nom: v.nom, fps: v.fps, tout: v.tout.map(tablo), toutO: (v.toutO || []).map(tablo) });
+  dipsCourant = DIPS.analyserSeance({ videos: vids, entrees, analyseLe: memo.analyseLe, reg });
+  const sortie = dipsCourant.sortie, vs = S34.vues(sortie);
+  afficher(vs, sortie);
+  planches(sortie);
+  const controle = { format: 'seance-telephone, dips', saisie, entrees, analyseLe: memo.analyseLe, reglages: reg, videos: memo.controles.map((c) => Object.assign({}, c)),
+    toutO: memo.videos.map((v) => v.toutO || null), sortie, navigateur: navigator.userAgent, page: PAGE, page_masquee_pendant_la_mesure: masquee };
+  if (blobUrl) URL.revokeObjectURL(blobUrl);
+  blobUrl = URL.createObjectURL(new Blob([JSON.stringify(controle)], { type: 'application/json' }));
+  nomControle = 'seance-' + (sortie.date || 'sans-date') + '.dips.controle.json';
+  $('controle').style.display = 'grid';
+  fichierDips();
+  const non = vs.filter((v) => !v.analysee).length;
+  etat('Terminé : ' + vs.length + ' série' + (vs.length > 1 ? 's' : '') + (non ? ', dont ' + non + ' non analysée' + (non > 1 ? 's' : '') : '') + '. Jugez la profondeur sur la planche des points bas, puis envoyez.');
+}
+// planche : l'image du point bas de chaque rep, cadrée au-dessus de la marque (épaule et coude) ;
+// toucher l'image trace une ligne perpendiculaire au montant (à poser sur le coude) ; verdict par rep
+const VERDICTS = [['ok', 'Valide'], ['dt', 'Limite'], ['ko', 'Pas valide']];
+function planches(sortie) {
+  const series = document.querySelectorAll('#r-series .serie');
+  sortie.series.forEach((s, iv) => {
+    const zone = series[iv]; if (!zone || !s.reps || !s.reps.length) return;
+    const vid = memo.videos.find((v) => v.nom === (s.video && s.video.fichier));
+    if (!vid || !vid.vignettes) return;
+    const ax = (s.mesure && s.mesure.axe_montant) || { dx: 0, dy: 1 };
+    const box = el('div', { class: 'planche' });
+    box.appendChild(el('h3', {}, 'Planche des points bas'));
+    box.appendChild(el('p', { class: 'petit' }, "Touchez l'image à hauteur du coude : une ligne perpendiculaire au montant s'y trace. L'épaule doit arriver sur cette ligne ou dessous. Puis donnez votre verdict : « Limite » compte la rep, mais comme douteuse."));
+    const grille = el('div', { class: 'pgrille' });
+    s.reps.forEach((r) => {
+      const fig = el('figure', { class: 'prep' });
+      const cvs = el('canvas', { width: '300', height: '380', 'aria-label': 'Point bas de la rep ' + r.rep });
+      fig.appendChild(cvs);
+      fig.appendChild(el('figcaption', {}, 'Rep ' + r.rep + ' · descente ' + virgule(r.profondeur_cm, 1) + ' cm' + (r.tentative_ratee ? ' · non comptée' : '')));
+      const bt = el('div', { class: 'pverd' });
+      const peindre = () => bt.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === r.juge));
+      for (const [c, t] of VERDICTS) {
+        const b = el('button', { type: 'button', 'data-v': c }, t);
+        b.addEventListener('click', () => { r.juge = r.juge === c ? undefined : c; if (!r.juge) delete r.juge; peindre(); fichierDips(); });
+        bt.appendChild(b);
+      }
+      fig.appendChild(bt); grille.appendChild(fig); peindre();
+      // image : cadre de 460 × 582 px (pleine taille) autour du buste, au-dessus de la marque ; vignettes à demi-taille
+      const blob = vid.vignettes[r.image_point_bas];
+      if (!blob) return;
+      createImageBitmap(blob).then((img) => {
+        const ctx = cvs.getContext('2d'), w = 460, hh = 582;
+        const x0 = Math.max(0, Math.min(img.width * 2 - w, r.x_point_bas - 300)), y0 = Math.max(0, Math.min(img.height * 2 - hh, r.y_point_bas - 460));
+        let ligne = null;
+        const dessiner = () => {
+          ctx.drawImage(img, x0 / 2, y0 / 2, w / 2, hh / 2, 0, 0, cvs.width, cvs.height);
+          if (ligne !== null) {
+            const n = Math.hypot(ax.dx, ax.dy) || 1, ux = ax.dy / n, uy = -ax.dx / n;   // perpendiculaire au montant
+            ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2; ctx.beginPath();
+            ctx.moveTo(ligne.x - ux * 400, ligne.y - uy * 400); ctx.lineTo(ligne.x + ux * 400, ligne.y + uy * 400); ctx.stroke();
+          }
+        };
+        dessiner();
+        cvs.addEventListener('click', (ev) => { const b = cvs.getBoundingClientRect(); ligne = { x: (ev.clientX - b.left) * cvs.width / b.width, y: (ev.clientY - b.top) * cvs.height / b.height }; dessiner(); });
+      }).catch(() => {});
+    });
+    box.appendChild(grille);
+    zone.appendChild(box);
+  });
 }
 
 function nomLeg(l) { return (l.type_serie || 'type ?') + ' ' + (l.lest_kg === '' ? '?' : String(l.lest_kg).replace('.', ',')) + ' kg × ' + (l.reps_annoncees || '?') + (l.variante ? ' · ' + l.variante : ''); }
@@ -4786,7 +5224,8 @@ function afficher(vs, sortie) {
   // v148 : seuil personnel lu dans le stockage du site (cp-seances-page, écrit par l'outil)
   let seuils = null; try { seuils = (JSON.parse(localStorage.getItem('cp-seances-page') || 'null') || {}).seuils || null; } catch (e) { seuils = null; }
   const hRep = (r) => r.hauteur_cm != null ? r.hauteur_cm : (r.hauteur_sommet_cm != null ? r.hauteur_sommet_cm : null);
-  const seuilPage = (v) => { if (!seuils) return null; const ref = (v.reps || []).some((r) => r.hauteur_cm != null) ? 'depart' : 'bas';
+  const dipsS = sortie.mouvement === 'dips';   // v-dips : profondeur au lieu de la hauteur, pas de seuil (le verdict se donne sur la planche)
+  const seuilPage = (v) => { if (!seuils || dipsS) return null; const ref = (v.reps || []).some((r) => r.hauteur_cm != null) ? 'depart' : 'bas';
     return seuils[(sortie.mouvement || 'tractions') + '|' + ref] || null; };
   $('res-titre').textContent = (sortie.mouvement === 'dips' ? 'Dips' : 'Tractions') + ' · ' + (sortie.date || 'sans date') +
     (sortie.semaine ? ' · semaine ' + sortie.semaine : '') + (sortie.seance ? ' · séance ' + sortie.seance : '');
@@ -4811,21 +5250,22 @@ function afficher(vs, sortie) {
     if (v.analysee) {
       // v148, lot B Vitesse (audit Vitesse, 19) : votre seuil (écrit par l'outil), reps sous le seuil marquées dès l'analyse
       const su = seuilPage(v), sous = su ? v.reps.filter((r) => !r.tentative_ratee && hRep(r) != null && hRep(r) < su.valide).length : 0;
-      d.appendChild(el('p', {}, v.nb_reps + ' reps · perte ' + (v.perte_v_moy_pct === null ? '—' : virgule(v.perte_v_moy_pct, 1) + ' %') + ' · hauteur mini ' + virgule(v.hauteur_mini_cm, 1) + ' cm' +
+      const rsS = (sortie.series[iv] && sortie.series[iv].resume) || {};
+      d.appendChild(el('p', {}, v.nb_reps + ' reps · perte ' + (v.perte_v_moy_pct == null ? '—' : virgule(v.perte_v_moy_pct, 1) + ' %') + (dipsS ? ' · descente de ' + virgule(rsS.profondeur_mini_cm, 1) + ' à ' + virgule(rsS.profondeur_maxi_cm, 1) + ' cm' : ' · hauteur mini ' + virgule(v.hauteur_mini_cm, 1) + ' cm') +
         (su ? ' · votre seuil ' + virgule(su.valide, 1) + ' cm : ' + (sous ? sous + ' rep' + (sous > 1 ? 's' : '') + ' sous le seuil' : 'toutes au-dessus') : '')));
       if (su) d.appendChild(el('p', { class: 'petit' }, 'Seuil tiré de vos jugements (' + su.n + ' reps) dans l\'outil. Une rep à moins de 1,3 cm du seuil est douteuse : à juger dans l\'outil.'));
       const t = el('table'); const th = el('thead'); const h = el('tr');
       const sr = (sortie.series[iv] && sortie.series[iv].reps) || [], du = SR3.durees(sr, va);   // lot R3
-      for (const x of ['Rep', 'Hauteur cm', 'V. moy. m/s', 'Pointe m/s'].concat(du.cols.map((c) => c.lab))) h.appendChild(el('th', {}, x));
+      for (const x of ['Rep', dipsS ? 'Descente cm' : 'Hauteur cm', 'V. moy. m/s', 'Pointe m/s'].concat(dipsS ? ['Descente m/s'] : []).concat(du.cols.map((c) => c.lab))) h.appendChild(el('th', {}, x));
       th.appendChild(h); t.appendChild(th); const b = el('tbody');
-      for (const r of v.reps) { const l = el('tr'); for (const x of [String(r.rep), virgule(r.hauteur_cm, 1) + (r.tentative_ratee ? ' \u274c non comptée' : su && hRep(r) != null && hRep(r) < su.valide ? ' \u26a0 sous le seuil' : ''), virgule(r.vitesse_moy_ms, 3), virgule(r.vitesse_pic_ms, 3)].concat(du.cols.map((c) => SR3.cellule(sr, r.rep, c.k)))) l.appendChild(el('td', {}, x)); b.appendChild(l); }
+      for (const r of v.reps) { const l = el('tr'); const rs = sr.find((q) => q.rep === r.rep) || {}; for (const x of [String(r.rep), dipsS ? virgule(rs.profondeur_cm, 1) + (r.tentative_ratee ? ' \u274c non comptée' : '') + (rs.montee_cachee ? ' · montée cachée' : rs.fin_estimee ? ' · haut caché' : '') : virgule(r.hauteur_cm, 1) + (r.tentative_ratee ? ' \u274c non comptée' : su && hRep(r) != null && hRep(r) < su.valide ? ' \u26a0 sous le seuil' : ''), virgule(r.vitesse_moy_ms, 3), virgule(r.vitesse_pic_ms, 3)].concat(dipsS ? [rs.vitesse_descente_ms == null ? '—' : virgule(rs.vitesse_descente_ms, 3)] : []).concat(du.cols.map((c) => SR3.cellule(sr, r.rep, c.k)))) l.appendChild(el('td', {}, x)); b.appendChild(l); }
       t.appendChild(b); d.appendChild(t);
       if (du.resume) d.appendChild(el('p', {}, du.resume));   // lot R3
       d.appendChild(el('p', { class: 'petit' }, 'Charge système ' + virgule(v.charge_systeme_kg, 1) + ' kg · échelle ' + virgule(v.px_par_cm, 3) + ' px/cm · marque suivie sur ' + Math.round(100 * v.taux_detection) + ' % des images.'));
     }
     zone.appendChild(d);
   });
-  $('r-note').textContent = 'Séries dans l\'ordre des noms de fichiers (comme le script Python). Hauteurs depuis la suspension de départ quand elle est stable. Analysé le ' + (vs.find((v) => v.analyse_le) || {}).analyse_le + '.';
+  $('r-note').textContent = (dipsS ? 'Dips : descente de la marque de ceinture depuis l\'appui bras tendus ; vitesse moyenne de la montée, du point bas au blocage (de 10 à 90 % de la course) ; la descente est donnée à titre indicatif. Analysé le ' : 'Séries dans l\'ordre des noms de fichiers (comme le script Python). Hauteurs depuis la suspension de départ quand elle est stable. Analysé le ') + (vs.find((v) => v.analyse_le) || {}).analyse_le + '.';
   $('res').style.display = 'grid'; $('res').scrollIntoView({ block: 'start' });
 }
 })();
@@ -4994,6 +5434,8 @@ function afficher(vs, sortie) {
   let liensLignes = [];
   function remplir() {
     let r = null; try { r = lireResume(localStorage.getItem(CLE)); } catch (e) { r = null; }
+    const dips = $("mouvement").value === "dips";   // v-dips : l'outil écrit aussi les séances de dips (r.dips)
+    if (r && dips) r = Array.isArray(r.dips) ? { seances: r.dips } : null;
     const date = $("date").value, s = seanceChoisie(r, date), ne = +$("nech").value || 0;
     const choix = s ? (coches || choixDefaut(s, nbLignes() - ne)) : [];
     if (nbLignes()) menus(r, s, choix); else $("choixs").style.display = "none";
@@ -5008,7 +5450,7 @@ function afficher(vs, sortie) {
         for (const k of ["type_serie", "lest_kg", "reps_annoncees", "variante"]) { const id = "v" + i + "-" + k; if (!tapes[id] && $(id)) $(id).value = l[k]; }
       });
     }
-    $("prevu").textContent = nbLignes() ? message(r, date, s, pr) : "";
+    $("prevu").textContent = nbLignes() ? message(r, date, s, pr).replace("séance de tractions", dips ? "séance de dips" : "séance de tractions") : "";
     majAlertes();   // lot 74 B
   }
   document.addEventListener("input", function (e) {
@@ -5056,6 +5498,7 @@ function afficher(vs, sortie) {
   };
   S40.echangerLiens = function (i, j) { const t = liensLignes[i]; liensLignes[i] = liensLignes[j]; liensLignes[j] = t; };
   $("date").addEventListener("change", function () { selId = null; coches = null; remplir(); });
+  $("mouvement").addEventListener("change", function () { selId = null; coches = null; remplir(); });
   // lot 74 B : réglage des échauffements et alertes
   let dernier = null;
   function majAlertes() {
