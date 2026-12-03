@@ -275,6 +275,26 @@ function masqueVif(data, W, H, stride, etat) {
   return m;
 }
 
+// v177 (03/12/2026) : masque « nuit », dernier recours. De nuit, sous la lampe, la gommette est brulee : rose pale
+// (S ~44, V 253) suspendu, presque blanche au sommet (255, 248, 255 : S ~7). Aucun seuil de saturation ne la garde.
+// Ce qui reste d'elle : du blanc a peine teinte de magenta (vert sous le rouge ET sous le bleu), que n'ont ni le mur
+// eclaire (jaune : bleu au plus bas), ni la peau (bleu au plus bas), ni le tee bleu (rouge au plus bas). Masque = vif
+// OU blanc rose (R >= 235, B >= 215, G <= min(R, B) - 4, R - G <= 60 ; ou R >= 245, B >= 240, R >= B, G <= B - 2). N'est employe que si le normal et le vif
+// echouent, sur une image ramenee a 1920 px de haut (les seuils de taille du suivi sont faits pour cette taille).
+function masqueNuit(data, W, H, stride, etat) {
+  const n = W * H;
+  const m = masqueVif(data, W, H, stride, etat);
+  for (let i = 0, p = 0; i < n; i++, p += stride) {
+    if (m[i]) continue;
+    const r = data[p], g = data[p + 1], b = data[p + 2];
+    if (r >= 235 && b >= 215 && r - g <= 60 && g + 4 <= (r < b ? r : b)) m[i] = 1;
+    // au sommet, la gommette est blanche a 2 ou 3 pres (255, 251, 255) : on la garde si le rouge vaut au moins le bleu,
+    // ce qui ecarte le texte blanc incruste (legende), dont le bleu depasse le rouge (251, 249, 252)
+    else if (r >= 245 && b >= 240 && r >= b && g + 2 <= b) m[i] = 1;
+  }
+  return m;
+}
+
 // --- ouverture 3x3 creuse, bords comme cv2.morphologyEx(MORPH_OPEN) --------
 // Semantique identique a la version pleine du lot 12, bit pour bit :
 //   erosion    : exterieur considere a 1, donc er[i] = ET des voisins DANS l'image ;
@@ -411,7 +431,7 @@ function composantes(m, W, H, etat) {
 // `aireMin` est deja mis a l'echelle par l'appelant (SEUILS.AIRE_MIN / (k*k), sans
 // arrondi). Sa valeur par defaut ne vaut donc que pour k = 1.
 function marques(data, W, H, stride, etat, aireMin = SEUILS.AIRE_MIN, vif = false) {
-  const m = ouverture(vif ? masqueVif(data, W, H, stride, etat) : masqueRose(data, W, H, stride, etat), W, H, etat);
+  const m = ouverture(vif === 'nuit' ? masqueNuit(data, W, H, stride, etat) : vif ? masqueVif(data, W, H, stride, etat) : masqueRose(data, W, H, stride, etat), W, H, etat);
   const bl = composantes(m, W, H, etat);
   return bl.filter((b) => b.aire >= aireMin);
 }
@@ -4336,7 +4356,7 @@ function demuxerMaison(buf) {
 /* ==================== page : plusieurs videos, un fichier de seance (lot 34 ; ordre et echange : lot 36) ==================== */
 (function () {
 'use strict';
-const PAGE = {"version":"v169","note_v169":"22/11/2026 : a-coups au sommet (arret >= 0,3 s a la hauteur valide puis remontee >= 2 cm) : montee coupee au premier arret, alerte ; mesurer inchange","note_v167":"22/11/2026 : seance et series a analyser choisies (cases), serie du journal transmise a l'outil (rattachement direct), types serie / serie max, date lue dans le fichier si le nom n'en porte pas ; calcul inchange","note_v164":"19/11/2026 : masque vif de secours (S >= 110, teinte <= 4 ou >= 158, V >= 70) quand le suivi normal echoue (iPhone : short et peau pris pour la gommette ; soir : gommette trop sombre au sommet) ; signale dans les alertes","note_v132":"02/11/2026 : seuil de luminosite de la marque 70 -> 100 et saut lateral du suivi borne a 150 px (series du 01/11 : 5 et 4 reps trouvees sur 7)","note_lot90_version":"lot 90","note_lot90":"18/10/2026 : bouton Envoyer vers l'outil (cp-inbox), type Deload ; calcul inchange","note_lot82":"16/10/2026 : type Montee fixe (forme du jour), passe comme une ligne secondaire ; calcul inchange","note_lot74b":"15/10/2026 : reglage des echauffements filmes avant le top set, pre-remplissage decale, alertes de type ; calcul inchange","note_lotR3":"09/10/2026 : variantes pausees et tempo, durees (montee, descente, pauses) affichees ; calcul inchange","note_lot40":"06/10/2026 : pre-remplissage depuis l'app, variante pour toute la seance, recopie des back-offs ; calcul inchange","note_lot39":"05/10/2026 : option Dips retiree du menu Mouvement (pas d'analyse video des dips), calcul inchange","note_lot37":"05/10/2026 : blocs RESUME, SEANCE et SERIE31 modifies (suivi par programmation dynamique, cadrage, tentative ratee) ; empreintes ci-dessous non recalculees","page31_scripts_sha256":"546feb91cfc92a7eff7bc3472a2d18f6e5349cf75940677edeced7b47afdf7ab","decodeur31_sha256":"9de96080119e90ec2202922d92d8a38a4f79a7be21ea869d920eb526664c38e5","S33_sha256":"6b99e5b63dd606424f513fb71c6a1c2a44b2bd25baf297a6f8bae24d26c8a8ae","S34_sha256":"b8065895538f8d7a4dd82a909f63607c3c5e2f6a357baab2f90560105c263fc5","S36_sha256":"124f561fb759e70d632f113eeb4a61e9c1f13b0bed1f84ca0aa7da6e42cd05cc"};
+const PAGE = {"version":"v177","note_v177":"03/12/2026 : masque de nuit (vif ou blanc a peine rose : R >= 235, B >= 215, G <= min(R,B) - 4, R - G <= 60 ; ou R >= 245, B >= 240, R >= B, G <= B - 2), sur image ramenee a 1920 px de haut, quand le normal et le vif echouent (gommette brulee par la lampe) ; signale dans les alertes","note_v169":"22/11/2026 : a-coups au sommet (arret >= 0,3 s a la hauteur valide puis remontee >= 2 cm) : montee coupee au premier arret, alerte ; mesurer inchange","note_v167":"22/11/2026 : seance et series a analyser choisies (cases), serie du journal transmise a l'outil (rattachement direct), types serie / serie max, date lue dans le fichier si le nom n'en porte pas ; calcul inchange","note_v164":"19/11/2026 : masque vif de secours (S >= 110, teinte <= 4 ou >= 158, V >= 70) quand le suivi normal echoue (iPhone : short et peau pris pour la gommette ; soir : gommette trop sombre au sommet) ; signale dans les alertes","note_v132":"02/11/2026 : seuil de luminosite de la marque 70 -> 100 et saut lateral du suivi borne a 150 px (series du 01/11 : 5 et 4 reps trouvees sur 7)","note_lot90_version":"lot 90","note_lot90":"18/10/2026 : bouton Envoyer vers l'outil (cp-inbox), type Deload ; calcul inchange","note_lot82":"16/10/2026 : type Montee fixe (forme du jour), passe comme une ligne secondaire ; calcul inchange","note_lot74b":"15/10/2026 : reglage des echauffements filmes avant le top set, pre-remplissage decale, alertes de type ; calcul inchange","note_lotR3":"09/10/2026 : variantes pausees et tempo, durees (montee, descente, pauses) affichees ; calcul inchange","note_lot40":"06/10/2026 : pre-remplissage depuis l'app, variante pour toute la seance, recopie des back-offs ; calcul inchange","note_lot39":"05/10/2026 : option Dips retiree du menu Mouvement (pas d'analyse video des dips), calcul inchange","note_lot37":"05/10/2026 : blocs RESUME, SEANCE et SERIE31 modifies (suivi par programmation dynamique, cadrage, tentative ratee) ; empreintes ci-dessous non recalculees","page31_scripts_sha256":"546feb91cfc92a7eff7bc3472a2d18f6e5349cf75940677edeced7b47afdf7ab","decodeur31_sha256":"9de96080119e90ec2202922d92d8a38a4f79a7be21ea869d920eb526664c38e5","S33_sha256":"6b99e5b63dd606424f513fb71c6a1c2a44b2bd25baf297a6f8bae24d26c8a8ae","S34_sha256":"b8065895538f8d7a4dd82a909f63607c3c5e2f6a357baab2f90560105c263fc5","S36_sha256":"124f561fb759e70d632f113eeb4a61e9c1f13b0bed1f84ca0aa7da6e42cd05cc"};
 const CAL = JSON.parse(document.getElementById('calibration').textContent);
 const K = 1;                                  // definitif depuis le lot 15
 const COMMUNS = S34.COMMUNS, PAR_VIDEO = S36.PAR_VIDEO;   // + variante (lot 36)
@@ -4482,7 +4502,13 @@ async function decoder(fichier) {
   };
   const etatM = nouvelEtat(cw, ch), etatV = nouvelEtat(cw, ch);   // v164 : etatV pour le masque vif
   const aireMin = SEUILS.AIRE_MIN / (K * K);
-  const tout = [], tus = [], toutV = [];
+  const tout = [], tus = [], toutV = [], toutN = [];
+  // v177 : masque de nuit sur une image ramenee a 1920 px de haut (au plus) ; meme image si elle est deja a cette taille
+  const kN = Math.max(1, Math.max(cw, ch) / 1920);
+  const cwN = Math.round(cw / kN), chN = Math.round(ch / kN);
+  let cxN = null;
+  if (kN > 1) { const cvN = document.createElement('canvas'); cvN.width = cwN; cvN.height = chN; cxN = cvN.getContext('2d', { willReadFrequently: true, alpha: false }); }
+  const etatN = nouvelEtat(cwN, chN);
   let image0 = null, attente = [], fini = false, erreurDec = null, apresBoucle = 0;
   const dec = new VideoDecoder({ output: (f) => attente.push(f), error: (e) => { erreurDec = e; } });
   dec.configure(cfg);
@@ -4503,11 +4529,13 @@ async function decoder(fichier) {
     if (!image0) image0 = infoImage(f);
     poser(cx, K);
     cx.drawImage(f, 0, 0);
+    if (cxN) { poser(cxN, K * kN); cxN.drawImage(f, 0, 0); }   // v177
     tus.push(f.timestamp);
     f.close();
     const px = cx.getImageData(0, 0, cw, ch).data;
     tout.push(marques(px, cw, ch, 4, etatM, aireMin).map((b) => [b.x, b.y, b.h, b.aire]));
     toutV.push(marques(px, cw, ch, 4, etatV, aireMin, true).map((b) => [b.x, b.y, b.h, b.aire]));   // v164
+    toutN.push(marques(cxN ? cxN.getImageData(0, 0, cwN, chN).data : px, cwN, chN, 4, etatN, aireMin, 'nuit').map((b) => [b.x, b.y, b.h, b.aire]));   // v177
     if (tout.length % 5 === 0) {
       const ms = (performance.now() - t1) / tout.length, reste = Math.max(0, (n - tout.length) * ms / 1000);
       barre(tout.length / n);
@@ -4520,7 +4548,7 @@ async function decoder(fichier) {
   try { dec.close(); } catch (e) {}
   if (attente.length) { apresBoucle = attente.length; for (const f of attente) f.close(); attente = []; }
   barre(1);
-  return { tout, toutV, tus, image0, n, apresBoucle, fc, fpsPage: dureeS > 0 ? (n - 1) / dureeS : 0, rot, cw, ch, m,
+  return { tout, toutV, toutN, cwN, chN, tus, image0, n, apresBoucle, fc, fpsPage: dureeS > 0 ? (n - 1) / dureeS : 0, rot, cw, ch, m,
     duree_s: Math.round((performance.now() - t1) / 100) / 10 };
 }
 // ---- fin de l'emprunt ----
@@ -4551,12 +4579,15 @@ async function analyser(entrees, analyseLe, saisie) {
     }
     if (d) {
       // v164 : si le suivi normal echoue et que le masque vif passe, on analyse avec le masque vif (signale)
-      const vif = !suiviPasse(d.tout, d.fc.fps) && suiviPasse(d.toutV, d.fc.fps);
+      const normal = suiviPasse(d.tout, d.fc.fps);
+      const vif = !normal && suiviPasse(d.toutV, d.fc.fps);
+      const nuit = !normal && !vif && suiviPasse(d.toutN, d.fc.fps);   // v177 : marque surexposee (lampe, nuit)
       if (vif) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 1;
-      videos.push({ nom: f.name, tout: vif ? d.toutV : d.tout, fps: d.fc.fps });
+      if (nuit) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 'nuit';
+      videos.push({ nom: f.name, tout: nuit ? d.toutN : vif ? d.toutV : d.tout, fps: d.fc.fps });
       controles.push({ video: f.name, taille_octets: f.size, fps: d.fc, fps_page: d.fpsPage, images_annoncees: d.n, images_mesurees: d.tout.length,
         images_rendues_apres_la_boucle: d.apresBoucle, rotation: { tkhd: d.m.rot, appliquee: d.rot }, canevas: { largeur: d.cw, hauteur: d.ch },
-        codec: d.m.codec, image0: d.image0, duree_s: d.duree_s, tout: d.tout, t_us: d.tus, masque_vif: vif, tout_vif: d.toutV });
+        codec: d.m.codec, image0: d.image0, duree_s: d.duree_s, tout: d.tout, t_us: d.tus, masque_vif: vif, tout_vif: d.toutV, masque_nuit: nuit, canevas_nuit: { largeur: d.cwN, hauteur: d.chN }, tout_nuit: d.toutN });
     } else {
       const titre = err instanceof Echec ? err.titre : 'erreur imprévue';
       const msg = 'video illisible sur ce telephone (' + titre + ')';
@@ -4576,7 +4607,8 @@ function finir(entrees, saisie, echange) {
   const videos = memo.videos, controles = memo.controles, analyseLe = memo.analyseLe;
   const r = S34.analyserSeance({ videos, entrees, analyseLe, cal: CAL });
   (r.sortie.series || []).forEach((sr) => {   // v164
-    if (vifs[sr.id] && sr.alertes) sr.alertes.push('Analysée avec le filtre de secours (couleur vive) : vérifiez le nombre de reps.');
+    if (vifs[sr.id] === 'nuit' && sr.alertes) sr.alertes.push('Analysée avec le filtre de nuit (marque éblouie par la lampe) : vérifiez le nombre de reps.');   // v177
+    else if (vifs[sr.id] && sr.alertes) sr.alertes.push('Analysée avec le filtre de secours (couleur vive) : vérifiez le nombre de reps.');
   });
   const lj = S40.liensParId ? S40.liensParId(fichiers.map((f) => f.name)) : {};   // v167 : série du journal choisie en 1
   (r.sortie.series || []).forEach((sr) => { if (lj[sr.id]) sr.serie_journal = lj[sr.id]; });
