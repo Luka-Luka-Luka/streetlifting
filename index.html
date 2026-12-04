@@ -1390,6 +1390,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
         <button class="act ghost mini" id="ghnow">Envoyer maintenant</button>
         <button class="act ghost mini" id="ghforget">Oublier la clé</button>
         <button class="act ghost mini" id="ghforce" hidden>Envoyer quand même</button>
+        <button class="act ghost mini" id="stouse">Place utilisée</button>
       </div>
       <p class="note" id="ghst"></p>
       <div id="cofbox" style="margin-top:10px;border-top:1px solid var(--rule);padding-top:10px"></div>   <!-- lot S2 -->
@@ -1470,7 +1471,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v179';   /* lot 74 */
+var APPV='v181';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1502,7 +1503,7 @@ S.lifts[0].prog.varMod='hautes'; S.lifts[1].prog.varMod='pausées';
 /* lot 63 : Effacer, Sauté et Retirer ne demandent plus rien ; l'état d'avant est gardé entier et le bandeau du bas
    propose « Annuler » pendant 10 s. msgBar sert aussi aux messages brefs (palette). */
 var UNDO=null, UNDOT=0;
-function undoKeep(lbl){ try{ UNDO={s:JSON.stringify(S),lbl:lbl,dr:JSON.stringify(DRAFTS)}; }catch(e){ UNDO=null; } }   /* lot 65 : les brouillons du jour aussi */
+function undoKeep(lbl){ try{ UNDO={s:sStr(),lbl:lbl,dr:JSON.stringify(DRAFTS)}; }catch(e){ UNDO=null; } }   /* lot 65 : les brouillons du jour aussi */
 function msgBar(txt,undo){
   var b=$('undobar'), sp=b&&b.querySelector('span'); if(!sp)return;
   sp.textContent=txt; $('undobtn').hidden=!undo; b.hidden=false;
@@ -1580,7 +1581,55 @@ function stoFree(){
   var ks=[], i, k;
   try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k&&(k.indexOf('cp-state-backup')===0||k.indexOf('cp-seances-page')===0))ks.push(k); } }catch(e){ return false; }
   ks.forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} });
+  try{ for(i=sessionStorage.length-1;i>=0;i--){ k=sessionStorage.key(i); if(k&&k.indexOf('cp-state-backup')===0)sessionStorage.removeItem(k); } }catch(e){}   /* v181 : copies d'annulation de la session aussi (pas la clé prêtée) */
   return ks.length>0;
+}
+/* v181 (04/12, téléphone Android de Luka : reprise GitHub puis enregistrement refusés, « stockage plein ») :
+   place occupée clé par clé, pour savoir ce qui remplit le stockage ; restes retirables = copies illisibles
+   et données de personnes absentes de la liste (invisibles dans l'outil). */
+function stoUse(){
+  var r=[], t=0, i, k, n, ids={};
+  (PROF.list||[]).forEach(function(p){ if(p&&p.id)ids[p.id]=1; });
+  try{ for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k==null)continue; n=k.length+(localStorage.getItem(k)||'').length; t+=n;
+    var c=k.indexOf(':'), id=c>0?k.slice(c+1):'luka', base=c>0?k.slice(0,c):k;
+    r.push({k:k,n:n,rest:base.indexOf('cp-state-illisible')===0||(base.indexOf('cp-')===0&&c>0&&!ids[id])}); } }catch(e){ return {list:[],t:0,err:String(e&&e.name||e)}; }
+  r.sort(function(a,b){ return b.n-a.n; });
+  return {list:r,t:t};
+}
+function stoKo(n){ return Math.round(n/1024).toLocaleString('fr-FR')+' Ko'; }
+function stoReport(e){
+  var u=stoUse(), ss=0;
+  try{ for(var i=0;i<sessionStorage.length;i++){ var k=sessionStorage.key(i); ss+=k.length+(sessionStorage.getItem(k)||'').length; } }catch(x){}
+  return (e?'Erreur du navigateur : '+(e.name||'')+(e.message?' ('+e.message+')':'')+'\n':'')+
+    'Place occupée : '+stoKo(u.t)+' en '+u.list.length+' éléments'+(ss?' (+ '+stoKo(ss)+' pour la session)':'')+'.\n'+
+    u.list.slice(0,8).map(function(x){ return '• '+x.k+' : '+stoKo(x.n)+(x.rest?' (reste retirable)':''); }).join('\n');
+}
+function stoQuota(e){ return !e||/quota/i.test(String(e.name||'')+String(e.message||''))||e.code===22||e.code===1014||e.name==='SecurityError'; }
+function stoErr(what,e){
+  if(!stoQuota(e))return what+" : erreur de l'outil (pas un manque de place).\n\nErreur : "+(e.name||'')+' ('+String(e.message||'').split('\n')[0]+")\n\nRechargez l'outil (rien n'est perdu de ce qui est sur GitHub) et faites une capture de ce message pour Claude.";
+  return what+" : le stockage du navigateur est plein ou désactivé.\n\n"+stoReport(e)+"\n\nFaites une capture de ce message pour Claude. ⚙ › Données › Sauvegarde › « Place utilisée » peut retirer les restes.";
+}
+/* v181 : filet durable : si un objet de travail se raccroche un jour à l'état (cause du 04/12), l'état s'écrit quand même,
+   sans la seule référence qui boucle (déjà écrite plus haut : rien de perdu), au lieu de bloquer tout enregistrement. */
+var CYCLEWARN=false;
+function jsonSafe(x,sp){
+  var st=[];
+  function walk(v){
+    if(v===null||typeof v!=='object')return v;
+    if(st.indexOf(v)>=0)return undefined;
+    if(typeof v.toJSON==='function')return v.toJSON();
+    st.push(v); var r, k, w;
+    if(Array.isArray(v))r=v.map(function(y){ var z=walk(y); return z===undefined?null:z; });
+    else { r={}; for(k in v)if(Object.prototype.hasOwnProperty.call(v,k)){ w=walk(v[k]); if(w!==undefined)r[k]=w; } }
+    st.pop(); return r;
+  }
+  return JSON.stringify(walk(x),null,sp);
+}
+function sStr(sp){
+  try{ return JSON.stringify(S,null,sp); }
+  catch(e){ if(!(e instanceof TypeError))throw e;
+    if(!CYCLEWARN){ CYCLEWARN=true; try{ console.warn('v181 : état bouclé, écrit sans la boucle',e); }catch(x){} }
+    return jsonSafe(S,sp); }
 }
 function save(){
   if(BRSWAP||LOADBAD)return;   /* lot 45 : jamais d'ecriture pendant un calcul du brouillon ; lot 119 : ni sur des données illisibles */
@@ -1588,16 +1637,14 @@ function save(){
   REFSTAMP++; REFC={};
   if(ASGUNL&&PFPEND){ try{ pfNote(); }catch(e){} }   /* v173 */
   if(!GHBOOT){ try{ syStamp(); }catch(e){} }   /* v164 : horodatage des changements, pour la fusion entre appareils */
-  try{ localStorage.setItem(SK('cp-state'),JSON.stringify(S)); SAVEFAIL=false; ghMark(); }   /* lot 113 */
+  try{ localStorage.setItem(SK('cp-state'),sStr()); SAVEFAIL=false; ghMark(); }   /* lot 113 ; v181 : sStr */
   catch(e){
-    if(stoFree()){ try{ localStorage.setItem(SK('cp-state'),JSON.stringify(S)); SAVEFAIL=false; ghMark(); return; }catch(e3){} }   /* v172 : place libérée, nouvel essai */
+    stoFree(); try{ localStorage.setItem(SK('cp-state'),sStr()); SAVEFAIL=false; ghMark(); return; }catch(e3){ e=e3; }   /* v172 : place libérée, nouvel essai ; v181 : toujours (la session est vidée aussi) */
     /* quota depasse ou stockage refuse : sans cet avertissement, tout continue de
        fonctionner a l'ecran et rien n'est conserve au rechargement. */
     if(!SAVEFAIL){
       SAVEFAIL=true;
-      alert("L'enregistrement a \u00e9chou\u00e9 : le stockage du navigateur est plein ou d\u00e9sactiv\u00e9.\n\n"+
-            "Ce qui est \u00e0 l'\u00e9cran n'est PAS conserv\u00e9. Exportez en JSON tout de suite, "+
-            "puis lib\u00e9rez de la place ou autorisez le stockage pour ce site.");
+      alert("Ce qui est \u00e0 l'\u00e9cran n'est PAS conserv\u00e9 : n'y saisissez rien. Rien n'est perdu de ce qui est d\u00e9j\u00e0 sur GitHub.\n\n"+stoErr("L'enregistrement a \u00e9chou\u00e9",e));   /* v181 */
     }
   }
 }
@@ -7876,10 +7923,20 @@ function syFusion(ro){   /* ro : contenu de GitHub ; rend {o, nRecu, nIci} */
   var nLog=function(o){ return Array.isArray(o.log)?o.log.length:0; };
   return {o:base,nRecu:remoteNewer?0:nOther,nIci:remoteNewer?nOther:0,remoteNewer:remoteNewer,n:nLog(base)};
 }
+/* v181 : écrit le nouvel état ; la copie d'annulation (session) n'est faite que si la place le permet, puis on libère
+   les restes et on réessaie. Rend true, ou l'erreur (si err) / false. L'ancien état reste tant que l'écriture n'a pas réussi. */
+function stoTry(nv,was,err){
+  var e1=null;
+  for(var t=0;t<2;t++){
+    try{ if(t===0)bkPut(was); localStorage.setItem(SK('cp-state'),nv); return true; }
+    catch(e){ e1=e; if(t===0){ bkDrop(); stoFree(); try{ bkPut(was); }catch(x){} } }
+  }
+  bkDrop(); return err?e1:false;
+}
 function ghFusionne(rm){   /* remplace le bandeau « Reprendre / Garder cet appareil » */
-  var r=syFusion(rm.o), was=JSON.stringify(S);
-  try{ bkPut(was); localStorage.setItem(SK('cp-state'),JSON.stringify(r.o)); }
-  catch(e){ bkDrop(); ghSet({err:'stockage plein : fusion impossible'}); renderBackup(); return; }
+  var r=syFusion(rm.o), was=sStr();
+  var nv=JSON.stringify(r.o);
+  if(!stoTry(nv,was)){ ghSet({err:'stockage plein : fusion impossible (⚙ › Données › Sauvegarde › Place utilisée)'}); renderBackup(); return; }   /* v181 */
   ghSet({sha:rm.sha,cs:rm.cs||'',dirty:true,err:'',block:null,undo:true,fus:new Date().toISOString()});
   GHCONF=null; renderGhConf();
   load(); renderAll(); renderBackup();
@@ -7937,7 +7994,8 @@ function ghPush(manual,force){
   if(!manual&&!ghSt().dirty)return Promise.resolve();
   if(GHT){ clearTimeout(GHT); GHT=null; }
   GHBUSY=true; renderGh('Envoi en cours…');
-  var txt=JSON.stringify(S,null,2), p=profCur(), now=new Date(), gen=GHGEN, nLoc=(S.log||[]).length;   /* lot 119 */
+  var txt, p=profCur(), now=new Date(), gen=GHGEN, nLoc=(S.log||[]).length;   /* lot 119 */
+  try{ txt=sStr(2); }catch(e){ GHBUSY=false; ghSet({err:'erreur de l\'outil ('+(e&&e.name||'')+'), rechargez'}); renderBackup(); return Promise.resolve(); }   /* v181 : sinon « Envoi en cours… » pour toujours */
   var msg='Sauvegarde '+(p?p.name:PROF.cur)+' du '+todayISO()+' '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+' ('+APPV+')';
   var content=ghB64(txt);
   function put(sha,again){
@@ -8156,9 +8214,8 @@ function ghAdopt(rm,keep){
     ex.log.forEach(function(x){ var c=JSON.parse(JSON.stringify(x.e)); c.li=x.li; o.log.push(c); });
     if(ex.p)o.pesLibre=(o.pesLibre||[]).concat(JSON.parse(JSON.stringify(ex.pes)));
   }
-  try{ bkPut(JSON.stringify(S)); localStorage.setItem(SK('cp-state'),JSON.stringify(o)); }
-  catch(e){ bkDrop();
-    alert("La reprise depuis GitHub a échoué : le stockage du navigateur est plein ou désactivé. Rien n'a changé ici."); return; }
+  var e0=stoTry(JSON.stringify(o),sStr(),true);   /* v181 */
+  if(e0!==true){ alert(stoErr("La reprise depuis GitHub a échoué (rien n'a changé ici, rien n'est perdu sur GitHub)",e0)); return; }
   ghSet({sha:rm.sha,cs:rm.cs||'',dirty:false,err:'',block:null,undo:true});
   GHCONF=null; renderGhConf();
   load(); renderAll(); renderBackup();
@@ -8294,7 +8351,7 @@ function cppApply(){
   if(!sel.length){ alert('Aucune ligne cochée. Pour ne rien changer, touchez « Refuser ».'); return; }
   if(asgStarted()&&!confirm('Bloc en cours.\n\nAppliquer '+sel.length+' ligne'+(sel.length>1?'s':'')+' change le programme en cours : les charges des séances à venir seront recalculées. Les séries déjà notées ne bougent pas.\n\nAppliquer ?'))return;
   undoKeep('Propositions de Claude appliquées.');
-  bkPut(JSON.stringify(S));
+  bkPut(sStr());
   /* le gabarit d'abord : le changer remet le top set et la réserve aux valeurs du gabarit */
   var ord=sel.slice().sort(function(a,b){ var ta=c.lines[a].x.champ==='tpl'?0:1, tb=c.lines[b].x.champ==='tpl'?0:1; return ta-tb||a-b; });
   var st=c.lines.map(function(r,n){ return r.bad?'ignoree':r.same?'deja':'non'; });
@@ -8577,6 +8634,16 @@ $('profadd').addEventListener('click',function(){
 function bkPut(v){ try{ localStorage.removeItem(SK('cp-state-backup')); }catch(e){} try{ sessionStorage.setItem(SK('cp-state-backup'),v); return true; }catch(e){ return false; } }
 function bkCopy(){ try{ return sessionStorage.getItem(SK('cp-state-backup')); }catch(e){ return null; } }
 function bkDrop(){ try{ sessionStorage.removeItem(SK('cp-state-backup')); }catch(e){} try{ localStorage.removeItem(SK('cp-state-backup')); }catch(e){} }
+$('stouse').addEventListener('click',function(){   /* v181 */
+  var u=stoUse(), rest=u.list.filter(function(x){ return x.rest; }), rn=rest.reduce(function(a,x){ return a+x.n; },0);
+  if(!rest.length){ alert(stoReport()+"\n\nAucun reste à retirer : tout ce qui est là sert à l'outil."); return; }
+  if(!confirm(stoReport()+"\n\nRetirer les "+rest.length+" restes ("+stoKo(rn)+") ? Copies illisibles et données de personnes qui ne sont plus dans la liste : invisibles dans l'outil. Elles sont d'abord téléchargées dans un fichier."))return;
+  var o={}; rest.forEach(function(x){ try{ o[x.k]=localStorage.getItem(x.k); }catch(e){} });
+  dl('restes-stockage-'+todayISO()+'.json',JSON.stringify(o),'application/json');
+  rest.forEach(function(x){ try{ localStorage.removeItem(x.k); }catch(e){} });
+  if(SAVEFAIL)save();
+  alert('Retiré : '+stoKo(rn)+'.'+(SAVEFAIL?' L\'enregistrement échoue toujours : envoyez une capture de « Place utilisée » à Claude.':''));
+});
 $('undoimport').addEventListener('click',function(){
   var bk=bkCopy(); if(!bk){ alert("Il n'y a rien \u00e0 annuler : la copie d'avant import n'existe plus."); renderBackup(); return; }
   var cur=(S.log||[]).length, old=0, ol=0;
@@ -8585,7 +8652,7 @@ $('undoimport').addEventListener('click',function(){
     'Actuellement : '+cur+' s\u00e9rie'+(cur>1?'s':'')+' et '+(S.lifts||[]).length+' mouvements.\n'+
     'Avant l\'import : '+old+' s\u00e9rie'+(old>1?'s':'')+' et '+ol+' mouvements.\n\n'+
     'Ce qui a \u00e9t\u00e9 import\u00e9 sera perdu.'))return;
-  try{ localStorage.setItem(SK('cp-state'),bk); }catch(e){ alert("La restauration a \u00e9chou\u00e9 : le stockage du navigateur est plein ou d\u00e9sactiv\u00e9."); return; }
+  try{ localStorage.setItem(SK('cp-state'),bk); }catch(e){ alert(stoErr("La restauration a \u00e9chou\u00e9",e)); return; }   /* v181 */
   bkDrop(); if(ghSt().undo)ghSet({sha:'',cs:'',undo:false,dirty:true}); load(); renderAll(); renderBackup();   /* lot S1 */
   if(ghCfg())ghSync();
 });
@@ -10804,7 +10871,7 @@ function claudeExport(bid){
   if(ap.length){ o.push(''); o.push('## Bilan d’apprentissage'); ap.forEach(function(x){ o.push('- '+x.b+' : '+x.s.replace(/<[^>]+>/g,'')); }); }
   if(fqB(bid)){ var rm=rtMd(bid); if(rm.length){ o.push(''); o.push('## Retour détaillé de fin de bloc (ressenti, à lire avec prudence)'); rm.forEach(function(x){o.push(x);}); } }   /* lot 146 */
   if(fqB(bid)){ var f=fqMd(bid); o.push(''); o.push('## Questionnaire de fin de bloc (ressenti, à lire avec prudence)'); if(f.length)f.forEach(function(x){o.push(x);}); else o.push('- Pas rempli.'); }
-  if(mdAll()){ o.push(''); o.push('## Données complètes (sauvegarde de l’outil, JSON)'); o.push(''); o.push('\u0060\u0060\u0060json'); o.push(JSON.stringify(S)); o.push('\u0060\u0060\u0060'); }
+  if(mdAll()){ o.push(''); o.push('## Données complètes (sauvegarde de l’outil, JSON)'); o.push(''); o.push('\u0060\u0060\u0060json'); o.push(sStr()); o.push('\u0060\u0060\u0060'); }
   return o.join('\n')+'\n';
 }
 function mdBtn(id){
@@ -13008,7 +13075,10 @@ function vGrpLab(G){   /* « S1 J3 · +26,25 × 9 » ou « +26,25 · 3 × 3 » *
   return (v.semaine?'S'+v.semaine+(v.seance!=null?' J'+v.seance:'')+' · ':'')+(n>1?l+' · '+n+' × '+(a===b?a:a+'-'+b):l+' × '+a);
 }
 function vGrpVirt(G){   /* une « série » moyenne pour les vues qui prennent une série : reps = moyenne rep par rep */
-  if(G.sets.length===1){ var o=G.v; o._grp=G; return o; }
+  /* v181 : la série unique EST l'objet de S.velo : _grp y est posé non énumérable. Avant, o._grp=G (v165) bouclait
+     (série → groupe → séries → série) : JSON.stringify(S) échouait, donc plus aucun enregistrement ni reprise GitHub
+     (« stockage plein » à tort, téléphone de Luka le 04/12) jusqu'au rechargement suivant. */
+  if(G.sets.length===1){ var o=G.v; Object.defineProperty(o,'_grp',{value:G,writable:true,configurable:true,enumerable:false}); return o; }
   var v=Object.assign({},G.v); v.reps=vGrpReps(G,vGrpN(G)).map(function(x,i){ return {rep:i+1,vitesse_moy_ms:x}; });
   v.charge_systeme_kg=G.cs; v._grp=G; return v;
 }
@@ -13616,7 +13686,7 @@ function dl(name,txt,mime){
 }
 $('exportj').addEventListener('click',function(){
   S.lastExport=todayISO(); delete S.bkSnooze; save();
-  dl(profFile()+todayISO()+'.json',JSON.stringify(S,null,2),'application/json');
+  dl(profFile()+todayISO()+'.json',sStr(2),'application/json');
   renderBackup();
 });
 function seriesCSV(list){   /* lot 60 (Q5) : commun a la sauvegarde CSV et a l'export de ce qui est affiche ; colonne bloc en plus */
@@ -13648,7 +13718,7 @@ $('importfile').addEventListener('change',function(){
         'Dans le fichier : '+inc+' s\u00e9rie'+(inc>1?'s':'')+' et '+d.lifts.length+' mouvements.\n\n'+
         'Une copie de l\'\u00e9tat actuel est gard\u00e9e : le bouton \u00ab\u00a0Annuler l\'import\u00a0\u00bb la remet en place, '+
         'tant que vous ne rechargez pas la page.'))return;
-      bkPut(JSON.stringify(S));
+      bkPut(sStr());
       localStorage.setItem(SK('cp-state'),JSON.stringify(d)); load(); renderAll(); renderBackup();
       if(ghCfg()&&!GHBOOT){ ghMark(); }   /* v170 : l'import part aussi sur GitHub (avant : seulement au prochain enregistrement) */
     }catch(e){alert("Ce fichier n'est pas une sauvegarde de cet outil.");}
