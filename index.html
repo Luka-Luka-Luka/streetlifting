@@ -1099,7 +1099,9 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
           <div class="field sm"><label for="crir">En réserve</label><input class="numin" type="text" inputmode="decimal" id="crir" value="0"></div>
           <div class="field" style="flex:1 1 auto"><label>1RM estimé</label><div class="big" id="cout">—</div></div>
         </div>
-        <div class="btnrow" style="margin:6px 0"><button class="act ghost mini" id="cbest">Meilleure perf</button><button class="act ghost mini" id="crecgo">Partir d'un record</button></div>
+        <div class="chlab" style="margin-top:6px">Perf de départ</div>   <!-- v182 : bloc précédent par défaut ; une perf tapée reste -->
+        <div class="pillrow" id="chpkrow" style="margin:2px 0 6px"><button type="button" class="pill" data-chpk="prev">Bloc précédent</button><button type="button" class="pill" data-chpk="cur">Bloc actuel</button><button type="button" class="pill" data-chpk="all">Meilleure de tous</button><button type="button" class="pill" data-chpk="man">Ma perf</button></div>
+        <div class="btnrow" style="margin:0 0 6px"><button class="act ghost mini" id="crecgo">Partir d'un record</button></div>
         <p class="note" id="cbestnote" style="margin-top:0"></p>
         <p class="note" id="cnote"></p>
       </div>
@@ -1471,7 +1473,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v181';   /* lot 74 */
+var APPV='v182';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1796,12 +1798,12 @@ function rnd(v,st){return Math.round(v/st)*st;}
    Dans tous les cas la reference porte SON poids de corps : une serie faite a 84 kg ne se
    relit pas a 88 kg, sinon la balance fabrique une progression qui n'a pas eu lieu. */
 var REFSTAMP=0, REFC={};
-function lastExploitable(L,best,bid){   /* D3 : bid = ne garder que les s\u00e9ries de ce bloc */
+function lastExploitable(L,best,bid,mxr){   /* v182 : mxr = réserve maximale gardée (Charges : 1) */   /* D3 : bid = ne garder que les s\u00e9ries de ce bloc */
   var i=S.lifts.indexOf(L); if(isM(L))return null;   /* lot 46 */
   var es=S.log.filter(function(e){
     return e.li===i&&['top','amrap','pr'].indexOf(e.role)>=0&&e.rir!=null&&!e.doubt&&!tpOutE(e)&&   /* lot 80 (A8) ; lot 118 */
            e.sets&&e.sets.length&&e.sets[e.sets.length-1]&&
-           (bid==null||blockOfEntry(e)===bid);
+           (bid==null||blockOfEntry(e)===bid)&&(mxr==null||+e.rir<=mxr);
   });
   if(!es.length)return null;
   if(best){
@@ -4690,21 +4692,47 @@ $('pbaset').addEventListener('click',function(){
    (1RM estime plus haut) passe devant 50 x 1. Les series dont la reserve est inconnue
    sont ecartees : sans reserve, l'equivalence n'est pas calculable. Faute de serie
    exploitable, on retombe sur la reference saisie a la main dans la fiche du mouvement. */
-function bestPerf(L){   /* Q8 : la référence saisie concourt avec le journal, étiquetée comme telle ; une référence estimée, non */
-  var e=lastExploitable(L,true), q=L.ref||{}, qb=refBw(q);
+function bestPerf(L,q01){   /* v182 : q01 = séries à 0-1 en réserve d'abord (choix de Luka, 05/12) */   /* Q8 : la référence saisie concourt avec le journal, étiquetée comme telle ; une référence estimée, non */
+  var e=q01?(lastExploitable(L,true,null,1)||lastExploitable(L,true)):lastExploitable(L,true), q=L.ref||{}, qb=refBw(q);
   var r={load:+q.load||0,reps:+q.reps||1,rir:+q.rir||0,bw:qb,bwe:!hasBw(q),date:q.date||null,src:'reference saisie',
          rm:e1rm(L,+q.load||0,+q.reps||1,+q.rir||0,qb)};
   if(!e)return r;
   var j={load:+e.load||0,reps:+e.sets[e.sets.length-1],rir:+e.rir||0,bw:bwOf(e),bwe:!hasBw(e),date:e.date,src:'journal'};
   j.rm=e1rm(L,j.load,j.reps,j.rir,j.bw);
-  return (!q.est&&r.rm>j.rm)?r:j;
+  j.q01=+j.rir<=1;
+  return (!q.est&&(!q01||r.rir<=1||!j.q01)&&r.rm>j.rm)?r:j;
 }
 /* Remplit les trois champs avec cette meilleure perf. Appele au changement de mouvement
    et par le bouton ; une saisie manuelle reste possible et n'est jamais ecrasee ensuite. */
 var CB=null;   /* B8 : perf chargée par fillCharges ; son PdC sert au calcul tant que les champs ne sont pas touchés */
 var CTOUCH=false;   /* une saisie manuelle a eu lieu : ne pas la remplacer sous les doigts */
+/* v182 (demande de Luka, 05/12) : la perf de départ se choisit : bloc précédent (défaut), bloc actuel, meilleure de tous,
+   ou « Ma perf » = la dernière perf tapée pour ce mouvement, gardée dans L.chMan (elle revient à chaque ouverture). */
+var CHPK=['prev','cur','all','man'], CHPKLAB={prev:'bloc précédent',cur:'bloc actuel',all:'meilleure de tous',man:'ma perf'};
+function chPk(){ var c=cui(); return CHPK.indexOf(c.pk)>=0?c.pk:'prev'; }
+function chPerfE(L,e,src){ var r=entryToRef(e); r.src=src; r.q01=r.rir<=1; r.rm=e1rm(L,r.load,r.reps,r.rir,r.bw); return r; }
+function chBestE(L,b){ return lastExploitable(L,true,b,1)||lastExploitable(L,true,b); }   /* v182 : réserve 0-1 d'abord, sinon toutes */
+function chPrevPerf(L){   /* meilleure série du bloc d'avant le bloc en cours ; vide → le bloc d'avant, etc. */
+  for(var b=(+S.blockId||1)-1;b>=0;b--){ var e=chBestE(L,b); if(e){ var r=chPerfE(L,e,'bloc'); r.bid=b; return r; } }
+  return null;
+}
+function perfFor(L,k){   /* → perf au format de bestPerf, + why = pourquoi on a dû prendre autre chose */
+  var r=null, why='';
+  if(k==='man'){ var m=L.chMan; if(m&&m.load!=null){ r={load:+m.load||0,reps:+m.reps||1,rir:+m.rir||0,bw:+m.bw||chBw(),bwe:false,date:m.date||null,src:'man'};
+      r.rm=e1rm(L,r.load,r.reps,r.rir,r.bw); return r; }
+    why='Pas encore de perf tapée pour ce mouvement'; k='prev'; }
+  if(k==='cur'){ var e=chBestE(L,+S.blockId||1); if(e){ r=chPerfE(L,e,'bloc'); r.bid=+S.blockId||1; return r; }
+    why='Aucune série exploitable dans le bloc en cours'; k='prev'; }
+  if(k==='prev'){ r=chPrevPerf(L); if(r){ r.why=why; return r; } why=(why?why+' ; aucune':'Aucune série exploitable')+' dans les blocs précédents'; }
+  r=bestPerf(L,true); r.why=k==='all'?'':why; return r;
+}
+function chManSave(){   /* v182 : la perf tapée devient « Ma perf » du mouvement et reste */
+  var L=cur(), lo=num($('cload').value,null); if(lo===null)return;
+  L.chMan={load:lo,reps:Math.max(1,num($('creps').value,1)),rir:num($('crir').value,0),bw:cpbOf(L),date:todayISO()};
+  cui().pk='man'; save();
+}
 function fillCharges(){
-  var L=cur(), b=bestPerf(L);
+  var L=cur(), b=perfFor(L,chPk());
   CTOUCH=false; CB=b; b.L=L;   /* B8 */
   $('cload').value=F(b.load).replace(',','.');
   $('creps').value=b.reps;
@@ -4745,7 +4773,19 @@ function chRecHTML(){
   return h;
 }
 function bestNote(){
-  var L=cur(), b=bestPerf(L), n=(S.log||[]).filter(function(e){
+  var L=cur(), k=chPk(), b=CB&&CB.L===L?CB:perfFor(L,k);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-chpk]'),function(x){ x.setAttribute('aria-pressed',String(x.dataset.chpk===k)); });
+  {   /* v182 : toujours cette note (l'ancienne, plus bas, ne sert plus) */
+    var pe2=L.useBw?', PdC '+F(b.bw)+' kg'+(b.bwe?' estimé':''):'';
+    var pf='<b>'+F(b.load)+' kg × '+F(b.reps)+(b.rir?' à '+F(b.rir)+' en réserve':" à l'échec")+'</b>'+(b.date?' du '+frDate(b.date):'')+pe2;
+    $('cbestnote').innerHTML=(b.why?b.why+' : ':'')+
+      (b.src==='man'?'Champs remplis avec <b>votre perf</b> tapée : '+pf+'. Elle reste jusqu’à la prochaine que vous tapez'
+      :b.src==='bloc'?'Champs remplis avec la meilleure perf du <b>bloc '+b.bid+'</b>'+(b.bid===(+S.blockId||1)?' (en cours)':'')+' : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve dans ce bloc : la plus forte au modèle')
+      :b.src==='journal'?'Champs remplis avec la meilleure perf de tous les blocs : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve : la plus forte au modèle')
+      :'Champs remplis avec la référence saisie dans la fiche : '+pf)+(b.src==='man'?'.':'. Une perf que vous tapez reste en « Ma perf ».');
+    return;
+  }
+  b=bestPerf(L); var n=(S.log||[]).filter(function(e){
     return e.li===S.lifts.indexOf(L)&&['top','amrap','pr'].indexOf(e.role)>=0&&e.rir!=null;
   }).length, s=n>1?'s':'', pe=L.useBw?', PdC '+F(b.bw)+' kg'+(b.bwe?' estimé':''):'';
   var perf='<b>'+F(b.load)+' kg × '+F(b.reps)+(b.rir?' à '+F(b.rir)+' en réserve':" à l'échec")+'</b>'+(b.date?' du '+frDate(b.date):'')+pe;
@@ -4886,6 +4926,9 @@ $('ppas').addEventListener('change',function(){ cui().pas=+this.value; save(); r
 ['cload','creps','crir'].forEach(function(id){
   $(id).addEventListener('input',function(){CTOUCH=true;if(id==='cload')cfTouch(id);renderCharges();});
 });
+['cload','creps','crir','ctot','cpb'].forEach(function(id){   /* v182 : à la fin de la saisie, la perf est gardée */
+  $(id).addEventListener('change',function(){ chManSave(); CB=null; bestNote(); });
+});
 ['ctot','cpb'].forEach(function(id){ $(id).addEventListener('input',function(){ CTOUCH=true; cfTouch(id); renderCharges(); }); });
 function cfTouch(id){ if(id==='cpb')CPBE=false; if(COrd[1]!==id)COrd=[COrd[1],id]; cfCalc(); }   /* lot 107 (A) */
 /* lot 107 (D) : remplir la perf avec le record à c.reps (sinon le plus proche au-dessus, puis en dessous) */
@@ -4897,12 +4940,15 @@ $('crecgo').addEventListener('click',function(){
   var e=s.e, m=(e.sets||[]).length, q=e.rirs?e.rirs[s.st]:(s.st===m-1?e.rir:null);
   $('cload').value=F(s.load).replace(',','.'); $('creps').value=n; $('crir').value=q==null?0:+q;
   $('cpb').value=F(s.bw).replace(',','.'); CPBE=!!(L.useBw&&s.est); COrd=['cpb','cload']; CTOUCH=true; cfCalc();
-  c.src='perf'; save();
+  c.src='perf'; chManSave();   /* v182 : le record choisi devient « Ma perf » */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-chpk]'),function(x){ x.setAttribute('aria-pressed',String(x.dataset.chpk==='man')); });
   $('cbestnote').innerHTML='Champs remplis avec le <b>record à '+n+' rep'+(n>1?'s':'')+'</b> : '+loadKg(L,s.load)+' × '+n+recBw(L,s)+', '+(s.date?frDate(s.date):'sans date')+
     (q==null?' (réserve non notée : 0 par défaut)':'')+(n!==c.reps?'. Pas de record à '+c.reps+' rep'+(c.reps>1?'s':'')+' : le plus proche est pris.':'.');
   renderCharges();
 });
-$('cbest').addEventListener('click',function(){fillCharges();bestNote();});
+Array.prototype.forEach.call(document.querySelectorAll('[data-chpk]'),function(x){   /* v182 */
+  x.addEventListener('click',function(){ cui().pk=this.dataset.chpk; save(); fillCharges(); bestNote(); });
+});
 $('cbw').addEventListener('input',function(){ var v=num(this.value,null); CBW=(v!==null&&v>=30&&v<=250)?Math.round(v*100)/100:null; renderHead(); renderCharges(); renderPct(); });   /* lot 44 */
 $('cbw0').addEventListener('click',function(){ CBW=null; $('cbw').value=F(chBw()); renderHead(); renderCharges(); renderPct(); });
 $('cbase').addEventListener('change',function(){ S.cBase=this.value; save(); $('pbase').value=''; PBASESRC=''; renderHead(); renderPct(); renderCharges(); });   /* lot 75 : la table suit aussi */   /* lot 60 (Q1) */
@@ -11605,6 +11651,11 @@ function blockOfEntry(e){
     if((!b.from||d>=b.from)&&(!b.to||d<=b.to))return +b.id; }
   var f0=blockStart();
   if(d&&f0&&d<f0)return 0;
+  if(d&&S.start&&d<S.start){   /* v182 : jour entre deux blocs (semaine de deload) = bloc qui suit, comme les clés |bN du deload ;
+     avant, une série datée du 15/10 (entre bloc 1 et bloc 2) tombait dans le bloc en cours */
+    var nx=null; for(var j=0;j<(S.blocks||[]).length;j++){ var bj=S.blocks[j]; if(bj.from&&bj.from>d&&(nx==null||bj.from<nx.from))nx=bj; }
+    if(nx)return +nx.id;
+  }
   return +S.blockId||1;
 }
 function blockLab(e){var b=blockOfEntry(e); return b?b:'hors bloc';}
