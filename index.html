@@ -9176,8 +9176,14 @@ function renderToday(){
   xFill(null);
   var spg=seancesPage();   /* lot 40 (Q8) */
   /* v167 : analyser en séance : la page vidéo s'ouvre sur cette séance, séries enregistrées sans vidéo cochées */
-  if(spg&&!simpleOn()&&spg.seances.some(function(x){return x.id===k;}))$('todayout').insertAdjacentHTML('beforeend',
-    '<p class="note" id="tvidlink" style="margin:4px 0 0"><a class="linkbtn" href="seance-telephone.html#s='+encodeURIComponent(k)+'">Analyser les vidéos de cette séance ›</a></p>');
+  /* v186 : un lien par mouvement filmé (tractions, dips) ; la page vidéo s'ouvre sur le bon mouvement */
+  if(spg&&!simpleOn()){
+    var vT=spg.seances.some(function(x){return x.id===k;}), vD=(spg.dips||[]).some(function(x){return x.id===k;});
+    if(vT||vD)$('todayout').insertAdjacentHTML('beforeend','<p class="note" id="tvidlink" style="margin:4px 0 0">'+
+      (vT?'<a class="linkbtn" href="seance-telephone.html#s='+encodeURIComponent(k)+'">Analyser les vidéos '+(vD?'de tractions':'de cette séance')+' ›</a>':'')+
+      (vT&&vD?'<br>':'')+
+      (vD?'<a class="linkbtn" href="seance-telephone.html#s='+encodeURIComponent(k)+'&m=dips">Analyser les vidéos de dips ›</a>':'')+'</p>');
+  }
   var nd=0; sess.forEach(function(q){if(S.done[q])nd++;});
   /* la date prevue au programme, que l'en-tete de jour affichait avant d'etre retire de la seance */
   var dd=String(dayDate(wIdx,sel)||'').replace(/<[^>]*>/g,'').replace(/^[\s\u2014\u00b7,-]+/,'').trim();

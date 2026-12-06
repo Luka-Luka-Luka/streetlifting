@@ -5094,7 +5094,7 @@ const nbr = (t) => { const x = parseFloat(String(t || '').replace(',', '.')); re
 function lireRegDips() {
   return { ecart: nbr($('dipsecart').value) || 76, dm: nbr($('dipsdm').value), dc: nbr($('dipsdc').value) };
 }
-function montrerRegDips() { $('dipsreg').hidden = $('mouvement').value !== 'dips'; }
+function montrerRegDips() { $('dipsreg').style.display = $('mouvement').value === 'dips' ? 'grid' : 'none'; }   // v186 : le style en ligne (display:grid) passait outre « hidden »
 (function () {
   try { const r = JSON.parse(localStorage.getItem(CLE_DIPS) || 'null'); if (r) { if (r.ecart) $('dipsecart').value = String(r.ecart).replace('.', ','); if (r.dm) $('dipsdm').value = String(r.dm).replace('.', ','); if (r.dc) $('dipsdc').value = String(r.dc).replace('.', ','); } } catch (e) {}
   for (const i of ['dipsecart', 'dipsdm', 'dipsdc']) $(i).addEventListener('change', () => { try { localStorage.setItem(CLE_DIPS, JSON.stringify(lireRegDips())); } catch (e) {} });
@@ -5405,6 +5405,8 @@ function afficher(vs, sortie) {
   // v167 : séance choisie dans le menu (sinon celle de la date des vidéos, sinon celle d'aujourd'hui) et séries cochées
   let selId = null, coches = null;
   { const m = /[#&]s=([^&]+)/.exec(location.hash || ""); if (m) selId = decodeURIComponent(m[1]); }   // lien « Analyser les vidéos de cette séance » de l'app
+  // v186 : lien « Analyser les vidéos de dips » de l'app (#s=...&m=dips) : la page s'ouvre sur les dips
+  if (/[#&]m=dips(&|$)/.test(location.hash || "")) { $("mouvement").value = "dips"; $("dipsreg").style.display = "grid"; }
   const libS = function (s) { return (s.semaine ? "S" + s.semaine + " " : "") + s.label + " · " + frDate(s.date) + (s.fait ? " · enregistrée" : " · prévue"); };
   function seanceChoisie(r, date) {
     if (!r || selId === "") return null;   // "" = « Aucune » choisie
