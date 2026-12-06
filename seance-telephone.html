@@ -3469,7 +3469,7 @@ function demuxerMaison(buf) {
     if (longueur(yPx) < 9) throw valueError(MSG_SAVGOL_COURT);
     const amp = ptp(globalThis.SG.savgolFilter(yPx, 9, 2));
     // 739-744
-    if (taux < 0.90) throw systemExit("marque suivie sur " + pourcentD(roundPy(100 * taux)) + " % des images seulement");
+    if (taux < (s.soleil === true ? 0.85 : 0.90)) throw systemExit("marque suivie sur " + pourcentD(roundPy(100 * taux)) + " % des images seulement");
     if (aire < 150) throw systemExit("tache trop petite (" + pourcentD(aire) + " px) pour etre la marque de ceinture");
     if (!(120 <= amp && amp <= 700)) throw systemExit("amplitude invraisemblable (" + pourcentD(amp) + " px)");
     // 745-749
@@ -3641,7 +3641,65 @@ function demuxerMaison(buf) {
   // Sur les videos propres (01/10, 04/10) le chemin est EXACTEMENT celui du Python :
   // hauteurs inchangees au dixieme.
   const PD = { AIRE_MIN: 100, H_MAX: 65, SAUT: 60.0, G: 12, MANQUE: 100, KA: 20, KX: 0.5 };
-  function suivreMarque(tout, fixes) {
+  // v184 (06/12/2026) : mode « soleil ». Au soleil direct, la gommette est blanchie : il n'en reste qu'un liseré
+  // rouge, perdu par moments pendant la suspension, et le chemin saute alors sur le tee-shirt éclairé (tache vive
+  // 12 à 23 cm plus haut, vidéo du 06/12). Un « îlot » = morceau du chemin entouré de trous, de moins de 1,5 s,
+  // dont les deux bords (avant et après les trous) sont à moins de 36 px l'un de l'autre, et qui s'en écarte de
+  // 30 à 180 px (5 à 30 cm) : trop peu pour une rep (25 cm de proéminence et plus). Il est retiré (trou interpolé).
+  function retirerIlots(y, vus, fps) {
+    const n = y.length, runs = [];
+    for (let i = 0; i < n;) {
+      if (!vus[i]) { i++; continue; }
+      let j = i; while (j + 1 < n && vus[j + 1]) j++;
+      runs.push([i, j]); i = j + 1;
+    }
+    const oter = function (r) { for (let k = runs[r][0]; k <= runs[r][1]; k++) { vus[k] = false; y[k] = NaN; } };
+    let retires = 0;
+    // ilots : un ou plusieurs morceaux entre deux morceaux r et s dont les bords concordent (36 px), tous ecartes
+    // de 30 a 180 px de ces bords, sur 1,5 s au plus
+    for (let r = 0; r + 2 < runs.length; r++) {
+      const yp = y[runs[r][1]];
+      for (let t = r + 2; t < runs.length && runs[t][0] - runs[r][1] <= 1.5 * fps; t++) {
+        const yn = y[runs[t][0]];
+        if (Math.abs(yp - yn) > 36) continue;
+        const m = (yp + yn) / 2;
+        let ok = true;
+        for (let q = r + 1; q < t && ok; q++) {
+          let dmin = Infinity, dmax = 0;
+          for (let k = runs[q][0]; k <= runs[q][1]; k++) { const dv = Math.abs(y[k] - m); if (dv < dmin) dmin = dv; if (dv > dmax) dmax = dv; }
+          ok = dmin >= 30 && dmax <= 180;
+        }
+        if (!ok) continue;
+        for (let q = r + 1; q < t; q++) { oter(q); retires++; }
+        r = t - 1;
+        break;
+      }
+    }
+    // bords : le debut ou la fin du chemin (moins de 2 s, plus court que ce qui precede ou suit), atteint par un bond
+    // de plus de 30 px par image (~1,5 m/s a 6 px/cm) : 06/12, apres la derniere rep, le chemin sautait de la
+    // ceinture au visage eclaire (58 px par image) et ce faux sommet avalait la 3e rep
+    const restants = runs.filter(function (r) { return vus[r[0]]; });
+    const bond = function (a, b) { return Math.abs(y[b[0]] - y[a[1]]) / (b[0] - a[1]) > 30; };
+    for (let k = restants.length - 1; k >= 1; k--) {
+      const fin = restants[restants.length - 1][1];
+      if (fin - restants[k][0] + 1 >= 2 * fps) break;
+      if (bond(restants[k - 1], restants[k]) && restants[k - 1][1] - restants[0][0] > fin - restants[k][0]) {
+        for (let q = k; q < restants.length; q++) { for (let i = restants[q][0]; i <= restants[q][1]; i++) { vus[i] = false; y[i] = NaN; } retires++; }
+        break;
+      }
+    }
+    const rest2 = runs.filter(function (r) { return vus[r[0]]; });
+    for (let k = 0; k + 1 < rest2.length; k++) {
+      const deb = rest2[0][0];
+      if (rest2[k][1] - deb + 1 >= 2 * fps) break;
+      if (bond(rest2[k], rest2[k + 1]) && rest2[rest2.length - 1][1] - rest2[k + 1][0] > rest2[k][1] - deb) {
+        for (let q = 0; q <= k; q++) { for (let i = rest2[q][0]; i <= rest2[q][1]; i++) { vus[i] = false; y[i] = NaN; } retires++; }
+        break;
+      }
+    }
+    return retires;
+  }
+  function suivreMarque(tout, fixes, soleil, fps) {
     const n = tout.length;
     const cand = new Array(n);
     let total = 0;
@@ -3686,12 +3744,24 @@ function demuxerMaison(buf) {
     const y = new Array(n).fill(NaN), aires = [];
     for (let k = fin; k; k = prec[k[0]][k[1]]) { const b = cand[k[0]][k[1]]; y[k[0]] = b.y; aires.push(b.aire); }
     const vus = y.map(function (v) { return v === v; });
+    const ilots = soleil ? retirerIlots(y, vus, fps) : 0;   // v184
     let nvus = 0;
     for (const v of vus) if (v) nvus++;
     if (nvus < 0.5 * n) throw systemExit(MSG_PERDUE);
+    // v184, mode soleil : un trou dont les deux bords sont a moins de 36 px l'un de l'autre (suspension immobile,
+    // gommette blanchie) est comble sans risque par l'interpolation ; il compte comme suivi pour le taux.
+    let nfiables = nvus;
+    if (soleil) {
+      let der = -1;
+      for (let i = 0; i < n; i++) {
+        if (!vus[i]) continue;
+        if (der >= 0 && i - der > 1 && Math.abs(y[i] - y[der]) <= 36) nfiables += i - der - 1;
+        der = i;
+      }
+    }
     interpTrous(y, vus);
     aires.sort(function (a, b) { return a - b; });
-    return [y, nvus / n, aires[aires.length >> 1]];   // aire : mediane du chemin
+    return [y, nfiables / n, aires[aires.length >> 1], ilots, nvus / n];   // aire : mediane du chemin
   }
 
   // LOT 37 — controle du cadrage par les marques fixes (remplace l'alerte « suspension
@@ -3750,9 +3820,12 @@ function demuxerMaison(buf) {
     const fps = pyBool(fpsBrut) ? fpsBrut : 30.0;       // cap.get(...) or 30.0
     if (tout.length < 30) throw systemExit(MSG_TROP_COURTE);
     const fixes = marquesFixes(tout);
-    const r = suivreMarque(tout, fixes);
-    return { nb: tout.length, fps: fps, fixes: fixes, y_px: r[0], taux: r[1], aire: r[2],
+    const soleil = A_PROPRE.call(e, "soleil") && e.soleil === true;   // v184
+    const r = suivreMarque(tout, fixes, soleil, fps);
+    const o = { nb: tout.length, fps: fps, fixes: fixes, y_px: r[0], taux: r[1], aire: r[2],
       cadrage: cadrageFixes(tout, fixes) };
+    if (soleil) { o.soleil = true; o.ilots = r[3]; o.taux_vu = r[4]; }
+    return o;
   }
 
   // Le rappel suivre(v) de faireAnalyser : lire(v) -> { tout, fps } (decodage
@@ -4191,7 +4264,7 @@ function demuxerMaison(buf) {
       lectures[nom]++;
       if (v.erreur) throw SE.systemExit(String(v.erreur));
       const tout = v.tout.map(function (bl) { return bl.map(function (t) { return { x: t[0], y: t[1], h: t[2], aire: t[3] }; }); });
-      return { tout: tout, fps: v.fps };
+      return v.soleil === true ? { tout: tout, fps: v.fps, soleil: true } : { tout: tout, fps: v.fps };   // v184
     };
     const r = SE.seanceComplete({
       videos: o.videos.map(function (v) { return v.nom; }), a: copie(o.entrees.a), cal: copie(o.cal), analyseLe: o.analyseLe,
@@ -4356,7 +4429,7 @@ function demuxerMaison(buf) {
 /* ==================== page : plusieurs videos, un fichier de seance (lot 34 ; ordre et echange : lot 36) ==================== */
 (function () {
 'use strict';
-const PAGE = {"version":"v177","note_v177":"03/12/2026 : masque de nuit (vif ou blanc a peine rose : R >= 235, B >= 215, G <= min(R,B) - 4, R - G <= 60 ; ou R >= 245, B >= 240, R >= B, G <= B - 2), sur image ramenee a 1920 px de haut, quand le normal et le vif echouent (gommette brulee par la lampe) ; signale dans les alertes","note_v169":"22/11/2026 : a-coups au sommet (arret >= 0,3 s a la hauteur valide puis remontee >= 2 cm) : montee coupee au premier arret, alerte ; mesurer inchange","note_v167":"22/11/2026 : seance et series a analyser choisies (cases), serie du journal transmise a l'outil (rattachement direct), types serie / serie max, date lue dans le fichier si le nom n'en porte pas ; calcul inchange","note_v164":"19/11/2026 : masque vif de secours (S >= 110, teinte <= 4 ou >= 158, V >= 70) quand le suivi normal echoue (iPhone : short et peau pris pour la gommette ; soir : gommette trop sombre au sommet) ; signale dans les alertes","note_v132":"02/11/2026 : seuil de luminosite de la marque 70 -> 100 et saut lateral du suivi borne a 150 px (series du 01/11 : 5 et 4 reps trouvees sur 7)","note_lot90_version":"lot 90","note_lot90":"18/10/2026 : bouton Envoyer vers l'outil (cp-inbox), type Deload ; calcul inchange","note_lot82":"16/10/2026 : type Montee fixe (forme du jour), passe comme une ligne secondaire ; calcul inchange","note_lot74b":"15/10/2026 : reglage des echauffements filmes avant le top set, pre-remplissage decale, alertes de type ; calcul inchange","note_lotR3":"09/10/2026 : variantes pausees et tempo, durees (montee, descente, pauses) affichees ; calcul inchange","note_lot40":"06/10/2026 : pre-remplissage depuis l'app, variante pour toute la seance, recopie des back-offs ; calcul inchange","note_lot39":"05/10/2026 : option Dips retiree du menu Mouvement (pas d'analyse video des dips), calcul inchange","note_lot37":"05/10/2026 : blocs RESUME, SEANCE et SERIE31 modifies (suivi par programmation dynamique, cadrage, tentative ratee) ; empreintes ci-dessous non recalculees","page31_scripts_sha256":"546feb91cfc92a7eff7bc3472a2d18f6e5349cf75940677edeced7b47afdf7ab","decodeur31_sha256":"9de96080119e90ec2202922d92d8a38a4f79a7be21ea869d920eb526664c38e5","S33_sha256":"6b99e5b63dd606424f513fb71c6a1c2a44b2bd25baf297a6f8bae24d26c8a8ae","S34_sha256":"b8065895538f8d7a4dd82a909f63607c3c5e2f6a357baab2f90560105c263fc5","S36_sha256":"124f561fb759e70d632f113eeb4a61e9c1f13b0bed1f84ca0aa7da6e42cd05cc"};
+const PAGE = {"version":"v184","note_v184":"06/12/2026 : filtre soleil (masque vif, ilots ecartes : passages de moins de 1,5 s entre deux bords concordants, a 5-30 cm de la ceinture ; debut ou fin atteints par un bond de plus de 30 px par image ; trous immobiles comptes comme suivis, seuil 85 %), employe quand le normal echoue ou quand normal et soleil se contredisent (nombre de reps ou course a plus de 20 %) ; signale dans les alertes","note_v177":"03/12/2026 : masque de nuit (vif ou blanc a peine rose : R >= 235, B >= 215, G <= min(R,B) - 4, R - G <= 60 ; ou R >= 245, B >= 240, R >= B, G <= B - 2), sur image ramenee a 1920 px de haut, quand le normal et le vif echouent (gommette brulee par la lampe) ; signale dans les alertes","note_v169":"22/11/2026 : a-coups au sommet (arret >= 0,3 s a la hauteur valide puis remontee >= 2 cm) : montee coupee au premier arret, alerte ; mesurer inchange","note_v167":"22/11/2026 : seance et series a analyser choisies (cases), serie du journal transmise a l'outil (rattachement direct), types serie / serie max, date lue dans le fichier si le nom n'en porte pas ; calcul inchange","note_v164":"19/11/2026 : masque vif de secours (S >= 110, teinte <= 4 ou >= 158, V >= 70) quand le suivi normal echoue (iPhone : short et peau pris pour la gommette ; soir : gommette trop sombre au sommet) ; signale dans les alertes","note_v132":"02/11/2026 : seuil de luminosite de la marque 70 -> 100 et saut lateral du suivi borne a 150 px (series du 01/11 : 5 et 4 reps trouvees sur 7)","note_lot90_version":"lot 90","note_lot90":"18/10/2026 : bouton Envoyer vers l'outil (cp-inbox), type Deload ; calcul inchange","note_lot82":"16/10/2026 : type Montee fixe (forme du jour), passe comme une ligne secondaire ; calcul inchange","note_lot74b":"15/10/2026 : reglage des echauffements filmes avant le top set, pre-remplissage decale, alertes de type ; calcul inchange","note_lotR3":"09/10/2026 : variantes pausees et tempo, durees (montee, descente, pauses) affichees ; calcul inchange","note_lot40":"06/10/2026 : pre-remplissage depuis l'app, variante pour toute la seance, recopie des back-offs ; calcul inchange","note_lot39":"05/10/2026 : option Dips retiree du menu Mouvement (pas d'analyse video des dips), calcul inchange","note_lot37":"05/10/2026 : blocs RESUME, SEANCE et SERIE31 modifies (suivi par programmation dynamique, cadrage, tentative ratee) ; empreintes ci-dessous non recalculees","page31_scripts_sha256":"546feb91cfc92a7eff7bc3472a2d18f6e5349cf75940677edeced7b47afdf7ab","decodeur31_sha256":"9de96080119e90ec2202922d92d8a38a4f79a7be21ea869d920eb526664c38e5","S33_sha256":"6b99e5b63dd606424f513fb71c6a1c2a44b2bd25baf297a6f8bae24d26c8a8ae","S34_sha256":"b8065895538f8d7a4dd82a909f63607c3c5e2f6a357baab2f90560105c263fc5","S36_sha256":"124f561fb759e70d632f113eeb4a61e9c1f13b0bed1f84ca0aa7da6e42cd05cc"};
 const CAL = JSON.parse(document.getElementById('calibration').textContent);
 const K = 1;                                  // definitif depuis le lot 15
 const COMMUNS = S34.COMMUNS, PAR_VIDEO = S36.PAR_VIDEO;   // + variante (lot 36)
@@ -4554,12 +4627,31 @@ async function decoder(fichier) {
 // ---- fin de l'emprunt ----
 
 // v164 : le suivi passe-t-il les controles de taux, d'aire et d'amplitude ? (sans echelle)
-function suiviPasse(tout, fps) {
+function suiviPasse(tout, fps, soleil) {
   try {
     const t = tout.map((bl) => bl.map((q) => ({ x: q[0], y: q[1], h: q[2], aire: q[3] })));
-    SE.analyserSuivi({ suivi: SE.suivreTaches({ tout: t, fps: fps }), fil_cm: null });
+    SE.analyserSuivi({ suivi: SE.suivreTaches(soleil ? { tout: t, fps: fps, soleil: true } : { tout: t, fps: fps }), fil_cm: null });
     return true;
   } catch (e) { return false; }
+}
+// v184 : reps d'une video seule (nombre et course mediane), pour comparer le suivi normal et le suivi « soleil »
+function resumeSuivi(nom, tout, fps, soleil, entrees, analyseLe) {
+  try {
+    const leg = entrees.legendes[nom];
+    if (!leg) return null;
+    const v = { nom, tout, fps };
+    if (soleil) v.soleil = true;
+    const r = S34.analyserSeance({ videos: [v], entrees: { ...entrees, legendes: { [nom]: leg }, noms: [nom] }, analyseLe, cal: CAL });
+    const reps = ((r.sortie.series || [])[0] || {}).reps || [];
+    if (!reps.length) return null;
+    const c = reps.map((x) => x.course_cm).sort((a, b) => a - b);
+    return { nb: reps.length, course: c[c.length >> 1] };
+  } catch (e) { return null; }
+}
+// v184 : les deux suivis se contredisent-ils (nombre de reps, ou course mediane a plus de 20 % l'une de l'autre) ?
+function suivisEnDesaccord(a, b) {
+  if (!a || !b) return false;
+  return a.nb !== b.nb || Math.abs(a.course - b.course) > 0.2 * Math.max(a.course, b.course);
 }
 let vifs = {};
 async function analyser(entrees, analyseLe, saisie) {
@@ -4579,15 +4671,25 @@ async function analyser(entrees, analyseLe, saisie) {
     }
     if (d) {
       // v164 : si le suivi normal echoue et que le masque vif passe, on analyse avec le masque vif (signale)
-      const normal = suiviPasse(d.tout, d.fc.fps);
-      const vif = !normal && suiviPasse(d.toutV, d.fc.fps);
-      const nuit = !normal && !vif && suiviPasse(d.toutN, d.fc.fps);   // v177 : marque surexposee (lampe, nuit)
+      // v184 : suivi « soleil » (masque vif, ilots retires, trous immobiles combles) : remplace le vif seul quand le normal
+      // echoue, et remplace le normal quand les deux passent mais se contredisent (gommette blanchie au soleil direct,
+      // tee-shirt eclaire pris pour elle : 06/12/2026)
+      let normal = suiviPasse(d.tout, d.fc.fps);
+      const soleilPasse = suiviPasse(d.toutV, d.fc.fps, true);
+      let soleil = false;
+      if (normal && soleilPasse && suivisEnDesaccord(resumeSuivi(f.name, d.tout, d.fc.fps, false, entrees, analyseLe), resumeSuivi(f.name, d.toutV, d.fc.fps, true, entrees, analyseLe))) { normal = false; soleil = true; }
+      if (!normal && !soleil) soleil = soleilPasse;
+      const vif = !normal && !soleil && suiviPasse(d.toutV, d.fc.fps);
+      const nuit = !normal && !soleil && !vif && suiviPasse(d.toutN, d.fc.fps);   // v177 : marque surexposee (lampe, nuit)
       if (vif) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 1;
+      if (soleil) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 'soleil';
       if (nuit) vifs[SE.basename(f.name).replace(/\.[^.]*$/, '')] = 'nuit';
-      videos.push({ nom: f.name, tout: nuit ? d.toutN : vif ? d.toutV : d.tout, fps: d.fc.fps });
+      const vid = { nom: f.name, tout: nuit ? d.toutN : (vif || soleil) ? d.toutV : d.tout, fps: d.fc.fps };
+      if (soleil) vid.soleil = true;
+      videos.push(vid);
       controles.push({ video: f.name, taille_octets: f.size, fps: d.fc, fps_page: d.fpsPage, images_annoncees: d.n, images_mesurees: d.tout.length,
         images_rendues_apres_la_boucle: d.apresBoucle, rotation: { tkhd: d.m.rot, appliquee: d.rot }, canevas: { largeur: d.cw, hauteur: d.ch },
-        codec: d.m.codec, image0: d.image0, duree_s: d.duree_s, tout: d.tout, t_us: d.tus, masque_vif: vif, tout_vif: d.toutV, masque_nuit: nuit, canevas_nuit: { largeur: d.cwN, hauteur: d.chN }, tout_nuit: d.toutN });
+        codec: d.m.codec, image0: d.image0, duree_s: d.duree_s, tout: d.tout, t_us: d.tus, masque_vif: vif, masque_soleil: soleil, tout_vif: d.toutV, masque_nuit: nuit, canevas_nuit: { largeur: d.cwN, hauteur: d.chN }, tout_nuit: d.toutN });
     } else {
       const titre = err instanceof Echec ? err.titre : 'erreur imprévue';
       const msg = 'video illisible sur ce telephone (' + titre + ')';
@@ -4607,7 +4709,8 @@ function finir(entrees, saisie, echange) {
   const videos = memo.videos, controles = memo.controles, analyseLe = memo.analyseLe;
   const r = S34.analyserSeance({ videos, entrees, analyseLe, cal: CAL });
   (r.sortie.series || []).forEach((sr) => {   // v164
-    if (vifs[sr.id] === 'nuit' && sr.alertes) sr.alertes.push('Analysée avec le filtre de nuit (marque éblouie par la lampe) : vérifiez le nombre de reps.');   // v177
+    if (vifs[sr.id] === 'soleil' && sr.alertes) sr.alertes.push('Analysée avec le filtre soleil (marque blanchie par le soleil, couleur vive seule, passages douteux écartés) : vérifiez le nombre de reps.');   // v184
+    else if (vifs[sr.id] === 'nuit' && sr.alertes) sr.alertes.push('Analysée avec le filtre de nuit (marque éblouie par la lampe) : vérifiez le nombre de reps.');   // v177
     else if (vifs[sr.id] && sr.alertes) sr.alertes.push('Analysée avec le filtre de secours (couleur vive) : vérifiez le nombre de reps.');
   });
   const lj = S40.liensParId ? S40.liensParId(fichiers.map((f) => f.name)) : {};   // v167 : série du journal choisie en 1
