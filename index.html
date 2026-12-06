@@ -1473,7 +1473,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v184';   /* lot 74 */
+var APPV='v185';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -13011,10 +13011,15 @@ function vScrFil(){
   /* même charge : valeurs brutes, la plus ancienne en référence */
   var sel=U.fch.slice(0,2)==='l:'?l.filter(function(v){return String(+v.lest_kg||0)===U.fch.slice(2);}):
     gs.filter(function(g){return 's:'+g.id===U.fch;})[0].l.slice().sort(function(a,b){return String(a.date).localeCompare(String(b.date))||vSortN(a,b);});
-  var mes=U.cmes==='v'?'v':'h', sc=scaleOf(sel,mes), R=sel[0], st=sel.map(function(v){return vcStats(v,null);}), r0=st[0];
+  var mes='h', sc=scaleOf(sel,mes), R=sel[0], st=sel.map(function(v){return vcStats(v,null);}), r0=st[0];   /* v185 : barres = hauteur seulement */
   var cs=sel.map(function(v){return v.charge_systeme_kg;}).filter(function(c){return c!=null;});
   if(U.fch.slice(0,2)==='l:'&&cs.length>1){ var lo=Math.min.apply(null,cs), hi=Math.max.apply(null,cs);
     if(hi-lo>1.25+1e-6)h+='<p class="note">Même lest, mais votre poids a varié : charge totale de '+F(lo)+' à '+F(hi)+' kg. Pour une charge totale égale, choisissez « même charge totale ».</p>'; }
+  /* v185 (q. 1, 2) : courbes de vitesse, les 4 plus récentes en couleur, les autres en gris clair */
+  var LB=vLinesLabs(sel), ci=[];   /* en couleur : les 4 plus récentes d'au moins 2 reps (un single n'a pas de courbe) */
+  for(var q=sel.length-1;q>=0&&ci.length<VLCOL.length;q--)if(vOk(sel[q]).length>=2)ci.unshift(q);
+  var n0=sel.length-ci.length, LS=vLinesSvg(sel.map(function(v,i){ var c=ci.indexOf(i); return {v:v,col:VLCOL[c],lab:LB[i],faint:c<0}; }),U.cmv);
+  h+=LS.svg+vLinesNote(U.cmv,LS.k)+(n0?'<p class="note" style="margin:-2px 0 6px">En gris clair : '+(n0>1?'les '+n0+' autres séries':'l’autre série')+' (plus anciennes, ou d’une seule rep).</p>':'');
   var perDay={};
   h+=sel.map(function(v,i){ var o=st[i], ref=i===0, d=function(a,b){return ref||a==null||b==null?null:a-b;};
     perDay[v.date]=(perDay[v.date]||0)+1;
@@ -13026,8 +13031,6 @@ function vScrFil(){
         (o.cs!=null?' · '+F(o.cs)+' kg au total':'')+'</p>'+
       barsSvg(v,sc.lo,sc.hi,mes)+'</div>';
   }).join('');
-  h+='<div class="vseg" style="margin-top:6px"><button class="pill" data-vmes="h" aria-pressed="'+(mes==='h')+'">Barres : hauteur</button>'+
-    '<button class="pill" data-vmes="v" aria-pressed="'+(mes==='v')+'">Barres : vitesse</button></div>';
   h+='<p class="note">Écarts avec la plus ancienne série de la liste (la référence), vitesses en m/s. Vert = mieux, rouge = moins bien, en gris : sous la marge de mesure (0,07 m/s ; '+F(VBANDE)+' cm). Touchez une série pour le détail.</p>';
   return h+'</div>';
 }
@@ -13035,7 +13038,7 @@ function vScrFil(){
    À charge égale = vScrComparer (inchangé). Séries choisies = jusqu'à VCMAX séries cochées, n'importe lesquelles du
    mouvement, dans l'ordre du choix : la 1re est la référence, les autres en écart avec elle. Charges différentes :
    avertissement, et la 1re rep rapportée à la droite charge-vitesse du Profil (vsFit), qui seule se compare. */
-var VCMAX=3;
+var VCMAX=4;   /* v185 (réponses de Luka 06/12, q. 6) : 4 séries au plus */
 function vScrCmp(){
   var U=vui();
   return '<div class="vseg vcmode">'+
@@ -13089,7 +13092,7 @@ function vScrChoix(){
   loads.sort(function(a,b){ var x=function(s){return s==='PdC'?0:parseFloat(String(s).replace('+','').replace(',','.'));}; return x(a)-x(b); });
   if(U.cload&&loads.indexOf(U.cload)<0)U.cload='';
   if(U.ctyp2!=='tous'&&types.indexOf(U.ctyp2)<0)U.ctyp2='tous';
-  var sel=U.csel.map(vById).sort(byD), mes=U.cmes==='v'?'v':'h';
+  var sel=U.csel.map(vById).sort(byD), mes='h';   /* v185 : les barres ne montrent plus que la hauteur */
   var h='<div class="card">'+(mvs.length>1?'<div class="row"><div class="field md"><label>Mouvement</label>'+vSel('cmv',mvs,U.cmv)+'</div></div>':'');
   if(sel.length>=2){
     var st=sel.map(function(v){ var o=vcStats(v,null), w=vfDw(v); o.dw=w.d; o.dwhy=w.why; o.mv=vMoyV(v); o.v=v; return o; }), R=st[0], KC=vbK(st);   /* v165 : reps communes */
@@ -13097,6 +13100,8 @@ function vScrChoix(){
       cs.some(function(c){return c==null||cs[0]==null||Math.abs(c-cs[0])>1.25+1e-6;});
     if(diff)h+='<details class="flag"><summary><b>Charges différentes</b> : comparez par la ligne « vs droite » ›</summary>'+
       'Plus la charge monte, plus la vitesse baisse : les écarts bruts ne disent pas qui était le plus en forme. La ligne « vs droite » compare chaque 1re rep à la vitesse attendue à sa charge, d’après votre droite des séances d’avant.</details>';
+    var LB=vLinesLabs(sel), LS=vLinesSvg(sel.map(function(v,i){ return {v:v,col:VLCOL[i],lab:LB[i]}; }),U.cmv);   /* v185 (q. 1, 3) : courbes, ouvertes, au-dessus du tableau */
+    h+=LS.svg+vLinesNote(U.cmv,LS.k);
     var td=function(val,txt,dl){ return '<td>'+(val==null?'—':txt)+(dl||'')+'</td>'; };
     var row=function(lab,f){ return '<tr><th scope="row">'+lab+'</th>'+st.map(function(o,i){ return f(o,i,i===0); }).join('')+'</tr>'; };
     var dd=function(a,b,ref){ return ref||a==null||b==null?null:a-b; };
@@ -13114,11 +13119,9 @@ function vScrChoix(){
       '</tbody></table></div>';
     h+='<p class="note">Vitesses en m/s.'+(KC.eq?'':' Séries de longueurs différentes : moyenne, rep '+KC.k+' et perte sur les reps 1 à '+KC.k+', les seules communes.')+' Écarts avec la plus ancienne (réf.). Vert = mieux, rouge = moins bien, en gris : sous la marge de mesure (0,07 m/s ; '+F(VBANDE)+' cm).</p>';
     var sc=scaleOf(sel,mes);
-    h+='<details class="chd" data-chd="vcbars"><summary>Barres rep par rep</summary>'+sel.map(function(v){
-        return '<div class="vccard"><div class="vsvh"><b>'+frDate(v.date)+' · '+serieLab(v)+'</b><button class="linkbtn" data-vopen="'+esc(v.id)+'">détail ›</button></div>'+barsSvg(v,sc.lo,sc.hi,mes)+'</div>'; }).join('')+
-      '<div class="vseg" style="margin-top:6px"><button class="pill" data-vmes="h" aria-pressed="'+(mes==='h')+'">Barres : hauteur</button>'+
-      '<button class="pill" data-vmes="v" aria-pressed="'+(mes==='v')+'">Barres : vitesse</button></div></details>';
-  }else h+='<p class="note" style="margin-top:8px">'+(sel.length===1?'Pas de séance d’avant avec ce type de série : ':'')+'<b>Cochez 2 ou '+VCMAX+' séries</b> ci-dessous. La plus ancienne sert de référence.</p>';
+    h+='<details class="chd" data-chd="vcbars"><summary>Hauteur rep par rep</summary>'+sel.map(function(v){
+        return '<div class="vccard"><div class="vsvh"><b>'+frDate(v.date)+' · '+serieLab(v)+'</b><button class="linkbtn" data-vopen="'+esc(v.id)+'">détail ›</button></div>'+barsSvg(v,sc.lo,sc.hi,mes)+'</div>'; }).join('')+'</details>';
+  }else h+='<p class="note" style="margin-top:8px">'+(sel.length===1?'Pas de séance d’avant avec ce type de série : ':'')+'<b>Cochez 2 à '+VCMAX+' séries</b> ci-dessous. La plus ancienne sert de référence.</p>';
   var list=all.filter(function(v){ return (!U.cload||vcLoadLab(v)===U.cload)&&(U.ctyp2==='tous'||typeLab(v)===U.ctyp2)&&(U.cwarm||!isWarm(v)||U.csel.indexOf(v.id)>=0); });
   var full=U.csel.length>=VCMAX, days=[];
   list.forEach(function(v){ if(days.indexOf(v.date)<0)days.push(v.date); });
@@ -13186,6 +13189,49 @@ function vHeavies(mv){   /* la charge la plus lourde de chaque séance (vue Bloc
   var ds={}; (S.velo||[]).forEach(function(v){ if(v.mouvement===mv)ds[v.date]=1; });
   return Object.keys(ds).sort().map(function(d){ return vGrpDay(mv,d)[0]; }).filter(Boolean).map(vGrpVirt);
 }
+/* v185 (fil « Comparer les vitesses de plusieurs séries », réponses de Luka 06/12) : courbes superposées, une par série,
+   à la place des barres de vitesse. items = [{v, col, lab, faint}] ; échelle resserrée sur les reps (pas depuis 0) ;
+   bande claire = reps communes aux séries en couleur ; ligne d'échec seulement si une rep s'en approche (< échec + 0,10). */
+var VLCOL=['var(--a8)','var(--a2)','var(--a6)','var(--a5)'];
+function vLinesSvg(items,mv){
+  var vs=items.map(function(o){ return vOk(o.v).map(function(r){return +r.vitesse_moy_ms;}); }), all=[];
+  vs.forEach(function(a){ a.forEach(function(x){ all.push(x); }); });
+  if(!all.length)return {svg:'',k:0};
+  var col=items.map(function(o,i){return i;}).filter(function(i){return !items[i].faint&&vs[i].length;});
+  var k=col.length?Math.min.apply(null,col.map(function(i){return vs[i].length;})):0;
+  var nx=Math.max(2,Math.max.apply(null,vs.map(function(a){return a.length;}))), ec=vEchec(mv).v, mn=Math.min.apply(null,all), mx=Math.max.apply(null,all);
+  var se=mn<ec+0.10, lo=Math.min(mn,se?ec:mn)-0.03, hi=mx+0.03;
+  var W=340,H=170,ml=34,mr=40,mt=10,mb=24, X=function(i){ return ml+(W-ml-mr)*(i-1)/(nx-1); }, Y=function(y){ return mt+(H-mt-mb)*(hi-y)/(hi-lo); };
+  var s='<svg class="vsprof" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vitesse de chaque rep, séries superposées">';
+  if(k>=1)s+='<rect x="'+(X(1)-6).toFixed(1)+'" y="'+mt+'" width="'+(X(k)-X(1)+12).toFixed(1)+'" height="'+(H-mt-mb)+'" fill="var(--soft)"/>';
+  niceTicks(lo,hi,4).t.forEach(function(g){ if(g<lo-1e-9||g>hi+1e-9)return; var y=Y(g).toFixed(1);
+    s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".1"/><text x="'+(ml-4)+'" y="'+(+y+3.5)+'" text-anchor="end" class="lb">'+tickLab(g)+'</text>'; });
+  for(var i=1;i<=nx;i++)s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-mb+13)+'" text-anchor="middle" class="lb">'+i+'</text>';
+  s+='<text x="'+(W-mr)+'" y="'+(H-1)+'" text-anchor="end" class="lb">rep</text>';
+  if(se){ var ye=Y(ec).toFixed(1); s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ye+'" y2="'+ye+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/><text x="'+(ml+3)+'" y="'+(+ye-4)+'" class="lb">échec '+v2(ec)+'</text>'; }
+  var labs=[];
+  items.forEach(function(o,i){ if(!o.faint||!vs[i].length)return;
+    s+='<polyline points="'+vs[i].map(function(y,j){ return X(j+1).toFixed(1)+','+Y(y).toFixed(1); }).join(' ')+'" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".3"/>'; });
+  col.forEach(function(i){ var o=items[i], a=vs[i];
+    s+='<polyline points="'+a.map(function(y,j){ return X(j+1).toFixed(1)+','+Y(y).toFixed(1); }).join(' ')+'" fill="none" stroke="'+o.col+'" stroke-width="2"/>'+
+      a.map(function(y,j){ return '<circle cx="'+X(j+1).toFixed(1)+'" cy="'+Y(y).toFixed(1)+'" r="3" fill="'+o.col+'"/>'; }).join('');
+    labs.push({x:X(a.length)+5,y:Y(a[a.length-1])+3.5,t:o.lab,c:o.col}); });
+  labs.sort(function(a,b){return a.y-b.y;});   /* étiquettes au bout des courbes, écartées de 11 px au moins */
+  for(var j=1;j<labs.length;j++)if(Math.abs(labs[j].x-labs[j-1].x)<30&&labs[j].y-labs[j-1].y<11)labs[j].y=labs[j-1].y+11;
+  labs.forEach(function(L){ s+='<text x="'+L.x.toFixed(1)+'" y="'+L.y.toFixed(1)+'" style="fill:'+L.c+';paint-order:stroke;stroke:var(--surface);stroke-width:3px">'+esc(L.t)+'</text>'; });
+  return {svg:s+'</svg>',k:k};
+}
+function vLinesLabs(list){   /* « 6/12 », ou « 6/12·2 » quand plusieurs séries du même jour sont affichées */
+  var n={}, c={}; list.forEach(function(v){ n[v.date]=(n[v.date]||0)+1; });
+  return list.map(function(v){ c[v.date]=(c[v.date]||0)+1; return perDs(v.date)+(n[v.date]>1?'·'+c[v.date]:''); });
+}
+function vLinesNote(mv,k){ var M=vMarge(mv,k||1,1,1); return '<p class="note" style="margin:2px 0 6px">Vitesse de chaque rep, en m/s. Bande claire : reps communes'+(k?' (1 à '+k+')':'')+'. Écart sous '+v2(M.m)+' m/s entre deux courbes : dans la marge de mesure.</p>'; }
+function vGrpPrevN(G,n){   /* v185 : les n séances d'avant G à la même charge totale, la plus récente d'abord */
+  var ds={}; (S.velo||[]).forEach(function(v){ if(v.mouvement===G.mv&&String(v.date)<String(G.date))ds[v.date]=1; });
+  var l=Object.keys(ds).sort().reverse(), out=[];
+  for(var i=0;i<l.length&&out.length<n;i++){ var g=vGrpDay(G.mv,l[i]).filter(function(x){ return Math.abs(x.cs-G.cs)<=VC_TOL+1e-9; })[0]; if(g)out.push(g); }
+  return out;
+}
 function vGrpPrev(G){   /* la dernière séance d'avant à la même charge totale, quel que soit le jour ou le type */
   var ds={}; (S.velo||[]).forEach(function(v){ if(v.mouvement===G.mv&&String(v.date)<String(G.date))ds[v.date]=1; });
   var l=Object.keys(ds).sort().reverse();
@@ -13217,9 +13263,11 @@ function vResAmrap(O,X){
   var q=O.sets.map(vRir).filter(function(x){return x!=null;});
   return {N:N,reps:N-nO,vit:pv==null?null:N-(pv+1),note:q.length?vMoyA(q):null,t:t};
 }
-function vCmpSvg(G,R,k,ec){
-  var all=[]; [G,R].forEach(function(g){ g.sets.forEach(function(v){ vOk(v).forEach(function(r){ all.push(+r.vitesse_moy_ms); }); }); });
-  var nx=Math.max(vGrpNx(G),vGrpNx(R),2), lo=Math.min(Math.min.apply(null,all),ec)-0.03, hi=Math.max.apply(null,all)+0.03;
+function vCmpSvg(G,R,k,ec,hist){   /* v185 (q. 7) : hist = les séances d'avant R à la même charge, en gris clair */
+  hist=hist||[];
+  var hv=hist.map(function(H){ return vGrpReps(H,vGrpNx(H)).filter(function(x){return x!=null;}); });
+  var all=[]; hv.forEach(function(a){ a.forEach(function(x){ all.push(x); }); }); [G,R].forEach(function(g){ g.sets.forEach(function(v){ vOk(v).forEach(function(r){ all.push(+r.vitesse_moy_ms); }); }); });
+  var nx=Math.max.apply(null,[vGrpNx(G),vGrpNx(R),2].concat(hv.map(function(a){return a.length;}))), lo=Math.min(Math.min.apply(null,all),ec)-0.03, hi=Math.max.apply(null,all)+0.03;
   var W=340,H=170,ml=34,mr=10,mt=10,mb=24, X=function(i){ return ml+(W-ml-mr)*(i-1)/(nx-1); }, Y=function(y){ return mt+(H-mt-mb)*(hi-y)/(hi-lo); };
   var s='<svg class="vsprof" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vitesse de chaque rep, cette séance contre la séance d’avant à la même charge">';
   s+='<rect x="'+(X(1)-6).toFixed(1)+'" y="'+mt+'" width="'+(X(k)-X(1)+12).toFixed(1)+'" height="'+(H-mt-mb)+'" fill="var(--soft)"/>';
@@ -13231,6 +13279,7 @@ function vCmpSvg(G,R,k,ec){
   s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ye+'" y2="'+ye+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/><text x="'+(ml+3)+'" y="'+(+ye-4)+'" class="lb">échec '+v2(ec)+'</text>';
   var line=function(v,col,w,r){ var o=vOk(v), pts=o.map(function(q,i){ return X(i+1).toFixed(1)+','+Y(+q.vitesse_moy_ms).toFixed(1); }).join(' ');
     return '<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'+o.map(function(q,i){ return '<circle cx="'+X(i+1).toFixed(1)+'" cy="'+Y(+q.vitesse_moy_ms).toFixed(1)+'" r="'+r+'" fill="'+col+'"/>'; }).join(''); };
+  hv.forEach(function(a){ if(a.length)s+='<polyline points="'+a.map(function(y,i){ return X(i+1).toFixed(1)+','+Y(y).toFixed(1); }).join(' ')+'" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".3"/>'; });
   R.sets.forEach(function(v){ s+=line(v,'var(--muted)',1.2,2.4); });
   G.sets.forEach(function(v){ s+=line(v,'var(--a2)',2,3.2); });
   return s+'</svg>';
@@ -13238,14 +13287,14 @@ function vCmpSvg(G,R,k,ec){
 function vCmpCard(G){
   var R=vGrpPrev(G), lab=vGrpLab(G);
   if(!R)return '<div class="vsv"><div class="vsvh"><b>Comparée à</b><span class="muted">'+esc(lab)+'</span></div><p class="note" style="margin:4px 0 0">Aucune séance d’avant à cette charge ('+F(Math.round(G.cs*10)/10)+' kg au total, à 1,25 kg près).</p></div>';
-  var k=Math.min(vGrpN(G),vGrpN(R)), a=vGrpReps(G,k), b=vGrpReps(R,k), ma=vMoyA(a), mb=vMoyA(b);
+  var k=Math.min(vGrpN(G),vGrpN(R)), a=vGrpReps(G,k), b=vGrpReps(R,k), ma=vMoyA(a), mb=vMoyA(b), HI=vGrpPrevN(R,3);
   var M=vMarge(G.mv,k,G.sets.length,R.sets.length), M1=vMarge(G.mv,1,G.sets.length,R.sets.length), ec=vEchec(G.mv).v;
   var dl=function(d,mg){ var r=Math.round(d*100)/100; return ' <b class="'+(Math.abs(d)<mg?'':(d>0?'vsok':'vswarn'))+'">'+(d>=0?'+':'−')+v2(Math.abs(d))+'</b>'+
       ' <small>'+(Math.abs(d)<mg?'dans la marge':(d>0?'nettement plus rapide':'nettement plus lent'))+'</small>'; };
   var h='<div class="vsv vcmpc"><div class="vsvh"><b>'+esc(lab)+'</b><span class="muted">'+F(Math.round(G.cs*10)/10)+' kg au total</span></div>'+
     '<p class="note" style="margin:2px 0 6px">Comparée à <b>'+frDate(R.date)+'</b> · '+esc(vGrpLab(R))+' · '+F(Math.round(R.cs*10)/10)+' kg'+(R.sets.length>1||G.sets.length>1?' <small>(séries d’une même séance moyennées rep par rep)</small>':'')+'</p>'+
-    vCmpSvg(G,R,k,ec)+
-    '<p class="note" style="margin:2px 0 4px"><span style="color:var(--a2)">●</span> cette séance <span style="color:var(--muted)">●</span> le '+perDs(R.date)+' · bande claire : reps communes</p>'+
+    vCmpSvg(G,R,k,ec,HI)+
+    '<p class="note" style="margin:2px 0 4px"><span style="color:var(--a2)">●</span> cette séance <span style="color:var(--muted)">●</span> le '+perDs(R.date)+(HI.length?' <span style="color:var(--muted);opacity:.45">●</span> '+(HI.length>1?'les '+HI.length+' séances':'la séance')+' d’avant à cette charge':'')+' · bande claire : reps communes</p>'+
     '<dl class="vsvl"><dt>'+(k>1?'Reps 1 à '+k+', moyenne':'Rep 1')+'</dt><dd>'+v2(mb)+' → '+v2(ma)+dl(ma-mb,M.m)+' <small>(marge '+v2(M.m)+')</small></dd>'+
     (k>1?'<dt>Rep '+k+'</dt><dd>'+v2(b[k-1])+' → '+v2(a[k-1])+dl(a[k-1]-b[k-1],M1.m)+'</dd>':'');
   var X=vGrpNx(G)>k?G:(vGrpNx(R)>k?R:null);
@@ -13256,7 +13305,8 @@ function vCmpCard(G){
   if(am){ var O=vIsMax(G)?R:G, rd=function(x){ return F(Math.round(x*2)/2); };
     h+='<dt>Réserve '+(O===R?'le '+perDs(R.date):'cette séance')+'</dt><dd>notée <b>'+(am.note==null?'—':rd(am.note))+'</b> · d’après l’AMRAP à '+am.N+' reps : <b>'+rd(am.reps)+'</b> par les reps'+
       (am.vit!=null?', <b>'+rd(am.vit)+'</b> par la vitesse':'')+(am.note==null?' <small>(série non rattachée : pas de réserve notée)</small>':'')+'</dd>'; }
-  h+='</dl><details class="chd" data-chd="vcmpd"><summary>Série par série</summary><div class="note">'+
+  h+='</dl><div class="btnrow" style="margin:4px 0 2px"><button class="act ghost mini" data-vcmp2="'+esc(R.v.id)+'|'+esc(G.v.id)+'">Comparer à d’autres séries ›</button></div>';   /* v185 (q. 8) */
+  h+='<details class="chd" data-chd="vcmpd"><summary>Série par série</summary><div class="note">'+
     [G,R].map(function(g,gi){ return '<p style="margin:4px 0"><b>'+(gi?frDate(R.date):'Cette séance')+'</b></p>'+g.sets.map(function(v,i){
       return '<div>'+(g.sets.length>1?'Série '+(i+1)+' : ':'')+vOk(v).map(function(r){return v2(+r.vitesse_moy_ms);}).join(' · ')+' <button class="linkbtn" data-vopen="'+esc(v.id)+'">détail ›</button></div>'; }).join(''); }).join('')+
     '</div></details>'+
@@ -13706,9 +13756,14 @@ $('p-velo').addEventListener('click',function(e){
   if(ok){ var vv=vById(ok.dataset.vok); if(vv&&vv.lien){ delete vv.lien.ord; save(); renderVelo(); } return; }
   var rc=e.target.closest?e.target.closest('[data-vrec]'):null;   /* lot 90 (V2) */
   if(rc){ var vr=vById(rc.dataset.vrec), m=vRecord(vr); save(); renderVelo(); msgBar(m?'Pas enregistrée : '+m+'.':'Série enregistrée et rattachée.'); return; }
-  var cm=e.target.closest?e.target.closest('[data-vcmp],[data-vcmode]'):null;   /* lot 120 */
+  var cm=e.target.closest?e.target.closest('[data-vcmp],[data-vcmode],[data-vcmp2]'):null;   /* lot 120 */
   if(cm){ var U0=vui();
     if(cm.dataset.vcmode)U0.cmode=cm.dataset.vcmode;
+    else if(cm.dataset.vcmp2){   /* v185 (q. 8) : depuis « Comparée à » : les deux séries cochées, le lest filtré s'il est le même */
+      var p2=cm.dataset.vcmp2.split('|'), ra=vById(p2[0]), ga=vById(p2[1]); if(!ga)return;
+      U0.cmode='choix'; U0.cmv=ga.mouvement; U0.csel=ra?[ra.id,ga.id]:[ga.id]; U0.ctyp2='tous'; U0.cwarm=false;
+      U0.cload=!ra||vcLoadLab(ra)===vcLoadLab(ga)?vcLoadLab(ga):''; window.scrollTo(0,0);
+      if(ra&&!perOk(null,'d',vDayInfo(ra.date).b,ra.date)){ DPER={m:'all'}; } }
     else{ var v0=vById(cm.dataset.vcmp); if(!v0)return; var r0=vcRef(v0);
       U0.cmode='choix'; U0.cmv=v0.mouvement; U0.csel=r0?[r0.id,v0.id]:[v0.id]; U0.cload=''; U0.ctyp2='tous'; window.scrollTo(0,0);
       if(r0&&!perOk(null,'d',vDayInfo(r0.date).b,r0.date)){ DPER={m:'all'}; }   /* lot 125 : la séance d'avant peut être hors période */ }
