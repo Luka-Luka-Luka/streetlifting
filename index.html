@@ -1473,7 +1473,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v182';   /* lot 74 */
+var APPV='v183';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -3469,6 +3469,46 @@ function catLink(anchorId,targetId){
 var PAIRS=[['',''],['7','9'],['5','7'],['3','5'],['1','3']];   /* lot 129 : top single, back-off en triples (Luka, 08/11) */
 function tplOf(id){return id==='advpeak'?ADVPEAK:(id==='acc'?ACC:(ZLAT[id]||HELMS[id]||ROBIN[id]));}
 function isZlat(id){return !!ZLAT[id];}
+/* v183 (06/12, demande de Luka) : % des back-off des gabarits Zlat verrouillés sur le PDF par défaut, modifiables.
+   Back-off = ligne d'un jour lourd sous 100 %, hors variante (novice : 90 % ; squat 2 : 85 % ; intermediate : 3 × 5 à 95 % ;
+   peaking : 90 et 95 %). P.zbo = {'J1|90': 92.5, …} (clé = jour|% du PDF), seulement les % changés ; vidé au changement de gabarit.
+   Réglage du bloc : vidé à la clôture (et dans le brouillon du bloc suivant). P.zbs = {'w|J1|95': 92.5} : une seule séance,
+   changée dans Séance du jour (verrouillée par défaut, bouton « Modifier »), prioritaire sur P.zbo. */
+function zboOn(li){ return !!(li&&!li.vari&&+li.pct<100); }
+function zPct(P,lab,li,w){ if(!P||!isZlat(P.tpl)||!zboOn(li))return li.pct;
+  var v=(w!=null&&P.zbs)?P.zbs[w+'|'+lab+'|'+li.pct]:null; if(v==null)v=P.zbo&&P.zbo[lab+'|'+li.pct]; return (v!=null&&isFinite(+v))?+v:li.pct; }
+function zbsSess(P,lab,li,w){ return !!(P&&P.zbs&&w!=null&&P.zbs[w+'|'+lab+'|'+li.pct]!=null); }
+/* Séance du jour : ligne Zlat de back-off → son % ; verrouillé tant que « Modifier » n'est pas touché */
+var ZBSOPEN={};
+function zbsLine(x){ var q=String(x.key||'').split('|'); if(q[0]!=='z'||x.pfz||SIM)return null;
+  var L=S.lifts[+q[1]], P=L&&L.prog, t=P&&tplOf(P.tpl); if(!t||!isZlat(P.tpl)||!t.days)return null;
+  var d=t.days.filter(function(dd){return dd.label===q[3];})[0], li=d&&d.lines[+q[4]]; if(!zboOn(li))return null;
+  return {L:L,P:P,li:li,w:+q[2],lab:q[3]}; }
+function zbsHTML(x){ var z=zbsLine(x); if(!z)return '';
+  var cur=zPct(z.P,z.lab,z.li,z.w), bl=zPct(z.P,z.lab,z.li), ss=zbsSess(z.P,z.lab,z.li,z.w), k=x.key;
+  var src=ss?'cette séance seulement':(bl!==z.li.pct?'réglage du bloc':'PDF');
+  if(!ZBSOPEN[k])return '<div class="lastp descp zbs" data-zbsk="'+k+'">🔒 Back-off à <b>'+F(cur)+' %</b> ('+src+(cur!==z.li.pct?', PDF '+F(z.li.pct)+' %':'')+') '+
+    '<button type="button" class="act ghost mini" data-zbs="open">Modifier</button></div>';
+  var os=[]; for(var v=70;v<=97.5;v+=2.5)os.push(v); [z.li.pct,bl,cur].forEach(function(v){ if(os.indexOf(v)<0)os.push(v); }); os.sort(function(a,b){return a-b;});
+  return '<div class="lastp descp zbs" data-zbsk="'+k+'">Back-off de cette séance : <select data-zbsv aria-label="% du back-off pour cette séance">'+
+    os.map(function(v){return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+F(v)+' %'+(v===z.li.pct?' (PDF)':'')+(v===bl&&bl!==z.li.pct?' (bloc)':'')+'</option>';}).join('')+
+    '</select> <button type="button" class="act ghost mini" data-zbs="lock">Verrouiller</button>'+
+    '<br><span class="note">Seulement cette séance ; le réglage du bloc se change dans Programme.</span></div>'; }
+function zbsSet(k,v){ var z=zbsLine({key:k}); if(!z)return; var key=z.w+'|'+z.lab+'|'+z.li.pct, bl=zPct(z.P,z.lab,z.li);
+  if(!(v>0&&v<100))return; if(!z.P.zbs)z.P.zbs={}; if(v===bl)delete z.P.zbs[key]; else z.P.zbs[key]=v; if(!Object.keys(z.P.zbs).length)delete z.P.zbs;
+  save(); refreshPlans(); }
+function zboKeys(t){ var o=[]; ((t&&t.days)||[]).forEach(function(d){ d.lines.forEach(function(l){ if(!zboOn(l))return; var k=d.label+'|'+l.pct;
+  var q=o.filter(function(x){return x.k===k;})[0]; if(q)q.ls.push(l); else o.push({k:k,lab:d.label,pct:l.pct,ls:[l]}); }); }); return o; }
+function zboField(L,i,P,t){
+  var ks=zboKeys(t); if(!ks.length)return '';
+  var opts=[]; for(var v=70;v<=97.5;v+=2.5)opts.push(v);
+  return '<div class="row" style="margin-top:8px">'+ks.map(function(q){
+    var cur=zPct(P,q.lab,q.ls[0]), os=opts.slice(); if(os.indexOf(q.pct)<0)os.push(q.pct); if(os.indexOf(cur)<0)os.push(cur); os.sort(function(a,b){return a-b;});
+    var what=q.ls.map(function(l){return l.sets+' × '+l.reps;}).join(' + ');
+    return '<div class="field md"><label>Back-off '+q.lab+' ('+what+')'+(cur===q.pct?' · PDF':' · <b>modifié</b>')+'</label><select data-i="'+i+'" data-f="zbo" data-k="'+q.k+'">'+
+      os.map(function(v){return '<option value="'+v+'"'+(v===cur?' selected':'')+'>'+F(v)+' %'+(v===q.pct?' (PDF)':'')+'</option>';}).join('')+'</select></div>';
+  }).join('')+'</div>'+(ks.some(function(q){return zPct(P,q.lab,q.ls[0])!==q.pct;})?'<p class="note">% du PDF remplacé pour ce bloc. Revenir à l’option « (PDF) » le reverrouille ; la clôture du bloc remet le PDF.</p>':'');
+}
 /* ================= lot R1 : programme « Robin » (tractions et dips, 12 semaines en blocs A / B / C) =================
    Cahier des charges : chantier/sources/integration-robin/06-passation-integration-outil.md ; réponses D0-D14 et R0.
    Gabarit paramétrique (D11) : aucune charge stockée. RBD donne, par ligne et par semaine, séries et reps, et soit la
@@ -5416,7 +5456,7 @@ function brCopy(o){return o==null?o:JSON.parse(JSON.stringify(o));}
 function brPut(o,k,v){ if(v===undefined)delete o[k]; else o[k]=v; }
 function brLift(L,next){
   var p=brCopy(L.prog); BRJOURNAL.forEach(function(k){delete p[k];});
-  if(next){p.hdl=[]; p.hBs=hBsNext(L); delete p.desc; delete p.tempo;}   /* lot 57 */   /* lot 46 : la description de bloc est videe par la cloture */   /* deloads choisis pour le bloc en cours : remis a zero par la cloture */
+  if(next){p.hdl=[]; p.hBs=hBsNext(L); delete p.desc; delete p.tempo; delete p.zbo; delete p.zbs;}   /* v183 */   /* lot 57 */   /* lot 46 : la description de bloc est videe par la cloture */   /* deloads choisis pour le bloc en cours : remis a zero par la cloture */
   return {nm:L.name, prog:p, rm:null};
 }
 function brNew(){
@@ -5431,7 +5471,7 @@ function brStore(){ try{ localStorage.setItem(BRKEY,JSON.stringify(BR)); }catch(
 function brSync(){
   if(!BR)BR=brLoad()||brNew();
   if(BR.cur){ BR.cur=false; BR.lifts.forEach(function(x){ var L=S.lifts.filter(function(M){return M.name===x.nm;})[0];   /* lot 125 : la case « suite du bloc en cours » disparaît, le brouillon passe au bloc suivant */
-    if(L&&x.prog){ x.prog.hdl=[]; x.prog.hBs=hBsNext(L); delete x.prog.desc; delete x.prog.tempo; } }); brStore(); }
+    if(L&&x.prog){ x.prog.hdl=[]; x.prog.hBs=hBsNext(L); delete x.prog.desc; delete x.prog.tempo; delete x.prog.zbo; delete x.prog.zbs; } }); brStore(); }   /* v183 */
   /* mouvement ajoute, renomme ou retire : alignement sur S.lifts par le nom ; un nouveau venu part du reel */
   var by={}; BR.lifts.forEach(function(x){ if(x&&x.nm!=null&&x.prog)by[x.nm]=x; });
   BR.lifts=S.lifts.map(function(L){return by[L.name]||brLift(L,!BR.cur);});
@@ -5482,12 +5522,13 @@ function brTops(){
 var BRLAB={tpl:'gabarit',inc:'incrément',repMode:'application des fourchettes',pair:'méthode du run',
   startMode:'charge de départ',rir:'réserve au 1er top set',prWeek:'semaine de l’objectif',prDay:'jour de l’objectif',
   prInc:'amélioration visée',prLoad:'lest visé',prSys:'PdC inclus',prSrc:'objectif, part de',prBwSrc:'objectif, PdC du lest',top:'départ, lest',varMod:'séances secondaires',
-  varTxt:'variante',cad:'décision de progression',boMode:'back-off',gap:'écart J1 / J3',hStart:'ancre du 1RM',
+  varTxt:'variante',cad:'décision de progression',boMode:'back-off',zbo:'% des back-off (PDF par défaut)',zbs:'% des back-off, séances changées',gap:'écart J1 / J3',hStart:'ancre du 1RM',
   hMan:'1RM manuel',hdl:'deloads',accDays:'jours',accSets:'séries',accLo:'reps de',accHi:'reps à',
   accLoad:'charge de départ',accMode:'progression',accEvery:'toutes les',intro:'single d’intro',jumps:'sauts',warmL:'échauffement',vDay:'jour de la variante',hinc:'incrément de vague',vLest:'lest de départ de la variante',
   rbVar:'variantes (Robin)',rbPen:'pénalités (Robin)',rbLest:'lest de S1 des variantes (Robin)',rbRnd:'arrondi des back-offs (Robin)'};   /* lot R1 */
 function brVal(k,v,P){
   if(k==='tpl'){var t=tplOf(v); return t?t.name:'Ne pas programmer';}
+  if(k==='zbo')return v&&Object.keys(v).length?Object.keys(v).map(function(x){var a=x.split('|'); return a[0]+' '+F(+v[x])+' % (PDF '+F(+a[1])+' %)';}).join(', '):'PDF';   /* v183 */
   if(k==='pair')return pairName(pairUi(P));
   if(k==='warmL')return warmTxt(v);   /* lot 47 */
   if(k==='startMode')return {rir:'par réserve visée',pr:'par objectif',libre:'libre'}[v]||String(v);   /* lot 58 */
@@ -5711,7 +5752,7 @@ function renderAssign(){
         }).join('')+'</select></div>')+
       (t.days&&t.days.some(function(d){return d.offGap;})?gapField(L,P,i):'')+   /* lot 40 (Q1) */
       (z&&t.ranges?'<div class="field md"><label>Méthode du run</label><select data-i="'+i+'" data-f="pair">'+pairOpts(pairUi(P))+'</select></div>':'')+   /* lot 43 (R1) */
-    '</div>'+(z&&t.ranges?runRule(L,P,t):'')+(t.vline?vlineHTML(L,i,P):'');   /* lot 56 */
+    '</div>'+(z?zboField(L,i,P,t):'')+(z&&t.ranges?runRule(L,P,t):'')+(t.vline?vlineHTML(L,i,P):'');   /* lot 56 */   /* v183 */
 
     /* charge de départ */
     h+=ASM('start');   /* lot 114 */
@@ -5755,12 +5796,12 @@ function renderAssign(){
         ' · arrivée <b>'+F(sEnd)+' kg</b> en S'+S.nwk+', réserve '+F(Math.round(rirEnd*10)/10)+
         (wall.zero?' · <b>réserve nulle prévue en '+wall.zero.lab+'</b> ('+wall.zero.txt+')':' · la réserve ne tombe pas à zéro dans ce bloc')+'</p>';
       h+=fzNote(L,i)+flNote(L,i);
-      var boL=null; t.days.forEach(function(d){d.lines.forEach(function(l){if(!boL&&l.tag==='back')boL=l;});});
+      var boL=null, boD=''; t.days.forEach(function(d){d.lines.forEach(function(l){if(!boL&&l.tag==='back'){boL=l;boD=d.label;}});});
       if(t.calc==='recalc'&&boL){
-        var bzz=fz0?bwZ(L,fz0.bw):bwZ(L), g0=boGap(L,P,boL.pct), g1=sEnd-rnd((bzz+sEnd)*boL.pct/100-bzz,L.step);
+        var boP=zPct(P,boD,boL), bzz=fz0?bwZ(L,fz0.bw):bwZ(L), g0=boGap(L,P,boP), g1=sEnd-rnd((bzz+sEnd)*boP/100-bzz,L.step);
         h+='<p class="note">Back-off : '+(P.boMode==='fixe'
           ?'<b>'+F(g0)+' kg sous le top set</b> à chaque séance, du début à la fin du bloc.'
-          :'recalculés à '+F(boL.pct)+' % de chaque top set, écart <b>'+F(g0)+' kg</b> en S1 → <b>'+F(g1)+' kg</b> en S'+S.nwk+
+          :'recalculés à '+F(boP)+' % de chaque top set ('+boD+'), écart <b>'+F(g0)+' kg</b> en S1 → <b>'+F(g1)+' kg</b> en S'+S.nwk+
            (Math.abs(g1-g0)>0.01?' : il grandit au fil du bloc, et un back-off peut répéter la charge de la séance précédente.':'.'))+'</p>';
       }
       if(nAdj)h+=hardFlag(nAdj+' charge'+(nAdj>1?'s':'')+' répétée'+(nAdj>1?'s':'')+' après échec',
@@ -5808,7 +5849,7 @@ function asgSet(t){
   if(f==='tpl'){
     if((isU(L)||L.noRef)&&v!=='acc'&&v!=='off')return null;   /* lot 46 : carry = Accessoire seul */
     /* lot 40 (Q1) : refus du gabarit retire */
-    P.tpl=v;P.top=null;P.prLoad=null;P.prBw=null;P.pair='';P.hdl=[];
+    P.tpl=v;P.top=null;P.prLoad=null;P.prBw=null;P.pair='';P.hdl=[];delete P.zbo;delete P.zbs;   /* v183 */
     if(ZRIR0[v]!=null)P.rir=ZRIR0[v];
     if((HELMS[v]||ROBIN[v])&&P.hStart==null)P.hStart='cur';   /* lot R1 : Robin aussi (vérification R0) */
     if(ROBIN[v]&&!BRSWAP&&+S.nwk<ROBIN[v].weeks){ S.nwk=ROBIN[v].weeks; var nkw=$('nwk'); if(nkw)nkw.value=String(S.nwk); }   /* lot R1 : 12 semaines */   /* lot 51 (Q-51c) : « dernier e1RM » par d\u00e9faut */   /* D6 : r\u00e9serve de d\u00e9part par gabarit Zlat */
@@ -5843,6 +5884,8 @@ function asgSet(t){
   else if(f==='gap')P.gap=+v;
   else if(f==='cad')P.cad=v;
   else if(f==='boMode')P.boMode=v;
+  else if(f==='zbo'){ var zk=t.dataset.k, zt=tplOf(P.tpl), zq=zboKeys(zt).filter(function(q){return q.k===zk;})[0], zv=+v;   /* v183 */
+    if(zq&&zv>0&&zv<100){ if(!P.zbo)P.zbo={}; if(zv===zq.pct)delete P.zbo[zk]; else P.zbo[zk]=zv; if(!Object.keys(P.zbo).length)delete P.zbo; } }
   else if(f==='sqTop')P.sqTop=v;   /* lot 52 B */
   else if(f==='vDay'){ if(ADAYS.indexOf(v)>=0)P.vDay=v; }   /* lot 56 */
   else if(f==='hinc'){ var hv2=parseFloat(String(v).replace(',','.')); if(isFinite(hv2)&&hv2>=0)P.hinc=hv2; }
@@ -5880,7 +5923,7 @@ function asgSet(t){
   else if(f==='desc'){P.desc=v; return {f:f,today:1};}   /* lot 46 (R5) : pas de re-rendu du panneau, la frappe garde le focus */
   else if(f==='accMode')P.accMode=v;
   else if(f==='accEvery')P.accEvery=Math.max(1,+v||1);
-  return {f:f,ra:['tpl','startMode','prInc','prSys','prSrc','prBwSrc','hStart','pair','varMod','cad','gap','accMode','incSel','repMode','boMode','dpInc','vDay','rbVar','rbPen','rbRnd'].indexOf(f)>=0};
+  return {f:f,ra:['tpl','startMode','prInc','prSys','prSrc','prBwSrc','hStart','pair','varMod','cad','gap','accMode','incSel','repMode','boMode','zbo','dpInc','vDay','rbVar','rbPen','rbRnd'].indexOf(f)>=0};
 }
 $('assign').addEventListener('input',function(e){
   var r=asgSet(e.target); if(!r)return;
@@ -5987,12 +6030,13 @@ function buildPlan(){
             reps=repPick(reps,P);
             if(sqS&&li.tag==='top')reps='1';   /* lot 52 B : single de l'étape 2 */
             if(zc&&(li.tag==='top'||li.tag==='back'))reps=repLess(reps,zc);   /* Q2 : fourchette, une rep de moins par echec */
+            var pc=zPct(P,lab,li,w), pcM=pc!==li.pct, pcS=zbsSess(P,lab,li,w);   /* v183 : % du PDF, du bloc ou de la séance */
             var v, fixed=(t.calc==='recalc'&&P.boMode==='fixe'&&li.pct<100&&(li.tag==='back'||li.tag==='amrap'))||(t.s36&&li.vari);   /* lot 52 : J2 du 3x6 à écart fixe en kg */   /* B15 / Q4 : J2 toujours recalculé */
-            if(fixed)v=refAdd-boGap(L,P,li.pct);
-            else if(t.calc==='recalc')v=refSys*(sqS&&li.tag==='back'?li.pct/(1+L.k*3):li.pct)/100-bz;   /* lot 52 B : avec le single, 85 % du 4RM estimé */
-            else v=(bz+s0)*li.pct/100-bz+(zb?zb.s:P.inc*(ue-(fa&&fa.u0||0)))+dOff;   /* lot 52 (Z1) : barème du max out */   /* V5 : % ancrés sur le départ du run en cours */
+            if(fixed)v=refAdd-boGap(L,P,pc);
+            else if(t.calc==='recalc')v=refSys*(sqS&&li.tag==='back'?pc/(1+L.k*3):pc)/100-bz;   /* lot 52 B : avec le single, 85 % du 4RM estimé */
+            else v=(bz+s0)*pc/100-bz+(zb?zb.s:P.inc*(ue-(fa&&fa.u0||0)))+dOff;   /* lot 52 (Z1) : barème du max out */   /* V5 : % ancrés sur le départ du run en cours */
             day.lines.push({li:o.i,name:li.vari?((t.sq&&P.varMod==='standard')?L.name+' pausé':varName(L)):L.name,role:li.tag||'work',
-              sets:li.sets,reps:reps,load:rnd(v,(t.s36||(zb&&li.pct===100))?Math.min(L.step,0.25):L.step),info:(fixed?'top set \u2212 '+F(boGap(L,P,li.pct))+' kg (\u00e9cart fixe)':F(li.pct)+' %')+(rep_?' \u00b7 charge r\u00e9p\u00e9t\u00e9e':'')+(zc&&(li.tag==='top'||li.tag==='back')?' \u00b7 \u2212'+zc+' rep (\u00e9chec)':'')+(zNew&&li_i===0?' \u00b7 nouveau run'+(P.pair?' (PDF : changer de reps ?)':''):'')+(li_i===0?ztag:'')+(sqS&&li.tag==='back'?' du 4RM estimé (top single)':''),
+              sets:li.sets,reps:reps,load:rnd(v,(t.s36||(zb&&li.pct===100))?Math.min(L.step,0.25):L.step),info:(fixed?'top set \u2212 '+F(boGap(L,P,pc))+' kg (\u00e9cart fixe'+(pcM?', '+F(pc)+' % au lieu de '+F(li.pct)+' % du PDF':'')+')':F(pc)+' %'+(pcM?' (PDF '+F(li.pct)+' %)':''))+(pcS?' \u00b7 % chang\u00e9 pour cette s\u00e9ance':'')+(rep_?' \u00b7 charge r\u00e9p\u00e9t\u00e9e':'')+(zc&&(li.tag==='top'||li.tag==='back')?' \u00b7 \u2212'+zc+' rep (\u00e9chec)':'')+(zNew&&li_i===0?' \u00b7 nouveau run'+(P.pair?' (PDF : changer de reps ?)':''):'')+(li_i===0?ztag:'')+(sqS&&li.tag==='back'?' du 4RM estimé (top single)':''),
               key:'z|'+o.i+'|'+w+'|'+lab+'|'+li_i+BK()});
           });
         }else{
@@ -6320,7 +6364,7 @@ function renderPlan(into,weeks,pfx,scope){
           '<span class="nm n'+col(x.li)+'">'+x.name+(pfx==='t'?prIcon(x,day.label):'')+(pfx==='p'?roleShort(x)+prTag(PRF[x.key]):(x.tg?' <em>— '+x.tg+'</em>':x.role==='top'?' <em>— top set</em>':x.role==='back'?' <em>— back-off</em>':x.role==='amrap'?' <em>— série maximale</em>':x.role==='acc'?' <em>— accessoire</em>':x.role==='extra'?' <em>— ajout ponctuel</em>':x.role==='deload'?' <em>— deload</em>':x.role==='test'?' <em>— test 7-8RM</em>':''))+lineMarks(x.key)+(!SIM&&DRAFTS[x.key]?' <b class="draftmk" title="saisie non enregistrée">\u270e</b>':'')+'</span>'+
           '<span class="pr">'+((pfx==='t'&&doneH(x,sep))||prescH(x,sep))+(pfx==='p'&&S.planPctOff?'':pctHTML(x))+'</span>'+
           (pfx==='t'?'':infoHTML(x.info))+'</div>'+(pfx==='t'?'<div class="tdet" data-det="'+x.key+'">'+(x.info?'<p class="note tdin">'+x.info+'</p>':'')+
-          prevuH(x)+descLine(x,day)+(x.tempo?'<div class="lastp descp">⏱ Tempo : '+tpTxt(S.lifts[x.li],x.tempo)+'</div>':'')+lastPerfHTML(x)+recordHTML(x,day.label)+'</div>'+zConfHTML(x):'');   /* lot 128 */   /* lot 118 bis : tempo dans le détail, au clic */   /* lot 46 (R5) ; lot R3 : le détail s'ouvre avec la ligne */
+          prevuH(x)+descLine(x,day)+(x.tempo?'<div class="lastp descp">⏱ Tempo : '+tpTxt(S.lifts[x.li],x.tempo)+'</div>':'')+lastPerfHTML(x)+recordHTML(x,day.label)+zbsHTML(x)+'</div>'+zConfHTML(x):'');   /* lot 128 */   /* v183 */   /* lot 118 bis : tempo dans le détail, au clic */   /* lot 46 (R5) ; lot R3 : le détail s'ouvre avec la ligne */
         txt+='  '+x.name+' '+(x.rx?rxOf(x):planLoad(x)+sep+x.reps+(x.sets>1?sep+x.sets:''))+(x.tempo?' tempo '+tpTxt(S.lifts[x.li],x.tempo):'')+' ('+x.info+')\n';
       });
       html+='</div>';
@@ -8708,6 +8752,10 @@ $('out').addEventListener('click',panelClick);
 $('todayout').addEventListener('click',panelClick);
 $('todayout').addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-fgo]'):null; if(!b)return; e.stopPropagation(); failGo(b.dataset.fgo); },true);   /* lot 58 */
 $('todayout').addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('[data-zc]'):null; if(!b)return; e.stopPropagation(); zConfDo(b); },true);   /* lot 128 */
+$('todayout').addEventListener('click',function(e){ var b=e.target.closest?e.target.closest('.zbs [data-zbs],.zbs [data-zbsv]'):null; if(!b)return; e.stopPropagation();   /* v183 */
+  if(!b.dataset.zbs)return; var k=b.closest('[data-zbsk]').dataset.zbsk; if(b.dataset.zbs==='open')ZBSOPEN[k]=1; else delete ZBSOPEN[k]; refreshPlans(); },true);
+$('todayout').addEventListener('change',function(e){ var sl=e.target; if(!sl||!sl.matches||!sl.matches('[data-zbsv]'))return; e.stopPropagation();
+  var k=sl.closest('[data-zbsk]').dataset.zbsk; zbsSet(k,+sl.value); },true);
 function panelChange(ev){
   var t=ev.target; if(!t||!t.closest)return;
   var p=t.closest('[data-panel]'); if(!p)return;
@@ -11574,7 +11622,7 @@ function closeBlock(after,msg,opt){   /* lot 59 : opt = {noAsk, dload, start} de
   var hbn=S.lifts.map(hBsNext);   /* lot 57 : l'état B continue au bloc suivant, on n'en sort que par le bouton */
   S.blockId=(+S.blockId||1)+1;
   S.done={}; S.dayNotes={}; S.tsel=null; S.blockNote=''; S.blockGoal=''; S.form={}; S.skip={}; S.dayTags={}; CLOSEP=null;
-  S.lifts.forEach(function(L,i){L.prog.adj=[];L.prog.fl=[];L.prog.hdl=[];L.prog.hBs=hbn[i];delete L.prog.desc;delete L.prog.tempo;delete L.prog.goal;});   /* lot 46 (R5) : desc */   /* B2, Q6 */
+  S.lifts.forEach(function(L,i){L.prog.adj=[];L.prog.fl=[];L.prog.hdl=[];L.prog.hBs=hbn[i];delete L.prog.desc;delete L.prog.tempo;delete L.prog.goal;delete L.prog.zbo;delete L.prog.zbs;});   /* v183 : % des back-off = réglage du bloc */   /* lot 46 (R5) : desc */   /* B2, Q6 */
   draftPurge();   /* B7 : brouillons du bloc clôturé */
   S.start=opt.start||todayISO();
   if(opt.dload)S.dload={b:S.blockId,d:opt.dload.d,lines:opt.dload.lines}; else delete S.dload;   /* lot 59 */
