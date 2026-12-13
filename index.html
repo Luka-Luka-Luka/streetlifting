@@ -1473,7 +1473,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v189';   /* lot 74 */
+var APPV='v190';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1978,7 +1978,9 @@ function tpTxt(L,t){ t=tpNorm(t); if(!t)return '';
     return TPH[k]+' '+F(t[k])+' s'; }).join(' · '); }
 function tpCode(t){ t=tpNorm(t); if(!t)return ''; return TPK.map(function(k){return k in t?(t[k]==='X'?'X':F(t[k])):'–';}).join('/'); }
 function tpOut(t){ t=tpNorm(t); return !!t&&((typeof t.d==='number'&&t.d>=2)||(typeof t.m==='number'&&t.m>=2)||t.b>=1||t.h>=1); }
-function tpOutE(e){ return !!(e&&tpOut(e.tempo)); }
+function tpOutE(e){ return !!(e&&(tpOut(e.tempo)||e.fmt)); }   /* v190 : un EMOM de la saisie libre est aussi une série à part */
+/* v190 : EMOM d'un ajout ponctuel, écrit comme le cahier : « EMOM 1:30 · 10D10s » */
+function emRx(f,n,d,u){ return 'EMOM '+(f.it||'1:00')+' · '+n+'D'+d+(u==='s'?'s':u==='m'?'m':''); }
 function tpSum(L,t){ t=tpNorm(t);
   return t?'Tempo : <b>'+tpTxt(L,t)+'</b> <span class="tpc">(norme '+tpCode(t)+')</span>'+(tpOut(t)?'. Série à part : hors e1RM et records.':'.'):'Tempo libre.'; }
 function tpRecent(li){   /* derniers tempos de ce mouvement (journal), celui du bloc en tête */
@@ -6122,6 +6124,7 @@ function xtraAdd(day,w,lab){   /* v173 : sorti de buildPlan, aussi pour les séa
           var XL=S.lifts[xa.li]; if(!XL)return;
           var xl={li:xa.li,name:XL.name,role:'extra',sets:+xa.sets||1,reps:String(xa.reps),
             load:+xa.load||0,info:'ajout ponctuel',key:'x|'+xa.li+'|'+w+'|'+lab+'|'+xa.id+BK(),xtempo:xa.tempo};   /* lot 118 */
+          if(xa.fmt){ xl.efmt=xa.fmt; xl.rx=emRx(xa.fmt,xl.sets,repMin(xl.reps),isU(XL)?XL.unit:null); xl.tgt=[repMin(xl.reps)]; }   /* v190 : EMOM écrit en saisie libre */
           if(xa.src){   /* lot 84 : série ajoutée à une ligne prévue, rangée juste dessous */
             xl.tg='série ajoutée'; xl.src=xa.src; xl.info=xa.info||'série ajoutée';
             var at=-1; day.lines.forEach(function(y,yi){ if(y.key===xa.src||y.src===xa.src)at=yi; });
@@ -7344,7 +7347,7 @@ function panelHTML(key){
         return '<div class="rirset" data-rirrow="'+q+'"><span>S'+(q+1)+'</span>'+rirPills(v)+'</div>';
       }).join('')+'</div>':'')+
     '</div></div>';
-  if(fmtOf(L))rirBlock='<div hidden>'+rirBlock+'</div>';   /* lot 96 : pas de réserve pour EMOM / Tabata */
+  if(fmtOf(L)||x.efmt)rirBlock='<div hidden>'+rirBlock+'</div>';   /* v190 */   /* lot 96 : pas de réserve pour EMOM / Tabata */
   var vOn=PV.some(function(r){return r&&r.some(Boolean);})||!!vpropHTML(key);   /* lot 73 : « Une rep à signaler ? » */
   var vQuick=isM(L)?'':'<div class="row" style="margin-top:10px"><div class="field w"><label>Une rep à signaler ?</label>'+
     '<div class="pillrow" data-vquick>'+['ko','dt'].map(function(c){
@@ -9266,7 +9269,7 @@ function warmCard(weeks){
 function extraCard(k){
   var ln=S.lifts.map(function(L,i){return '<option value="'+i+'">'+esc(L.name)+'</option>';}).join('');
   return '<div class="card mini" id="cardextra" data-xlk="'+esc(k)+'"><h2 data-ic="＋">Ajouter<i class="xlong"> un mouvement</i> <em>à cette séance seulement</em></h2>'+
-    '<textarea id="xltxt" data-xltxt rows="'+Math.max(2,Math.min(8,XLT.split('\n').length))+'" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Ce que vous avez fait, une ligne par mouvement" placeholder="wide grip pull ups 1 set de 14 reps&#10;rowing 3x8 @70 kg&#10;curl 8 @20 kg drop 15 kg 6 drop 10 kg 5">'+esc(XLT)+'</textarea>'+   /* v149, saisie libre */
+    '<textarea id="xltxt" data-xltxt rows="'+Math.max(2,Math.min(8,XLT.split('\n').length))+'" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Ce que vous avez fait, une ligne par mouvement" placeholder="wide grip pull ups 1 set de 14 reps&#10;rowing 3x8 @70 kg&#10;dip hold 70 kg 3x10 s&#10;dips 30 kg 1&#39;30 10D2 (EMOM)">'+esc(XLT)+'</textarea>'+   /* v149, saisie libre */
     '<div id="xlprev">'+xlPrevHTML()+'</div>'+
     '<details class="chd"><summary>Saisie détaillée</summary>'+
     '<div class="row"><div class="field w"><label>Mouvement</label><select data-xli>'+ln+'</select></div></div>'+
@@ -9343,7 +9346,9 @@ var XLRE={
 function xlNum(s){ return +String(s).replace(',','.'); }
 function xlParse(line){
   var dsg=String(line||'').split(/\bdrop\b|↘/i); line=dsg.shift();   /* v168 : « … drop 15 kg 6 drop 10 kg 5 » */
-  var raw=String(line||''), s=' '+xlNorm(raw)+' ', r={raw:raw.trim(),load:null,bwl:false,sets:null,rir:undefined,unit:null,amb:false,warn:[],err:[]};
+  var raw=String(line||''), r={raw:raw.trim(),load:null,bwl:false,sets:null,rir:undefined,unit:null,amb:false,warn:[],err:[]};
+  /* v190 : « 1'30 », « 2' », « 1'30'' » = minutes'secondes (avant que l'apostrophe ne devienne une espace) */
+  var s=' '+xlNorm(String(line||'').replace(/(\d+)\s*['’′](\d{2})?(?!\d)(?:''|["”″])?/g,function(m,a,b){ return ' '+a+':'+(b||'00')+' '; }))+' ';
   var cut=function(re,f){ s=s.replace(re,function(){ f.apply(null,arguments); return ' '; }); };
   /* réserve */
   cut(/\b(?:rpe)\s*(\d+(?:[.,]5)?)\b/g,function(m,v){ r.rir=Math.max(0,10-xlNum(v)); });
@@ -9351,6 +9356,17 @@ function xlParse(line){
   cut(/\b(\d(?:[.,]5)?)\s*(?:en reserve|in reserve|in the tank|de reserve)\b/g,function(m,v){ r.rir=xlNum(v); });
   cut(/(?:^|\s)r(\d)(?=\s)/g,function(m,v){ r.rir=+v; });
   cut(/\b(?:a l echec|jusqu a l echec|echec|to failure|failure)\b/g,function(){ r.rir=0; });
+  /* v190 (demande de Luka du 13/12) : EMOM, notation du cahier « 10D5 » (10 tours de 5 reps), « 10D10s » (10 tours de 10 s),
+     intervalle écrit avant ou après (« 1'30 10D2 », « 10D2/1:30 »), 1:00 par défaut ; « emom 1:30 10x2 » aussi.
+     Hors e1RM, records et réserve, comme les EMOM du programme. */
+  var emD=null, emU=null, emW=/\bemom\b/.test(s);
+  cut(new RegExp('\\b(\\d+)\\s*d\\s*(\\d+)(?:\\s*-\\s*\\d+)?\\s*(?:'+XLRE.repW+'\\s*)?('+XLRE.unitS.slice(0,-2)+'|'+XLRE.unitM.slice(0,-2)+')?\\b','g'),function(m,a,b,u){ emD={n:+a,d:+b}; emU=u||null; });
+  cut(/\bemom\b/g,function(){});
+  if(emD||emW){ r.fmt={k:'emom',it:'1:00'};
+    cut(/(?:\/\s*)?\b(\d+):([0-5]\d)\b/,function(m,a,b){ r.fmt.it=(+a)+':'+b; });
+    if(r.fmt.it==='1:00')cut(/\b(\d+)\s*(?:min|mn|minutes?)\b/,function(m,a){ r.fmt.it=(+a)+':00'; });
+    if(emD){ r.sets=null; r.fmt.n=emD.n; r.fmt.d=emD.d; }
+  }
   /* durée : 1:30 et minutes en secondes */
   var add='';
   cut(/\b(\d+):([0-5]\d)\b/g,function(m,a,b){ add+=' '+(+a*60+ +b)+'s '; });
@@ -9363,10 +9379,11 @@ function xlParse(line){
   cut(/\b(?:lest(?:e|ee)?|weighted)\s*(?:de|a)?\s*(\d+(?:[.,]\d+)?)\b/g,function(m,v){ r.load=xlNum(v); });
   cut(/(?:^|\s)-\s?(\d+(?:[.,]\d+)?)\b/g,function(m,v){ r.load=-xlNum(v); r.warn.push('Charge négative (élastique) : '+F(-xlNum(v))+' kg.'); });
   var setsN=null, reps=null, list=null, unitOf=function(u){ if(!u)return; var k=/^m/.test(u)?'m':'s'; if(r.unit&&r.unit!==k)r.err.push('Secondes et mètres mélangés.'); r.unit=k; };
+  if(emD){ setsN=emD.n; reps=emD.d; unitOf(emU); }   /* v190 */
   /* A x B (x C) */
   cut(new RegExp('\\b(\\d+)\\s*x\\s*(\\d+(?:[.,]\\d+)?)\\s*(?:x\\s*(\\d+)\\s*)?(?:'+XLRE.repW+'\\s*)?('+XLRE.unitS.slice(0,-2)+'|'+XLRE.unitM.slice(0,-2)+')?\\b','g'),function(m,a,b,c,u){
     if(c!=null){ if(r.load==null)r.load=xlNum(a); else r.warn.push('Deux charges écrites : '+F(r.load)+' kg gardé.'); reps=+b; setsN=+c; }
-    else { setsN=+a; reps=xlNum(b); r.amb=true; }
+    else { setsN=+a; reps=xlNum(b); r.amb=!u&&!r.fmt; }   /* v190 : « 3x10 s » = 3 séries de 10 s, rien à inverser */
     unitOf(u); });
   /* 3 séries de 8 (reps), 1 set of 14 */
   cut(new RegExp('\\b(\\d+)\\s*'+XLRE.setW+'\\s*(?:de|of|a|x|:)?\\s*(\\d+)\\s*(?:'+XLRE.repW+'|('+XLRE.unitS.slice(0,-2)+'|'+XLRE.unitM.slice(0,-2)+'))?\\b','g'),function(m,a,b,u){ setsN=+a; reps=+b; unitOf(u); });
@@ -9383,6 +9400,7 @@ function xlParse(line){
   lone.forEach(function(v){ if(list)r.warn.push('« '+F(v)+' » non compris.'); else if(reps==null)reps=v; else if(setsN==null&&reps!=null)r.warn.push('« '+F(v)+' » non compris : écrivez « séries » ou « kg ».'); else r.warn.push('« '+F(v)+' » non compris.'); });
   if(list){ if(setsN!=null&&setsN!==list.length)r.warn.push(setsN+' séries annoncées, '+list.length+' valeurs écrites : les valeurs comptent.'); r.sets=list; r.amb=false; }
   else if(reps!=null)r.sets=Array.apply(null,Array(setsN==null?1:setsN)).map(function(){return reps;});
+  if(r.fmt&&r.sets&&r.sets.length&&!emD){ r.fmt.n=r.sets.length; r.fmt.d=r.sets[0]; }
   r.name=s.replace(/[^a-z0-9\s]/g,' ').replace(/\b(?:de|of|a|with|avec|et|and|en|x|reps?|series?|sets?|kg)\b/g,' ').replace(/\s+/g,' ').trim();
   /* le nom tel qu'écrit (accents gardés) : mots de la phrase dont la forme normalisée reste dans le nom */
   var keep=r.name.split(' ');
@@ -9408,6 +9426,7 @@ function xlNice(n){ n=String(n||'').trim(); return n.charAt(0).toUpperCase()+n.s
 function xlLines(){
   return XLT.split(/\n+/).map(function(l){return l.trim();}).filter(Boolean).slice(0,12).map(function(l){
     var r=xlParse(l), m=xlMatch(r.name), st=XLS[l]||(XLS[l]={});
+    if(r.unit)m.list=m.list.filter(function(c){ var u=c.li!=null?(isU(S.lifts[c.li])?S.lifts[c.li].unit:null):((catOf(c.cat)||{}).unit||null); return u===r.unit; });   /* v190 : une ligne en secondes ne propose pas Dips (en reps) */
     if(st.pick==null){ var b=m.list[0];
       if(b&&b.ok&&b.s>=0.75){ st.pick=b.li!=null?'l'+b.li:'c'+b.cat; st.auto=b.li!=null; }
       else if(!b||(!b.ok&&b.miss.length))st.pick='new';   /* rien d'approchant : création proposée d'office (rien n'est enregistré sans « Ajouter ») */   /* variante d'un mouvement connu : mouvement à part par défaut (votre choix du 05/11) */
@@ -9422,7 +9441,8 @@ function xlLines(){
     else if(st.pick==='new')nw={name:String(st.nm||'').trim(),bw:xlBw(m.toks),unit:r.unit};
     if(!L&&!nw)err.push('Choisissez le mouvement.');
     if(nw&&!nw.name)err.push('Donnez un nom au nouveau mouvement.');
-    if(L&&fmtOf(L))err.push('EMOM ou Tabata : passez par la saisie détaillée.');
+    if(L&&fmtOf(L)&&!r.fmt)err.push('EMOM ou Tabata : passez par la saisie détaillée.');
+    if(r.fmt&&r.drops.length)err.push('Drop : pas dans un EMOM.');   /* v190 */
     var unit=L?(isU(L)?L.unit:null):(nw?nw.unit||null:null), bw=L?!!L.useBw:(nw?nw.bw:false);
     if(r.drops.length&&unit)err.push('Drop : seulement pour un mouvement en reps.');   /* v168 */
     if(L&&r.unit&&r.unit!==unit)err.push(L.name+' se mesure en '+uW(L,'mètres','secondes','reps')+', pas en '+(r.unit==='s'?'secondes':'mètres')+'.');
@@ -9437,6 +9457,7 @@ function xlLines(){
 function xlPres(x){   /* même écriture que les lignes de la séance : 70×8×3, PdC×14, 20×6, 6, 5 */
   var u=x.unit==='s'?' s':x.unit==='m'?' m':'', s=x.sets||[], same=s.length&&s.every(function(v){return v===s[0];});
   var ld=x.load==null?'?':(Math.abs(x.load)<0.01&&(x.bw||x.unit)?'PdC':F(x.load));
+  if(x.r&&x.r.fmt&&s.length)return ld+' · '+emRx(x.r.fmt,s.length,s[0],x.unit);   /* v190 */
   return ld+S.sep+(same?s[0]+u+(s.length>1?S.sep+s.length:''):s.join(', ')+u)+
     ((x.r&&x.r.drops)||[]).map(function(d){ return ' ↘ '+(Math.abs(+d.load||0)<0.01&&x.bw?'PdC':F(d.load))+S.sep+d.reps; }).join('');   /* v168 */
 }
@@ -9452,7 +9473,7 @@ function xlPrevHTML(){
     var li=x.L?S.lifts.indexOf(x.L):-1;
     var name=x.L?'<b class="n'+col(li)+'">'+esc(x.L.name)+'</b>':x.nw?'<b>'+esc(x.nw.name||'…')+'</b><span class="xltag">nouveau</span>':'<b class="xlmute">Quel mouvement ?</b>';
     var pick=!(st.auto&&!st.open);
-    var showRir=x.L?!fmtOf(x.L):true;
+    var showRir=x.L?!fmtOf(x.L)&&!x.r.fmt:!x.r.fmt;
     return '<div class="xlline">'+
       '<div class="xlh"'+(pick?'':' data-xlopen="'+i+'" title="Changer de mouvement"')+'><span class="xlnm">'+name+(pick?'':'<span class="xlchg" aria-hidden="true">▾</span>')+'</span>'+
         (x.err.length?'':'<span class="xlpres">'+esc(xlPres(x))+(x.r.amb?'<button class="xlswap" data-xlswap="'+i+'" title="Inverser séries et reps" aria-label="Inverser séries et reps">⇄</button>':'')+'</span>')+'</div>'+
@@ -9472,7 +9493,7 @@ function xlAdd(k){
   var ls=xlLines(), msg=document.querySelector('#cardextra [data-xlmsg]');
   var bad=ls.filter(function(x){return x.err.length;});
   if(bad.length){ if(msg)msg.textContent='Rien n\'est enregistré : à corriger en rouge.'; return; }
-  var noR=ls.filter(function(x){ return (x.L?!fmtOf(x.L):true)&&x.st.rir===undefined&&!x.st.asked; });
+  var noR=ls.filter(function(x){ return (x.L?!fmtOf(x.L):true)&&!x.r.fmt&&x.st.rir===undefined&&!x.st.asked; });
   if(noR.length){ noR.forEach(function(x){ x.st.ask=1; x.st.asked=1; }); xlRefresh();
     var m2=document.querySelector('#cardextra [data-xlmsg]'); if(m2)m2.innerHTML='<b>Réserve de la dernière série ?</b> « ? » si vous ne savez pas ; « Ajouter » de nouveau : non notée.';
     var a=document.querySelector('#cardextra .xlrir.rirask'); if(a&&a.scrollIntoView)a.scrollIntoView({block:'center',behavior:'smooth'}); return; }
@@ -9495,11 +9516,12 @@ function xlAdd(k){
     }
     var L2=S.lifts[li], id2='t'+Date.now().toString(36)+j, mn=Math.min.apply(null,x.sets), mx=Math.max.apply(null,x.sets), reps=mn===mx?String(mn):mn+'-'+mx;   /* prescrit = ce qui est fait (6, 6, 5 → 5-6) : une ligne libre n'est jamais « ratée » */
     if(!S.extra[sk])S.extra[sk]=[];
-    S.extra[sk].push({id:id2,li:li,load:x.load,reps:reps,sets:x.sets.length});
+    var xf=x.r.fmt?{k:'emom',it:x.r.fmt.it}:undefined;   /* v190 */
+    S.extra[sk].push({id:id2,li:li,load:x.load,reps:reps,sets:x.sets.length,fmt:xf});
     var key='x|'+li+'|'+w+'|'+lab+'|'+id2+BK(), rir=x.st.rir===undefined?null:x.st.rir;
     var e={v:SCHEMA,id:key,key:key,date:todayISO(),li:li,lift:L2.name,tpl:L2.prog.tpl,week:w+1,day:lab,role:'extra',
       presLoad:x.load,presReps:reps,presSets:x.sets.length,load:x.load,sets:x.sets.slice(),rir:rir,bw:bw0,
-      note:'',setNotes:[],state:null,xl:x.txt};
+      note:'',setNotes:[],state:null,xl:x.txt,fmt:xf};
     if(x.r.drops.length){ e.drops=x.sets.map(function(){ return null; }); e.drops[x.sets.length-1]=x.r.drops.map(function(d){ return {load:d.load,reps:d.reps}; }); }   /* v168 : après la dernière série */
     if(rir===null&&x.st.rir===null)e.rirq=1;   /* « ? » choisi */
     e.tries=e.sets.slice(); recount(e); e.state=stateOf(e);
