@@ -334,6 +334,7 @@ html,body{overflow-x:clip}
 .recd>summary span{font:400 11px/1.35 var(--txt);color:var(--muted)}
 .recd .recw td{font-weight:700}
 .recd>summary span b.lst,b.lst{font:700 12px/1.35 var(--txt);color:var(--a4)}   /* lot 58 : le lest se voit d'un coup d'œil */
+.recd>summary span.rkpv{font-size:11.5px}.recd>summary span.rkdt{font:600 12px/1.2 var(--txt);color:var(--ink)}   /* v195 */
 .recd>summary span.rk2{flex:1 1 100%;padding-left:63px}
 
 .panel{border:1px solid var(--ink);border-radius:var(--r);background:var(--soft);padding:10px;margin:5px 0 9px}
@@ -1473,7 +1474,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v194';   /* lot 74 */
+var APPV='v195';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -7054,7 +7055,7 @@ function baremeHTML(L){
     VJ.ko.e+' rat\u00e9e de peu : mont\u00e9e jusqu\u2019\u00e0 la barre mais trop basse \u2014 <b>ne compte pas</b> ; c\u2019est elle qui r\u00e8gle le seuil vid\u00e9o. '+
     VJ.tr.e+' trich\u00e9e : <b>compte</b>, mais la s\u00e9rie ne sert plus de r\u00e9f\u00e9rence \u2014 '+
     'une s\u00e9rie propre \u00e0 la m\u00eame charge repassera devant elle et comptera comme record. '+
-    VJ.dt.e+' douteuse : <b>compte</b>, mais n\u2019entre pas dans le calcul du seuil vid\u00e9o. '+
+    VJ.dt.e+' douteuse (ou « Limite » sur la planche des dips) : limite mais \u00e7a passe, elle <b>compte</b> ; elle n\u2019entre seulement pas dans le calcul du seuil vid\u00e9o. '+
     VJ.ok.e+' valide et '+VJ.franc.e+' franche : comptent. '+
     'Une s\u00e9rie reste conforme avec des douteuses ; seules les rat\u00e9es et les \u00e9checs peuvent la faire passer sous la cible.</p>'+
     '<p class="note"><b>Saisie :</b> notez les reps <b>r\u00e9ussies</b>. Une rep rat\u00e9e en fin de s\u00e9rie, film\u00e9e, est ajout\u00e9e par la vid\u00e9o ('+VJ.ec.e+' ou '+VJ.ko.e+') sans \u00eatre compt\u00e9e. '+
@@ -10010,7 +10011,8 @@ function rkCellHTML(L,i,o){
   var s=o.sys, l=o.load, u=L.useBw;
   var h='<details class="recd"><summary><b class="rn">'+o.n+' rep'+(o.n>1?'s':'')+'</b>'+
     '<b class="n'+col(i)+'">'+(u?(s.est?'≈':'')+F(s.sys)+' kg':loadKg(L,l.load))+'</b>'+
-    '<span>'+(u?rkSysLine(L,s)+(s.fd===0?' (trichée)':'')+'</span>'+(l!==s&&+l.load>+s.load+1e-9?'<span class="rk2">meilleur lest : <b class="lst">'+loadKg(L,l.load)+'</b>, autre série, à '+
+    rkPrevHTML(L,u?o.sysPrev:o.loadPrev,u?'sys':'load')+((u?s:l).date?'<span class="rkdt">'+frDate((u?s:l).date)+'</span>':'')+   /* v195 */
+    '<span>'+(u?rkSysLine(L,s)+(s.fd===0?' (trichée)':'')+'</span>'+(l!==s&&+l.load>+s.load+1e-9?'<span class="rk2">meilleur lest : <b class="lst">'+loadKg(L,l.load)+'</b>'+rkPrevTxt(L,o.loadPrev,'load')+', autre série, à '+
       (l.est?'≈':'')+F(l.bw)+' kg de PdC (système '+F(l.sys)+' kg)'+(l.fd===0?' (trichée)':'')+'</span>':''):rkSrc(L,l)+'</span>')+'</summary>';   /* lot 56 B : PdC ; lot 58 : lest en couleur, deux séries dites */
   if(u)h+='<p class="note">Système : '+rkSrc(L,s)+'<br>Lest : '+rkSrc(L,l)+(l===s?' (même série)':'')+'</p>';
   ['sys','load'].forEach(function(m){
@@ -10028,6 +10030,9 @@ function rkCellHTML(L,i,o){
     '<p class="note">Le tableau liste les séries faites à exactement '+o.n+' rep'+(o.n>1?'s':'')+' ; le record compte aussi les séries '+
     'de plus de reps (dominance).</p></details>';
 }
+/* v195 : record battu par l'actuel, entre parenthèses ; la date de l'actuel est à côté (rkdt) */
+function rkPrevTxt(L,p,m){ return p?' (avant : '+(m==='sys'?(p.est?'≈':'')+F(p.sys)+' kg':loadKg(L,p.load))+(p.date?', '+frDate(p.date):'')+')':''; }
+function rkPrevHTML(L,p,m){ return p?'<span class="rkpv">'+rkPrevTxt(L,p,m).slice(1)+'</span>':''; }
 function rkSysLine(L,s){ return 'système = '+(s.est?'≈':'')+F(s.bw)+' PdC + <b class="lst">'+(Math.abs(+s.load||0)<0.01?'0':F(s.load))+' kg</b> de lest'; }   /* lot 58 */
 function rkPdc(x){ return ' (@'+(x.est?'≈':'')+F(x.bw)+' PdC)'; }   /* lot 56 B */
 /* Lot 56 B : graduations (lest en kg, dates), proportions gardées (plus d'étirement du texte). */
@@ -10204,6 +10209,8 @@ function rkCell(li,n,top,excl,sets){
   ['sys','load'].forEach(function(m){
     var g=c.slice().sort(rkCmp(m)); o[m]=g[0];
     if(g[0].fd===0)o[m+'Nt']=g.filter(function(s){return s.fd>0;})[0]||null;
+    /* v195 : record précédent = le meilleur d'avant la série record, plus bas qu'elle (celui qu'elle a battu) */
+    o[m+'Prev']=g.filter(function(s){ return rkSeq(s,g[0])<0&&s[m]<g[0][m]-1e-9; })[0]||null;
   });
   return o;
 }
@@ -13336,7 +13343,7 @@ function vCmpSvg(G,R,k,ec,hist){   /* v185 (q. 7) : hist = les séances d'avant 
   var hv=hist.map(function(H){ return vGrpReps(H,vGrpNx(H)).filter(function(x){return x!=null;}); });
   var all=[]; hv.forEach(function(a){ a.forEach(function(x){ all.push(x); }); }); [G,R].forEach(function(g){ g.sets.forEach(function(v){ vOk(v).forEach(function(r){ all.push(+r.vitesse_moy_ms); }); }); });
   var nx=Math.max.apply(null,[vGrpNx(G),vGrpNx(R),2].concat(hv.map(function(a){return a.length;}))), lo=Math.min(Math.min.apply(null,all),ec)-0.03, hi=Math.max.apply(null,all)+0.03;
-  var W=340,H=170,ml=34,mr=10,mt=10,mb=24, X=function(i){ return ml+(W-ml-mr)*(i-1)/(nx-1); }, Y=function(y){ return mt+(H-mt-mb)*(hi-y)/(hi-lo); };
+  var W=340,H=170,ml=34,mr=58,mt=10,mb=24, X=function(i){ return ml+(W-ml-mr)*(i-1)/(nx-1); }, Y=function(y){ return mt+(H-mt-mb)*(hi-y)/(hi-lo); };
   var s='<svg class="vsprof" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vitesse de chaque rep, cette séance contre la séance d’avant à la même charge">';
   s+='<rect x="'+(X(1)-6).toFixed(1)+'" y="'+mt+'" width="'+(X(k)-X(1)+12).toFixed(1)+'" height="'+(H-mt-mb)+'" fill="var(--soft)"/>';
   niceTicks(lo,hi,4).t.forEach(function(g){ if(g<lo-1e-9||g>hi+1e-9)return; var y=Y(g).toFixed(1);
@@ -13345,13 +13352,22 @@ function vCmpSvg(G,R,k,ec,hist){   /* v185 (q. 7) : hist = les séances d'avant 
   s+='<text x="'+(W-mr)+'" y="'+(H-1)+'" text-anchor="end" class="lb">rep</text>';
   var ye=Y(ec).toFixed(1);
   s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ye+'" y2="'+ye+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/><text x="'+(ml+3)+'" y="'+(+ye-4)+'" class="lb">échec '+v2(ec)+'</text>';
+  var labs=[];   /* v195 : date et numéro de série au bout de chaque courbe */
   var line=function(v,col,w,r){ var o=vOk(v), pts=o.map(function(q,i){ return X(i+1).toFixed(1)+','+Y(+q.vitesse_moy_ms).toFixed(1); }).join(' ');
+    if(o.length)labs.push({x:X(o.length)+5,y:Y(+o[o.length-1].vitesse_moy_ms)+3.5,t:vCmpLab(v),c:col});
     return '<polyline points="'+pts+'" fill="none" stroke="'+col+'" stroke-width="'+w+'"/>'+o.map(function(q,i){ return '<circle cx="'+X(i+1).toFixed(1)+'" cy="'+Y(+q.vitesse_moy_ms).toFixed(1)+'" r="'+r+'" fill="'+col+'"/>'; }).join(''); };
-  hv.forEach(function(a){ if(a.length)s+='<polyline points="'+a.map(function(y,i){ return X(i+1).toFixed(1)+','+Y(y).toFixed(1); }).join(' ')+'" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".3"/>'; });
+  hv.forEach(function(a,hi2){ if(!a.length)return;
+    s+='<polyline points="'+a.map(function(y,i){ return X(i+1).toFixed(1)+','+Y(y).toFixed(1); }).join(' ')+'" fill="none" stroke="var(--muted)" stroke-width="1.2" opacity=".3"/>';
+    labs.push({x:X(a.length)+5,y:Y(a[a.length-1])+3.5,t:perDs(hist[hi2].date),c:'var(--muted)',o:.6}); });
   R.sets.forEach(function(v){ s+=line(v,'var(--muted)',1.2,2.4); });
   G.sets.forEach(function(v){ s+=line(v,'var(--a2)',2,3.2); });
+  labs.sort(function(a,b){return a.y-b.y;});
+  for(var j=1;j<labs.length;j++)if(Math.abs(labs[j].x-labs[j-1].x)<30&&labs[j].y-labs[j-1].y<11)labs[j].y=labs[j-1].y+11;
+  labs.forEach(function(L){ s+='<text x="'+L.x.toFixed(1)+'" y="'+L.y.toFixed(1)+'"'+(L.o?' opacity="'+L.o+'"':'')+' style="font-size:10px;fill:'+L.c+';paint-order:stroke;stroke:var(--surface);stroke-width:3px">'+esc(L.t)+'</text>'; });
   return s+'</svg>';
 }
+/* v195 : « 13/12 · S2 » = 2e série de travail de la séance (échauffement : « éch. ») */
+function vCmpLab(v){ var r=vRangs(v); return perDs(v.date)+' · '+(r.w?'éch.'+(r.nc>1?r.rc:''):'S'+r.rs); }
 function vCmpCard(G){
   var R=vGrpPrev(G), lab=vGrpLab(G);
   if(!R)return '<div class="vsv"><div class="vsvh"><b>Comparée à</b><span class="muted">'+esc(lab)+'</span></div><p class="note" style="margin:4px 0 0">Aucune séance d’avant à cette charge ('+F(Math.round(G.cs*10)/10)+' kg au total, à 1,25 kg près).</p></div>';
@@ -13376,7 +13392,7 @@ function vCmpCard(G){
   h+='</dl><div class="btnrow" style="margin:4px 0 2px"><button class="act ghost mini" data-vcmp2="'+esc(R.v.id)+'|'+esc(G.v.id)+'">Comparer à d’autres séries ›</button></div>';   /* v185 (q. 8) */
   h+='<details class="chd" data-chd="vcmpd"><summary>Série par série</summary><div class="note">'+
     [G,R].map(function(g,gi){ return '<p style="margin:4px 0"><b>'+(gi?frDate(R.date):'Cette séance')+'</b></p>'+g.sets.map(function(v,i){
-      return '<div>'+(g.sets.length>1?'Série '+(i+1)+' : ':'')+vOk(v).map(function(r){return v2(+r.vitesse_moy_ms);}).join(' · ')+' <button class="linkbtn" data-vopen="'+esc(v.id)+'">détail ›</button></div>'; }).join(''); }).join('')+
+      return '<div>'+vCmpLab(v)+' : '+vOk(v).map(function(r){return v2(+r.vitesse_moy_ms);}).join(' · ')+' <button class="linkbtn" data-vopen="'+esc(v.id)+'">détail ›</button></div>'; }).join(''); }).join('')+
     '</div></details>'+
     '<p class="note" style="margin:4px 0 0"><small>Seules les reps communes se comparent : au-delà, la fatigue n’est plus la même. Marge : 2 écarts types de la différence, tirés de vos séries répétées le même jour à la même charge'+
     (M.pub?' (pas encore assez : valeur publiée)':' ('+v2(M.sd)+' m/s par série, sur '+M.df+' degrés de liberté)')+'.</small></p></div>';
@@ -13648,8 +13664,8 @@ function vsRow(v,P,hi){
   var s=seuilOf(v), n=v.reps.length, hs=v.reps.map(function(r){return hOf(v,r);}), hasH=hs.some(function(h){return h!=null;});
   var nj=0, nv=v.reps.filter(function(r,i){ var j=jugeOf(v,r.rep);   /* v148, lot B Vitesse (questionnaire du 27/10) : vos jugements priment sur la hauteur */
     if(r.tentative_ratee)return false;
-    if(j==='ok'||j==='franc'){ nj++; return true; } if(j==='ko'||j==='ec'||j==='tr'){ nj++; return false; }
-    return hs[i]!=null&&s&&hs[i]>=s.valide; }).length, vd=vsVerdict(v), vl=vLast(v);
+    if(j==='ok'||j==='franc'||j==='dt'){ nj++; return true; } if(j==='ko'||j==='ec'||j==='tr'){ nj++; return false; }   /* v195 : douteuse / limite = limite mais ça passe, elle compte */
+    var c=propRep(v,r,s); return !!c&&!nonCompte(c); }).length, vd=vsVerdict(v), vl=vLast(v);
   hasH=hasH||nj>0;
   var v1=v.reps[0]?v.reps[0].vitesse_moy_ms:null, fo='—';
   if(v.variante)fo='<span class="muted">variante : pas de droite de référence</span>';

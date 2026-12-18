@@ -5430,7 +5430,7 @@ function planches(sortie) {
     const ax = (s.mesure && s.mesure.axe_montant) || { dx: 0, dy: 1 };
     const box = el('div', { class: 'planche' });
     box.appendChild(el('h3', {}, 'Planche des points bas'));
-    box.appendChild(el('p', { class: 'petit' }, "Touchez l'image à hauteur du coude : une ligne perpendiculaire au montant s'y trace. L'épaule doit arriver sur cette ligne ou dessous. Puis donnez votre verdict : « Limite » compte la rep, mais comme douteuse."));
+    box.appendChild(el('p', { class: 'petit' }, "Touchez l'image à hauteur du coude : une ligne perpendiculaire au montant s'y trace. L'épaule doit arriver sur cette ligne ou dessous. Puis donnez votre verdict : « Limite » : c'est limite mais ça passe, la rep compte."));
     const grille = el('div', { class: 'pgrille' });
     s.reps.forEach((r) => {
       const fig = el('figure', { class: 'prep' });
