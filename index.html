@@ -1474,7 +1474,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v195';   /* lot 74 */
+var APPV='v196';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -7279,7 +7279,7 @@ function vidSummary(key){
   return veloOfKey(key).map(function(v){
     var q=v.resume||{};
     return '<div class="vidsum">\ud83c\udfa5 <b>Série '+(v.lien.set+1)+'</b> filmée le '+frDate(v.date)+' : rep 1 \u2192 dernière <b>'+
-      F(q.v_moy_rep1)+' \u2192 '+F(q.v_moy_derniere)+' m/s</b> ('+F(q.perte_v_moy_pct)+' %). '+
+      F(q.v_moy_rep1)+' \u2192 '+F(q.v_moy_derniere)+' m/s</b>'+(function(){ var Z=vZone(v), R=vRpeSingle(v); return (R?' · RPE selon la vitesse '+vRpeTxt(R):Z&&!(lienEntry(v)&&lienEntry(v).fin)?' · <b class="'+Z.c+'">'+Z.t+'</b> ('+Z.s+')':''); })()+'. '+   /* v196 : zone au lieu du % de perte */
       '<button class="linkbtn" data-vgo="'+esc(v.id)+'">Voir l\'analyse</button>'+
       (vMiroir(v)?'<br>'+vMiroir(v)+'. <span class="muted">Un repère pour apprendre : votre chiffre reste le vôtre.</span>':'')+'</div>';   /* lot 82 (A1) */
   }).join('');
@@ -13510,7 +13510,6 @@ function vScrBloc(){
       ch('1re rep',A.v1,Z.v1,100,' m/s',1,0.07)+
       ch(KK.eq?'Vitesse moyenne':'Vitesse moyenne des reps 1 à '+KK.k,A.mv,Z.mv,100,' m/s',1,0.07)+
       ch(KK.eq?'Dernière rep':'Rep '+KK.k,A.vl,Z.vl,100,' m/s',1,0.07)+
-      ch('Perte de vitesse',A.pe,Z.pe,1,' %',-1)+
       (vbMoy(st,'dw')!=null?'<li>Écart moyen à votre droite : '+(function(m){return (m>=0?'+':'−')+v2(Math.abs(m))+' m/s ('+(Math.abs(m)<=0.07?'habituel':m>0?'plus rapide':'plus lent')+')';})(vbMoy(st,'dw'))+'</li>':'')+
       '</ul>';
   }
@@ -13580,6 +13579,7 @@ function vScrSerie(v){
     (le&&le.fin?'<p class="note"><i>'+finTxt(le)+'</i>. La dernière rep suit une pause : sa vitesse ne se compare pas.</p>':'')+   /* lot 57 bis */
     (le?'<p class="note">Jugements partagés avec la séance du '+frDate(le.date)+'. <button class="linkbtn" data-open="'+esc(le.key)+'">Ouvrir la séance</button></p>':
       '<p class="note">Non rattachée : les jugements restent ici.</p>')+
+    (function(){ var pe=vPerte(v); return pe&&pe.p!=null&&!(le&&le.fin)?'<p class="note">Perte de vitesse : '+F(Math.round(pe.p))+' % (meilleure rep '+v2(pe.b)+' → dernière '+v2(pe.z)+' m/s). Chez vous, elle ne dit pas la réserve : à 1 rep de l’échec elle va de 0 à 42 %.</p>':''; })()+   /* v196 (D) */
     '<details><summary class="note">Plus : course, montée, point dur, courbes</summary>'+
       '<div class="scroll"><table>'+more+'</table></div>'+veloRepsSvg(v)+veloSvg(v)+
       '<p class="note">Échelle '+F(v.px_cm)+' px/cm'+(v.echelle_epinglee?' (reprise d\'une autre vidéo)':'')+(v.qualite!=null?', suivi '+F(v.qualite):v.taux!=null?', marque suivie sur '+Math.round(v.taux*100)+' % des images':'')+'.'+
@@ -13632,11 +13632,80 @@ function vsFitPts(p){   /* lot 124 : la même droite, sur des points donnés */
   var xs=p.map(function(o){return o.x;}), r=sxy/Math.sqrt(sxx*syy), x0=Math.min.apply(null,xs), x9=Math.max.apply(null,xs);
   return {a:a,b:b,r:r,sd:Math.sqrt(rs/(n-2)),n:n,pts:p,x0:x0,x9:x9,sur:r<=-0.8&&x9-x0>=25,xAt:function(y){return (y-a)/b;}};
 }
+/* v196 (fil « Exploiter les vitesses pour juger le RIR », 20/12, choix B, C, D, E) : vos séries notées 0 donnent la vitesse de
+   chaque rep selon les reps qui restaient (k). Trois zones seulement : entre 1, 2 et 3 en réserve l'écart (~0,02 m/s) égale le bruit.
+   Dernière rep : vitesse <= milieu entre k=0 et k=1, ou >= 0,7 s sous 0,2 m/s. Loin : vitesse >= médiane à k=4, ou point dur
+   >= 0,12 m/s sans passer sous 0,2. Dès 5 séries notées 0 (sinon 0,27 / 0,43, tirés des tractions de Luka au 20/12 ; aux autres
+   mouvements, pas de zone tant qu'il n'y a pas 5 séries). Mise à jour seule à chaque série notée 0. */
+var VZ_DEF={g:0.27,l:0.43};
+function vzMed(a){ if(!a||!a.length)return null; var o=a.slice().sort(function(x,y){return x-y;}), m=o.length>>1; return o.length%2?o[m]:(o[m-1]+o[m])/2; }
+function vzEchecs(mv){ return (S.velo||[]).filter(function(v){ return v.mouvement===mv&&vLisible(v)&&vRir(v)===0; }); }
+function vzProfil(mv){
+  var xs=vzEchecs(mv), K={};
+  xs.forEach(function(v){ var a=vOk(v), n=a.length; a.forEach(function(r,i){ var k=Math.min(n-1-i,6); (K[k]=K[k]||[]).push(+r.vitesse_moy_ms); }); });
+  var m0=vzMed(K[0]), m1=vzMed(K[1]), m4=K[4]&&K[4].length>=5?vzMed(K[4]):null;
+  if(xs.length<5||m0==null||m1==null||m4==null)return mv==='tractions'?{g:VZ_DEF.g,l:VZ_DEF.l,n:xs.length,pub:true,K:K}:null;
+  return {g:(m0+m1)/2,l:m4,n:xs.length,K:K};
+}
+function vZone(v){
+  var o=vOk(v), P=vzProfil(v.mouvement); if(!o.length||!P||v.variante)return null;
+  var z=o[o.length-1], vl=+z.vitesse_moy_ms, s02=z.temps_sous_02_s, pd=z.vitesse_point_dur_ms;
+  if(vl<=P.g||(s02!=null&&+s02>=0.7))return {k:0,t:'dernière rep possible',s:'0 en réserve',c:'vsbad',P:P};
+  if(vl>=P.l||(pd!=null&&+pd>=0.12&&(s02==null||+s02<=0.2)))return {k:4,t:'loin de l’échec',s:'4 reps ou plus en réserve',c:'vsok',P:P};
+  return {k:1,t:'près de l’échec',s:'1 à 3 reps en réserve',c:'vswarn',P:P};
+}
+/* votre réserve notée hors de la zone : signalée, jamais corrigée */
+function vzEcart(v,Z){
+  var q=vRir(v); if(q==null||!Z)return '';
+  if(Z.k===0&&q>=2||Z.k===4&&q<=1||Z.k===1&&q>=5)return ' <b class="vswarn">· votre note : '+F(q)+'</b>';
+  return ' <span class="muted">· votre note : '+F(q)+'</span>';
+}
+/* C : RPE d'un single par la vitesse de sa rep. Droite rep 1 = a + b × k (k = reps qui restaient, séries notées 0 d'au moins
+   2 reps, 5 au moins) ; ± l'écart-type des résidus, en reps. Au-dessus de RPE 8,5 la droite est prolongée : signalé. */
+function vzDroite(mv){
+  var p=vzEchecs(mv).filter(function(v){ return vOk(v).length>=2; }).map(function(v){ return {x:vOk(v).length-1,y:+vOk(v)[0].vitesse_moy_ms}; });
+  var n=p.length; if(n<5)return null;
+  var mx=0,my=0; p.forEach(function(o){mx+=o.x;my+=o.y;}); mx/=n; my/=n;
+  var sxx=0,sxy=0; p.forEach(function(o){ sxx+=(o.x-mx)*(o.x-mx); sxy+=(o.x-mx)*(o.y-my); });
+  if(!sxx)return null; var b=sxy/sxx, a=my-b*mx, rs=0; if(b<=0.005)return null;
+  p.forEach(function(o){ var e=o.y-(a+b*o.x); rs+=e*e; });
+  return {a:a,b:b,sd:Math.sqrt(rs/(n-2)),n:n,x0:Math.min.apply(null,p.map(function(o){return o.x;}))};
+}
+function vRpeSingle(v){
+  if(isWarm(v)||isFixe(v)||v.variante||vOk(v).length!==1)return null;
+  var D=vzDroite(v.mouvement); if(!D)return null;
+  var y=+vOk(v)[0].vitesse_moy_ms, k=(y-D.a)/D.b, e=Math.max(0.5,D.sd/D.b), r=function(x){ return Math.round(Math.max(4,Math.min(10,x))*2)/2; };
+  var q=vRir(v);
+  return {rpe:r(10-k),lo:r(10-k-e),hi:r(10-k+e),ext:k<D.x0,v:y,D:D,note:q==null?null:10-q};
+}
+function vRpeTxt(R){
+  if(!R)return '';
+  return '<b>≈ '+(R.rpe<=4?'4 ou moins':F(R.rpe))+'</b> <span class="muted">('+F(R.lo)+' à '+F(R.hi)+', rep à '+v2(R.v)+' m/s'+(R.ext?' ; droite prolongée au-delà de vos séries, moins sûr':'')+')</span>'+
+    (R.note!=null?(Math.abs(R.note-R.rpe)>=2?' <b class="vswarn">· votre note : RPE '+F(R.note)+'</b>':' <span class="muted">· votre note : RPE '+F(R.note)+'</span>'):'');
+}
+/* E : jauge du jour = 2 reps d'échauffement à 25 kg de lest filmées, moyenne des 2, comparée aux 8 jauges d'avant (3 au moins).
+   0,05 m/s : au-delà du bruit d'une moyenne de 2 reps (0,023 m/s par rep). */
+var JAUGE=25;
+function vJauge(v){ return v.mouvement==='tractions'&&isWarm(v)&&!v.variante&&Math.abs((+v.lest_kg||0)-JAUGE)<0.01&&vOk(v).length>=2; }
+function vJaugeVal(v){ var o=vOk(v); return (+o[0].vitesse_moy_ms + +o[1].vitesse_moy_ms)/2; }
+function vJaugeCard(mv,date){
+  if(mv!=='tractions')return '';
+  var t=(S.velo||[]).filter(function(v){ return v.date===date&&vJauge(v); })[0];
+  var pv=(S.velo||[]).filter(function(v){ return vJauge(v)&&String(v.date)<String(date); }).sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
+  var seen={}; pv=pv.filter(function(v){ if(seen[v.date])return false; seen[v.date]=1; return true; }).slice(0,8);
+  if(!t)return '<p class="note" style="margin:6px 0"><b>Jauge du jour</b> : pas filmée ce jour-là (2 reps d’échauffement à '+F(JAUGE)+' kg).</p>';
+  var x=vJaugeVal(t), h='<p class="note" style="margin:6px 0"><b>Jauge du jour</b> ('+F(JAUGE)+' kg × 2) : <b>'+v2(x)+' m/s</b>';
+  if(pv.length<3)return h+' <span class="muted">· référence en construction ('+pv.length+' / 3 jauges d’avant)</span></p>';
+  var m=vMoyA(pv.map(vJaugeVal)), d=x-m;
+  return h+' · '+(Math.abs(d)<0.05?'habituelle':(d>0?'<b class="vsok">au-dessus d’habitude (+'+v2(d)+')</b>':'<b class="vswarn">en dessous d’habitude (−'+v2(-d)+')</b>'))+
+    ' <span class="muted">(moyenne des '+pv.length+' d’avant : '+v2(m)+' ; écart mesurable dès 0,05)</span></p>';
+}
 /* proximité de l'échec d'après la vitesse de la dernière rep (V1RM tractions 0,20 ± 0,05 m/s, Sánchez-Moreno 2017) */
 function vsVerdict(v){
   var vl=vLast(v), le=lienEntry(v);
   if(le&&le.fin)return {t:'pause avant la dernière rep : pas lisible',c:''};
   if(vl==null)return {t:'—',c:''};
+  var Z=vZone(v); if(Z)return {t:Z.t+' ('+Z.s+')',c:Z.c,Z:Z};   /* v196 */
   var ec=vEchec(v.mouvement), b0=ec.v;   /* v148, lot B Vitesse : seuils comptés depuis votre vitesse d'échec (dès 5 séries notées 0), sinon 0,20 publiée : 0,25 et 0,33 d'avant */
   if(vl<=b0+0.05)return {t:'à l’échec ou presque',c:'vsbad'};
   if(vl<b0+0.13)return {t:'près de l’échec',c:'vswarn'};
@@ -13677,7 +13746,8 @@ function vsRow(v,P,hi){
   return '<div class="vsv" data-vopen="'+esc(v.id)+'"><div class="vsvh"><b>'+serieLab(v)+'</b><span class="muted">détail ›</span></div>'+
     '<dl class="vsvl">'+
       '<dt>Reps valides</dt><dd>'+(hasH?'<b'+(nv<n?' class="vsbad"':'')+'>'+(nv<n?'✗ ':'')+nv+' / '+n+'</b>'+(nj?' <span class="muted">('+nj+' d’après vos jugements)</span>':'')+(s&&!s.sure?' <span class="muted">(seuil provisoire)</span>':''):'—')+'</dd>'+
-      '<dt>Dernière rep</dt><dd><b class="'+vd.c+'">'+vd.t+'</b>'+(vl!=null?' <span class="muted">('+F(vl)+' m/s)</span>':'')+'</dd>'+
+      '<dt>Dernière rep</dt><dd><b class="'+vd.c+'">'+vd.t+'</b>'+(vl!=null?' <span class="muted">('+F(vl)+' m/s)</span>':'')+(vd.Z?vzEcart(v,vd.Z):'')+'</dd>'+
+      (vRpeSingle(v)?'<dt>RPE selon la vitesse</dt><dd>'+vRpeTxt(vRpeSingle(v))+'</dd>':'')+   /* v196 (C) */
       '<dt>Forme du jour</dt><dd>'+fo+'</dd>'+vsRow82(v)+   /* lot 82 */
       ((v.alertes||[]).length?'<dt>Vidéo</dt><dd><b class="vswarn">⚠ '+v.alertes.length+' alerte'+(v.alertes.length>1?'s':'')+'</b> <span class="muted">: '+v.alertes.map(esc).join(' ; ')+'</span></dd>':'')+   /* lot 121 (audit Vitesse, 6) */
     '</dl>'+vsBars(v,hi)+
@@ -13705,7 +13775,7 @@ function vRepos(v){
 /* lot 82 : perte de vitesse et distance à l'échec (A14), réserve notée en miroir (A1), série rattachée (A16) */
 function vsRow82(v){
   var le=lienEntry(v), pe=vPerte(v), vl=vLastOk(v), h='';
-  if(pe&&pe.p!=null&&!(le&&le.fin))h+='<dt>Perte de vitesse</dt><dd><b>'+F(Math.round(pe.p))+' %</b> <span class="muted">(meilleure rep '+v2(pe.b)+' → dernière '+v2(pe.z)+' m/s)</span></dd>';
+  if(false&&pe&&pe.p!=null&&!(le&&le.fin))h+='<dt>Perte de vitesse</dt><dd><b>'+F(Math.round(pe.p))+' %</b> <span class="muted">(meilleure rep '+v2(pe.b)+' → dernière '+v2(pe.z)+' m/s)</span></dd>';
   if(vLisible(v)){
     var ec=vEchec(v.mouvement), d=vl-ec.v;
     var rf=ec.pub?'0,20 m/s (vitesse publiée du 1RM ; la vôtre dès 5 séries notées 0, '+ec.n+' pour l’instant)':'votre vitesse d’échec, '+v2(ec.v)+' m/s ('+ec.n+' séries notées 0)';
@@ -13740,6 +13810,7 @@ function vsSeance(){
     '<div class="row"><div class="field md"><label>Séance</label>'+vSel('date',ds,U.date,frDate)+'</div>'+
     (mvs.length>1?'<div class="field md"><label>Mouvement</label>'+vSel('mv',mvs,U.mv)+'</div>':'')+'</div>'+
     '<details class="chd" data-chd="vfilt"><summary>Filtres : bloc, type de séance</summary>'+fl+'</details>'+
+    vJaugeCard(U.mv,U.date)+   /* v196 (E) */
     fx.map(vFixeRow).join('')+   /* lot 82 (A15) */
     work.map(function(v){ return vsRow(v,P,mx); }).join('')+
     vTemCard(U.mv,U.date)+   /* v178 */
@@ -13747,11 +13818,13 @@ function vsSeance(){
     (warm.length?'<button class="vwarm" data-vwarm="1">Échauffements ('+warm.length+') '+(U.warm?'▾':'▸')+'</button>'+
       (U.warm?warm.map(function(v){ return vsRow(v,P,mx); }).join(''):''):'')+
     '<p class="note chex"><b>Reps valides</b> : votre jugement quand vous en avez donné un (😀 😎 valide ; 😑 ❌ et trichée non ; 🤔 suit la hauteur), sinon la hauteur au-dessus du seuil (écran Réglages). '+
-    '<b>Dernière rep</b> : sa vitesse moyenne dit si vous étiez près de l’échec. Jusqu’à 0,05 m/s au-dessus de votre vitesse d’échec, à l’échec ou à une rep ; '+
-    'au-delà de 0,13 m/s il restait des reps. Votre vitesse d’échec : la médiane de vos séries notées 0 dès 5 séries, sinon 0,20 m/s, la vitesse du 1RM aux tractions quel que soit le niveau (Sánchez-Moreno 2017) ; '+
-    'combien, la vitesse seule ne le dit pas encore. <b>Forme du jour</b> : vitesse de la 1re rep comparée à votre droite charge-vitesse, tracée sur les séances d’avant celle-ci seulement ; '+
+    '<b>Dernière rep</b> : trois zones tirées de vos séries notées 0 (vitesse de chaque rep selon les reps qui restaient). <b>Dernière rep possible</b> : sous le milieu entre votre dernière rep et l’avant-dernière à l’échec, ou plus de 0,7 s sous 0,2 m/s au point dur. '+
+    '<b>Loin de l’échec</b> (4 ou plus) : au-dessus de votre vitesse à 4 reps de l’échec, ou point dur à 0,12 m/s et plus sans passer sous 0,2. Entre les deux : 1 à 3 en réserve ; la vitesse ne sépare pas 1, 2 et 3 (0,02 m/s d’écart, autant que le bruit). '+
+    'Votre note est affichée à côté, en orange si elle sort de la zone ; elle n’est jamais corrigée. Attention : l’échec peut tomber d’un coup, après une rep à 0,30-0,35. '+
+    '<b>RPE selon la vitesse</b> (singles) : vitesse de la rep comparée à la 1re rep de vos séries notées 0 (≈ 0,02 m/s par rep en réserve), avec sa marge. <b>Jauge du jour</b> : moyenne de 2 reps d’échauffement à 25 kg, comparée à vos 8 jauges d’avant ; un écart de moins de 0,05 m/s n’est pas mesurable. '+
+    'Votre vitesse d’échec (ligne « Jusqu’à l’échec ») : la médiane de vos séries notées 0 dès 5 séries, sinon 0,20 m/s (Sánchez-Moreno 2017). <b>Forme du jour</b> : vitesse de la 1re rep comparée à votre droite charge-vitesse, tracée sur les séances d’avant celle-ci seulement ; '+
     'un écart de moins de 0,07 m/s n’est pas mesurable (Weakley 2021), d’où la fourchette. Ligne rouge : 0,20 m/s. '+
-    '<b>Perte de vitesse</b> : de la meilleure rep à la dernière. <b>Jusqu’à l’échec</b> : vitesse de la dernière rep moins votre vitesse d’échec, '+
+    '<b>Perte de vitesse</b> : dans le détail d’une série seulement (elle ne dit pas votre réserve). <b>Jusqu’à l’échec</b> : vitesse de la dernière rep moins votre vitesse d’échec, '+
     'la même vitesse d’échec ; les m/s restent affichés. '+
     '<b>Votre réserve</b> : votre chiffre à côté de la vitesse, pour apprendre ; il n’est jamais corrigé. '+
     '<b>Série</b> : rattachement par date, charge et ordre des vidéos quand rien d’autre ne tranche ; « c’est bon » le confirme, le détail permet de le changer. '+
