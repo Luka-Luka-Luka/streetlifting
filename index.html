@@ -3010,6 +3010,7 @@ function warmMig(P,L){
   delete P.warm;
 }
 function warmSteps(L,topLoad){
+  if(sglWarmOn(L,topLoad))return sglWarm(L,topLoad);   /* v197 */
   warmMig(L.prog,L);
   return L.prog.warmL.map(function(w){
     var o, reps=isFinite(+w.reps)?+w.reps:1;
@@ -3381,7 +3382,7 @@ function sglVitRir(e,key){   /* réserve selon la vitesse d'un single filmé (v1
   var R=null; try{R=vRpeSingle(vs[vs.length-1]);}catch(_){} return R?{rir:10-R.rpe,R:R}:null;
 }
 function sglPlan(L,idx){
-  var P=L.prog, days=sglDaysOf(L), N=sglNOf(P), V=sglV(L), out={s:{},v:{}}, done=[], e0=null, nw=S.nwk;
+  var P=L.prog, days=sglDaysOf(L), N=sglNOf(P), V=sglV(L), out={s:{},v:{},e:{}}, done=[], e0=null, nw=S.nwk, eta=sglEtaOf(L);
   var dpi=dpIncOf(P), vs=null, vReps=V.lo, vNote='';
   for(var w=0;w<nw;w++){
     var rw=sglRpeW(P,w), R=10-rw.rpe;
@@ -3398,13 +3399,13 @@ function sglPlan(L,idx){
         else if(e.rir!=null){
           var q=+e.rir, vr=sglVit(P)?sglVitRir(e,key):null;
           if(vr&&Math.abs(vr.rir-q)>=2){ tag=' · <b class="vswarn">réserve notée '+F(q)+', selon la vitesse '+F(vr.rir)+'</b> : e1RM sur la moyenne'; q=(q+vr.rir)/2; }
-          var v=e1rm(L,+e.load,+e.sets[0],q,bwOf(e)); done.push(v);
+          var v=e1rm(L,+e.load,+e.sets[0],q,bwOf(e)); done.push(v); (out.e[w]=out.e[w]||[]).push(v);
           if(!tag&&+e.rir-R>=2)tag=' · plus facile que prévu';
           if(R-(+e.rir)>=2)tag+=' · plus dur que prévu : l\'e1RM du jour baisse';
           tag+=' · e1RM du jour '+F(Math.round(v*10)/10)+' kg';
         }
       }
-      out.s[w+'|'+lab]={w:w,lab:lab,rpe:rw.rpe,R:R,ref:ref,load:ld,dl:rw.dl,key:key,info:info+tag};
+      out.s[w+'|'+lab]={w:w,lab:lab,rpe:rw.rpe,R:R,ref:ref,load:ld,dl:rw.dl,key:key,info:info+tag}; SGLONE[idx+'|'+ld]=1;
     });
     if(V.day){   /* variante en double progression autorégulée (helms-359, helms-360) */
       var lab2=V.day, ha2=hAt(L,w,lab2), key2='h|'+idx+'|'+w+'|'+lab2+'|1'+BK(), bw2=ha2.bw;
@@ -3412,7 +3413,8 @@ function sglPlan(L,idx){
       var ns=rw.dl?Math.max(1,Math.round(V.sets*2/3)):V.sets;
       out.v[w+'|'+lab2]={w:w,lab:lab2,sets:ns,reps:V.lo+'-'+V.hi,load:vs==null?null:rnd(vs-eff(L,bw2),hGrain(L,dpi)),name:V.name,key:key2,
         info:'double progression '+V.lo+'-'+V.hi+' à '+F(V.rlo)+(V.rhi!==V.rlo?'-'+F(V.rhi):'')+' en réserve, même charge à toutes les séries'+(rw.dl?' · deload : 2/3 des séries, même charge':'')+
-          (vs==null?' · lest libre : finir la 1re série à '+F(V.rhi)+' en réserve, au milieu ou bas de la plage (helms-359)':'')+vNote};
+          (vs==null?' · lest libre, série de calibrage : 1re série choisie pour finir à '+F(V.rhi)+' en réserve, au milieu ou bas de la plage ; hors plage, environ 4 % par rep d\'écart aux séries suivantes, puis cette charge gardée (helms-359) ; enregistrez la charge gardée':'')+
+          (eta.indexOf(w)>=0?' · étalonnage du RIR : à la dernière série, notez la réserve, puis continuez jusqu\'à la dernière rep propre ; notez les reps en plus (repère : 2 à 4 de plus pour une note de 3, sbs-051)':'')+vNote};
       vNote='';
       var e2=entryOf(key2);
       if(e2&&e2.state!=='skip'&&e2.load!=null&&e2.sets&&e2.sets.length&&e2.sets[0]!=null&&!rw.dl){
@@ -3426,6 +3428,26 @@ function sglPlan(L,idx){
   return out;
 }
 function sglVit(P){ return P.sglVit!=='note'; }
+/* Jauge du jour (choix de Luka, 21/12) : tractions 25 kg ; dips au même % du 1RM (charge système réelle) que les 25 kg des
+   tractions, arrondi au pas, sous le single du jour. P.sglJg la remplace. */
+function sglJauge(L){
+  var P=L.prog, v=+P.sglJg; if(P.sglJg!=null&&P.sglJg!==''&&isFinite(v)&&v>0)return v;
+  if(!sglDip(L))return JAUGE;
+  var T=S.lifts.filter(function(x){return x.catId==='pullup';})[0]; if(!T||!T.useBw)return null;
+  var bw=S.bw, rt=hAnchor(T).rm-eff(T)+bw, rd=hAnchor(L).rm-eff(L)+bw; if(!(rt>bw+JAUGE))return null;
+  return rnd((bw+JAUGE)/rt*rd-bw,L.step);
+}
+/* Échauffement du single (helms-480, p. 248 ; choix 8 du 21/12) : % de la charge système réelle du single (PdC + lest, règle
+   de l'outil), PdC seul si le lest calculé est nul ; la jauge remplace le palier de 90 % si elle tombe entre 80 % et le single. */
+var SGLONE={};
+function sglWarmOn(L,top){ var P=L.prog, t=tplOf(P.tpl); return !!(t&&t.sgl&&P.sglWarm!=='perso'&&SGLONE[S.lifts.indexOf(L)+'|'+(+top)]); }
+function sglWarm(L,top){
+  var bw=L.useBw?S.bw:0, sys=bw+(+top||0), J=sglJauge(L), mk=function(pc,r){ var ld=rnd(sys*pc/100-bw,L.step); return {lab:F(pc)+' % de la charge système',load:ld>0?ld:null,reps:r,kind:'norm'}; };
+  var o=[mk(40,5),mk(60,3),mk(80,2)], l80=o[2].load||0;
+  if(J!=null&&J>l80&&J<+top)o.push({lab:'jauge du jour, 2 reps filmées',load:J,reps:2,kind:'norm'}); else o.push(mk(90,1));
+  return o;
+}
+function sglEtaOf(L){ var P=L.prog; if(P.sglEta!=null)return P.sglEta; return sglDip(L)?[0,4]:[2]; }
 function sglLines(L,i,w,lab,day,SG){
   if(w>=S.nwk)return;
   var hso=flStop(L); if(hso!=null&&sessOrd(w,lab)>hso)return;
@@ -3433,6 +3455,40 @@ function sglLines(L,i,w,lab,day,SG){
   if(s)day.lines.push({li:i,name:L.name,role:'top',tg:'single',sets:1,reps:'1',rir:s.R,load:s.load,info:s.info,key:s.key});
   if(v)day.lines.push({li:i,name:v.name,role:'var',tg:'variante',dp:1,sets:v.sets,reps:v.reps,rir:null,load:v.load,info:v.info,key:v.key});
 }
+/* v197 (demande de Luka, 21/12 : « le programme complet mis dans l'App ») : installe le programme de Fiches
+   (echanges/programmes/helms-volume-3j/seances.csv) dans Programme : 6 semaines, tractions et dips en MSP3 (ancre manuelle =
+   e1RM de l'export du 20/12), accessoires en double progression, le reste « Ne pas programmer » (réglages gardés). Annulable. */
+var MSP3ACC=[
+ {n:['zercher squat'],c:'Zercher Squat',bw:0,st:2.5,d:'J1',s:3,lo:6,hi:10,x:'2-3 en réserve · repos 1,5-2 min'},
+ {n:['développé couché prise serrée','developpe couche prise serree','close grip bench'],c:'Développé couché prise serrée',bw:0,st:2.5,d:'J1',s:4,lo:8,hi:12,x:'1-2 en réserve · repos 1,5-2 min · superset avec le rowing buste penché'},
+ {n:['rowing buste penché','rowing buste penche'],c:'Rowing buste penché',bw:0,st:2.5,d:'J1',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le développé couché prise serrée'},
+ {n:['tractions prise large'],c:'Tractions prise large',bw:1,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'pronation, anneaux, prise large · viser 1 en réserve plutôt que 0 · repos 1,5-2 min · superset avec la poussée verticale'},
+ {n:['écartés aux anneaux','ecartes aux anneaux','écartés anneaux'],c:'Écartés aux anneaux',bw:0,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min'},
+ {n:['rowing anneaux','rowing aux anneaux'],c:'Rowing aux anneaux',bw:0,st:1.25,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min'},
+ {n:['curl haltères','curl halteres'],c:'Curl haltères',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec l\'extension triceps'},
+ {n:['dumbbell overhead triceps extension','extension triceps au-dessus de la tête'],c:'Extension triceps au-dessus de la tête',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le curl'}];
+function msp3Find(ns){ var l=ns.map(function(x){return x.toLowerCase();}); return S.lifts.filter(function(L){return l.indexOf(String(L.name).trim().toLowerCase())>=0;})[0]||null; }
+function msp3Install(){
+  undoKeep('Programme Helms volume installé.');
+  var keep={};
+  [['pullup',47.25],['dip',67]].forEach(function(m){ var L=S.lifts.filter(function(x){return x.catId===m[0];})[0]; if(!L)return; keep[S.lifts.indexOf(L)]=1;
+    var P=L.prog; if(P.tpl!=='msp3-vol'){ P.tplWas=P.tpl; P.tpl='msp3-vol'; P.top=null;P.prLoad=null;P.prBw=null;P.pair='';P.hdl=[];delete P.zbo;delete P.zbs; }
+    P.hStart='man'; P.hMan=m[1]; if(!P.desc)P.desc='Single : repos jusqu\'à être prêt, environ 4-6 min. Variante : 2-3 min.'; });
+  MSP3ACC.forEach(function(a){ var L=msp3Find(a.n.concat([a.c]));
+    if(!L){ L={name:a.c,catId:null,useBw:!!a.bw,step:a.st,k:kDefault(!!a.bw),ref:{load:a.bw?10:20,reps:10,rir:0,est:true,bw:S.bw},prog:newProg(a.st),noRef:true};
+      var id='u'+Date.now()+S.lifts.length; if(!S.cat)S.cat=[]; S.cat.push({id:id,g:'mine',r:null,bw:a.bw?1:0,n:a.c}); L.catId=id; S.lifts.push(L); }
+    keep[S.lifts.indexOf(L)]=1; var P=L.prog; if(P.tpl!=='acc'&&P.tpl!=='off')P.tplWas=P.tpl;
+    var li=S.lifts.indexOf(L), le=(S.log||[]).filter(function(e){return e.li===li&&e.load!=null&&e.state!=='skip';}).sort(byDateAsc).pop(); P.accLoad=le?+le.load:0;   /* charge : la dernière faite, sinon 0 à remplacer (lest libre en S1) */
+    P.tpl='acc'; P.accMode='double'; P.accSets=a.s; P.accLo=a.lo; P.accHi=a.hi; P.accDays=[a.d]; P.accDay=a.d; if(!P.desc)P.desc=a.x; });
+  S.lifts.forEach(function(L,i){ if(keep[i]||L.prog.tpl==='off')return; L.prog.tplWas=L.prog.tpl; L.prog.tpl='off'; });
+  S.nwk=6; var nk=$('nwk'); if(nk)nk.value='6';
+  save(); renderAll(); undoShow();
+}
+function msp3InstHTML(){
+  return '<div class="btnrow" style="margin-top:8px"><button type="button" class="act mini" data-msp3inst="1">Installer le programme Helms volume (Fiches, 21/12)</button></div>'+
+    '<p class="note" style="margin:4px 0 0">Met tout le programme dans Programme : tractions et dips en MSP3, accessoires en double progression, 6 semaines ; le reste passe en « Ne pas programmer » (réglages gardés). Annulable 10 s. Dans un bloc déjà commencé, les séances faites restent telles quelles.</p>';
+}
+document.addEventListener('click',function(ev){ var b=ev.target.closest?ev.target.closest('[data-msp3inst]'):null; if(b)msp3Install(); });
 function sglDlUI(L,i,P){
   var dl=P.sglDl||[], h='';
   for(var w=0;w<S.nwk;w++){ var r=sglRpeW(P,w);
@@ -3458,6 +3514,10 @@ function sglUI(L,i,P){
       '<div class="field sm"><label>Lest de départ</label><input class="numin" type="text" inputmode="decimal" data-i="'+i+'" data-f="vLest" placeholder="libre" value="'+(vLestOf(P)==null?'':F(vLestOf(P)))+'"></div>'+
       '<div class="field sm"><label>Incrément</label><select data-i="'+i+'" data-f="dpInc">'+INCS.map(function(v){return '<option value="'+v+'"'+(dpIncOf(P)===v?' selected':'')+'>+'+F(v)+' kg</option>';}).join('')+'</select></div>':'')+
     '</div>';
+  var jg=sglJauge(L);
+  h+='<div class="row" style="margin-top:8px"><div class="field md"><label>Échauffement du single</label><select data-i="'+i+'" data-f="sglWarm"><option value="helms"'+(P.sglWarm!=='perso'?' selected':'')+'>Helms : 40/60/80/90 % de la charge système</option><option value="perso"'+(P.sglWarm==='perso'?' selected':'')+'>mon modèle (Échauffement)</option></select></div>'+
+    '<div class="field sm"><label>Jauge du jour (kg)</label><input class="numin" type="text" inputmode="decimal" data-i="'+i+'" data-f="sglJg" placeholder="'+(jg==null?'':F(jg))+'" value="'+(P.sglJg!=null&&P.sglJg!==''?F(+P.sglJg):'')+'"></div>'+
+    (V.day?'<div class="field sm"><label>Étalonnage du RIR (semaines)</label><input type="text" data-i="'+i+'" data-f="sglEta" value="'+sglEtaOf(L).map(function(x){return x+1;}).join(', ')+'"></div>':'')+'</div>';
   h+='<div class="row" style="margin-top:8px"><div class="field w"><label>Deload à la demande (checklist du livre, p. 105-106)</label><div class="pillrow">'+sglDlUI(L,i,P)+'</div></div></div>';
   return h;
 }
@@ -6043,6 +6103,9 @@ function asgSet(t){
   else if(f==='sglVLo'){ var vl2=Math.round(+v); if(vl2>=1&&vl2<=30)P.sglVLo=vl2; }
   else if(f==='sglVHi'){ var vh2=Math.round(+v); if(vh2>=1&&vh2<=30)P.sglVHi=vh2; }
   else if(f==='sglVRir')P.sglVRir=String(v).trim().slice(0,9);
+  else if(f==='sglWarm'){ P.sglWarm=(v==='perso'?'perso':'helms'); return {f:f,ra:1,today:1}; }
+  else if(f==='sglJg'){ var jv=String(v).trim()===''?null:parseFloat(String(v).replace(',','.')); if(jv==null||(isFinite(jv)&&jv>0))P.sglJg=jv; }
+  else if(f==='sglEta'){ P.sglEta=String(v).split(/[,;\s]+/).map(function(x){return Math.round(+x)-1;}).filter(function(x){return x>=0&&x<52;}); }
   else if(f==='accSets')P.accSets=Math.max(1,+v||1);
   else if(f==='accFmt'){ P.accFmt=(v==='emom'||v==='tabata')?v:''; return {f:f,ra:1,today:1}; }   /* lot 94 */
   else if(f==='fmtInt')P.fmtInt=String(v).trim().slice(0,12);
@@ -6100,7 +6163,7 @@ $('jours').addEventListener('change',function(){   /* lot R1 : cases ; un état 
 /* ================= génération ================= */
 var PLAN=[], LASTTXT='';
 function buildPlan(){
-  PLAN=[]; var HS={}, DPC={}, APC={}, SGC={};   /* Q3 : creneaux Helms (jour, ligne) d'une semaine a l'autre ; DPC : suites de double progression (D10) ; APC : accPlan, une fois par mouvement (R1) */
+  PLAN=[]; var HS={}, DPC={}, APC={}, SGC={}; SGLONE={};   /* Q3 : creneaux Helms (jour, ligne) d'une semaine a l'autre ; DPC : suites de double progression (D10) ; APC : accPlan, une fois par mouvement (R1) */
   var active=S.lifts.map(function(L,i){return {L:L,i:i};}).filter(function(o){return o.L.prog.tpl!=='off'&&tplOf(o.L.prog.tpl);});
   var DLW=dlWeek(); if(DLW)PLAN.push(DLW);   /* lot 59 : deload entre deux blocs, avant la semaine 1 */
   if(!active.length){ pfApply(); pfCapture(); return; }
@@ -6878,7 +6941,7 @@ function asgVolets(root){
   a.insertAdjacentHTML('afterbegin','<div class="asgin"><div class="note">Dans ce bloc</div><div class="daypick">'+
     S.lifts.map(function(L,i){ if(ASGSKIP[i])return ''; var on=L.prog.tpl!=='off'&&!!tplOf(L.prog.tpl);
       return '<label class="dchip'+(on?' on':'')+'"><input type="checkbox" data-inb="'+i+'"'+(on?' checked':'')+'>'+esc(L.name)+'</label>'; }).join('')+
-    '</div><p class="note" style="margin:4px 0 0">Décoché, un mouvement sort du programme ; ses réglages sont gardés pour le jour où vous le recochez. Le journal n\u2019est pas touché.</p></div>');
+    '</div><p class="note" style="margin:4px 0 0">Décoché, un mouvement sort du programme ; ses réglages sont gardés pour le jour où vous le recochez. Le journal n\u2019est pas touché.</p>'+msp3InstHTML()+'</div>');   /* v197 */
   chInfo();
 }
 document.addEventListener('change',function(ev){   /* lot 115 : cocher / décocher « Dans ce bloc » */
@@ -9134,7 +9197,7 @@ function srssClick(ev){
    repliable. « Rien à signaler » en premier ; trois puces (sommeil, nutrition, charge de vie et travail physique) ; trois
    champs libres facultatifs. S.wkb['bloc|semaine du J1'] = {ok, som, nut, vie, bien, coin, tech, d}. Luka seulement. */
 var WKBQ=[{k:'som',t:'Sommeil',o:['bon','moyen','mauvais']},{k:'nut',t:'Nutrition',o:['suivie','écarts','plus de déficit que prévu']},
-  {k:'vie',t:'Charge de vie et travail physique',o:['léger','moyen','lourd']}];
+  {k:'vie',t:'Charge de vie et travail physique',o:['léger','moyen','lourd']},{k:'salle',t:'Redoutez-vous la salle ?',o:['oui','non'],sgl:1}];   /* v197 : 1re question de la checklist de Helms, posée sous MSP3 */
 var WKBT=[{k:'bien',t:'Ce qui a bien marché'},{k:'coin',t:'Ce qui a coincé'},{k:'tech',t:'Repère technique travaillé (dips, tractions)'}];
 var WKBO=false;
 function wkbOn(k){ return srssOn()&&!!k&&String(k).split('|')[1]==='J1'&&+String(k).split('|')[0]>=0; }
@@ -9146,12 +9209,38 @@ function wkbHTML(k){
   var sum=a.ok?'<b>rien à signaler</b>':wkbN(a)?'<b>'+WKBQ.filter(function(q){return a[q.k];}).map(function(q){return q.t.split(' ')[0].toLowerCase()+' '+a[q.k];}).join(' · ')+'</b>':(S.done[k]?'':'à faire');
   var h='<details class="fmore" data-wkbo'+(WKBO?' open':'')+' style="margin-top:8px"><summary class="note">Bilan de la semaine '+(w?'S'+w:'d’avant')+(sum?' : '+sum:'')+'</summary>'+
     '<div class="pillrow" style="margin-top:6px"><button class="pill" data-wkb="ok|1" aria-pressed="'+(!!a.ok)+'">Rien à signaler</button></div>'+
-    WKBQ.map(function(q){ return '<p class="note" style="margin:6px 0 2px;color:var(--ink)">'+q.t+'</p><div class="pillrow">'+q.o.map(function(o){
+    WKBQ.filter(function(q){return !q.sgl||sglOnAny();}).map(function(q){ return '<p class="note" style="margin:6px 0 2px;color:var(--ink)">'+q.t+'</p><div class="pillrow">'+q.o.map(function(o){
       return '<button class="pill sub" data-wkb="'+q.k+'|'+esc(o)+'" aria-pressed="'+(a[q.k]===o)+'">'+esc(o)+'</button>'; }).join('')+'</div>'; }).join('')+
     WKBT.map(function(q){ return '<div class="field w" style="margin-top:6px"><label>'+q.t+' <span class="muted">(facultatif)</span></label><textarea rows="2" data-wkbt="'+q.k+'">'+esc(a[q.k]||'')+'</textarea></div>'; }).join('')+
     '</details>';
-  return h;
+  return h+sglDlRead(w,a);   /* v197 */
 }
+/* v197 : checklist de deload de Helms (helms-326, p. 105-106), lue au J1 sur la semaine d'avant : salle redoutée, sommeil
+   mauvais, e1RM moyen des singles en baisse (semaine d'avant contre celle d'avant encore), charge de vie lourde, douleurs
+   notées (OSTRC). 2 « oui » ou plus : l'outil propose de cocher le deload de la semaine en cours. */
+function sglOnAny(){ return S.lifts.some(function(L){ var t=L.prog.tpl!=='off'&&tplOf(L.prog.tpl); return !!(t&&t.sgl); }); }
+function sglDlRead(w,a){
+  if(!sglOnAny()||!(w>=1))return '';
+  var why=[], mean=function(x){return x&&x.length?x.reduce(function(s,v){return s+v;},0)/x.length:null;};
+  if(a.salle==='oui')why.push('salle redoutée');
+  if(a.som==='mauvais')why.push('sommeil mauvais');
+  var down=[]; S.lifts.forEach(function(L,i){ var t=L.prog.tpl!=='off'&&tplOf(L.prog.tpl); if(!t||!t.sgl||w<2)return;
+    var pl=sglPlan(L,i), m1=mean(pl.e[w-1]), m0=mean(pl.e[w-2]); if(m1!=null&&m0!=null&&m1<m0-0.05)down.push(L.name); });
+  if(down.length)why.push('e1RM des singles en baisse ('+down.join(', ')+')');
+  if(a.vie==='lourd')why.push('charge de vie lourde');
+  var pre=(+S.blockId||1)+'|'+(w-1)+'|'; if(Object.keys(S.pain||{}).some(function(p){ return p.indexOf(pre)===0&&Object.keys(S.pain[p]).length; }))why.push('douleurs notées');
+  var on=S.lifts.some(function(L){ return (L.prog.sglDl||[]).indexOf(w)>=0&&tplOf(L.prog.tpl)&&tplOf(L.prog.tpl).sgl; });
+  return '<p class="note" style="margin:6px 0">Checklist de deload (Helms, p. 105-106) : <b>'+why.length+' oui sur 5</b>'+(why.length?' ('+why.join(', ')+')':'')+
+    (why.length>=2?' · <b class="vswarn">le livre conseille d\'envisager un deload</b>':' · continuer')+'</p>'+
+    (why.length>=2||on?'<div class="btnrow"><button class="act'+(on?' ghost':'')+' mini" data-sgldl="'+w+'">'+(on?'Annuler le deload de S'+(w+1):'Deload cette semaine (S'+(w+1)+')')+'</button></div>':'');
+}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest?ev.target.closest('[data-sgldl]'):null; if(!b)return;
+  var w=+b.dataset.sgldl, on=S.lifts.some(function(L){ return (L.prog.sglDl||[]).indexOf(w)>=0&&tplOf(L.prog.tpl)&&tplOf(L.prog.tpl).sgl; });
+  S.lifts.forEach(function(L){ var t=L.prog.tpl!=='off'&&tplOf(L.prog.tpl); if(!t||!t.sgl)return;
+    var d=(L.prog.sglDl||[]).filter(function(x){return x!==w;}); if(!on)d.push(w); L.prog.sglDl=d.sort(function(x,y){return x-y;}); });
+  WKBO=true; save(); refreshPlans(); try{renderAssign();}catch(_){} renderToday();
+});
 function wkbGet(k){ if(!S.wkb)S.wkb={}; var kk=wkbKey(k); return S.wkb[kk]||(S.wkb[kk]={}); }
 function wkbClean(k){ var kk=wkbKey(k), a=S.wkb&&S.wkb[kk]; if(!a)return; if(!wkbN(a))delete S.wkb[kk]; else a.d=todayISO(); }
 function wkbClick(ev){
@@ -9380,7 +9469,7 @@ $('tskip').addEventListener('click',function(){   /* lot 59 (réponse 30) : séa
 function warmCard(weeks){
   if(!weeks.length||!weeks[0].days.length)return '';
   var day=weeks[0].days[0], top={};
-  day.lines.forEach(function(x){if(x.load==null)return; if(!top[x.li]||x.load>top[x.li].load)top[x.li]=x;});   /* lot 57 */
+  day.lines.forEach(function(x){if(x.load==null)return; if(!top[x.li]||(x.tg==='single'&&top[x.li].tg!=='single')||(x.load>top[x.li].load&&!(top[x.li].tg==='single'&&x.tg!=='single')))top[x.li]=x;});   /* lot 57 ; v197 : le single d'abord */
   var body=Object.keys(top).map(function(k){
     var x=top[k], L=S.lifts[x.li], wo=warmOf(L,x.li,x.load), st=wo.steps, kinds=warmKinds(L);
     var kf='warm'+x.li;
@@ -9397,7 +9486,7 @@ function warmCard(weeks){
             return '<option value="'+kd+'"'+((w.kind||'norm')===kd?' selected':'')+'>'+WKIND[kd]+'</option>';}).join('')+'</select>':'')+
           ((w.kind||'norm')==='autre'?' <input type="text" class="wtxt" data-wl="'+x.li+'" data-wq="'+q+'" data-wf="txt" data-top="'+x.load+'" value="'+esc(w.txt||'')+'" placeholder="précisez" aria-label="type, précisez">':'')+   /* lot 47 */
           ' <button class="act ghost mini" data-wdel="'+x.li+'|'+q+'" data-top="'+x.load+'" aria-label="retirer">\u00d7</button></span>'+
-          '<span class="in">'+(bw?(kinds.length>1?'':(L.useBw?'sans lest':'barre seule')):(x.load>0?F(Math.round(w.load/x.load*100))+' % du lest':''))+'</span></div>';
+          '<span class="in">'+(w.lab&&sglWarmOn(L,x.load)&&!wo.own?esc(w.lab):bw?(kinds.length>1?'':(L.useBw?'sans lest':'barre seule')):(x.load>0?F(Math.round(w.load/x.load*100))+' % du lest':''))+'</span></div>';
       }).join('')+
       '<div class="btnrow" style="margin-top:4px">'+(wo.own?'':'<button class="act mini" data-wok="'+x.li+'" data-top="'+x.load+'">Fait comme proposé</button>')+'<button class="act ghost mini" data-wadd="'+x.li+'" data-top="'+x.load+'">+ montée</button>'+
       (wo.own?'<button class="act ghost mini" data-wreset="'+x.li+'">Revenir au modèle</button>':'')+'</div></div>';
@@ -13831,15 +13920,16 @@ function vRpeTxt(R){
 /* E : jauge du jour = 2 reps d'échauffement à 25 kg de lest filmées, moyenne des 2, comparée aux 8 jauges d'avant (3 au moins).
    0,05 m/s : au-delà du bruit d'une moyenne de 2 reps (0,023 m/s par rep). */
 var JAUGE=25;
-function vJauge(v){ return v.mouvement==='tractions'&&isWarm(v)&&!v.variante&&Math.abs((+v.lest_kg||0)-JAUGE)<0.01&&vOk(v).length>=2; }
+function jgMv(mv){ var c=mv==='dips'?'dip':mv==='tractions'?'pullup':null, L=c&&S.lifts.filter(function(x){return x.catId===c;})[0]; return L?sglJauge(L):(mv==='tractions'?JAUGE:null); }   /* v197 : jauge des dips */
+function vJauge(v){ var j=jgMv(v.mouvement); return j!=null&&isWarm(v)&&!v.variante&&Math.abs((+v.lest_kg||0)-j)<0.01&&vOk(v).length>=2; }
 function vJaugeVal(v){ var o=vOk(v); return (+o[0].vitesse_moy_ms + +o[1].vitesse_moy_ms)/2; }
 function vJaugeCard(mv,date){
-  if(mv!=='tractions')return '';
+  var JG=jgMv(mv); if(JG==null)return '';   /* v197 : tractions et dips */
   var t=(S.velo||[]).filter(function(v){ return v.date===date&&vJauge(v); })[0];
   var pv=(S.velo||[]).filter(function(v){ return vJauge(v)&&String(v.date)<String(date); }).sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
   var seen={}; pv=pv.filter(function(v){ if(seen[v.date])return false; seen[v.date]=1; return true; }).slice(0,8);
-  if(!t)return '<p class="note" style="margin:6px 0"><b>Jauge du jour</b> : pas filmée ce jour-là (2 reps d’échauffement à '+F(JAUGE)+' kg).</p>';
-  var x=vJaugeVal(t), h='<p class="note" style="margin:6px 0"><b>Jauge du jour</b> ('+F(JAUGE)+' kg × 2) : <b>'+v2(x)+' m/s</b>';
+  if(!t)return '<p class="note" style="margin:6px 0"><b>Jauge du jour</b> : pas filmée ce jour-là (2 reps d’échauffement à '+F(JG)+' kg).</p>';
+  var x=vJaugeVal(t), h='<p class="note" style="margin:6px 0"><b>Jauge du jour</b> ('+F(JG)+' kg × 2) : <b>'+v2(x)+' m/s</b>';
   if(pv.length<3)return h+' <span class="muted">· référence en construction ('+pv.length+' / 3 jauges d’avant)</span></p>';
   var m=vMoyA(pv.map(vJaugeVal)), d=x-m;
   return h+' · '+(Math.abs(d)<0.05?'habituelle':(d>0?'<b class="vsok">au-dessus d’habitude (+'+v2(d)+')</b>':'<b class="vswarn">en dessous d’habitude (−'+v2(-d)+')</b>'))+
