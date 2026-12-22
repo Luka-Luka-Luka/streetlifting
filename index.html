@@ -1101,7 +1101,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
           <div class="field" style="flex:1 1 auto"><label>1RM estimé</label><div class="big" id="cout">—</div></div>
         </div>
         <div class="chlab" style="margin-top:6px">Perf de départ</div>   <!-- v182 : bloc précédent par défaut ; une perf tapée reste -->
-        <div class="pillrow" id="chpkrow" style="margin:2px 0 6px"><button type="button" class="pill" data-chpk="prev">Bloc précédent</button><button type="button" class="pill" data-chpk="cur">Bloc actuel</button><button type="button" class="pill" data-chpk="all">Meilleure de tous</button><button type="button" class="pill" data-chpk="man">Ma perf</button></div>
+        <div class="pillrow" id="chpkrow" style="margin:2px 0 6px"><button type="button" class="pill" data-chpk="ref">Fin de bloc</button><button type="button" class="pill" data-chpk="prev">Bloc précédent</button><button type="button" class="pill" data-chpk="cur">Bloc actuel</button><button type="button" class="pill" data-chpk="all">Meilleure de tous</button><button type="button" class="pill" data-chpk="man">Ma perf</button></div>
         <div class="btnrow" style="margin:0 0 6px"><button class="act ghost mini" id="crecgo">Partir d'un record</button></div>
         <p class="note" id="cbestnote" style="margin-top:0"></p>
         <p class="note" id="cnote"></p>
@@ -1474,7 +1474,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v197';   /* lot 74 */
+var APPV='v198';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -4938,8 +4938,18 @@ var CB=null;   /* B8 : perf chargée par fillCharges ; son PdC sert au calcul ta
 var CTOUCH=false;   /* une saisie manuelle a eu lieu : ne pas la remplacer sous les doigts */
 /* v182 (demande de Luka, 05/12) : la perf de départ se choisit : bloc précédent (défaut), bloc actuel, meilleure de tous,
    ou « Ma perf » = la dernière perf tapée pour ce mouvement, gardée dans L.chMan (elle revient à chaque ouverture). */
-var CHPK=['prev','cur','all','man'], CHPKLAB={prev:'bloc précédent',cur:'bloc actuel',all:'meilleure de tous',man:'ma perf'};
-function chPk(){ var c=cui(); return CHPK.indexOf(c.pk)>=0?c.pk:'prev'; }
+var CHPK=['ref','prev','cur','all','man'], CHPKLAB={ref:'fin de bloc',prev:'bloc précédent',cur:'bloc actuel',all:'meilleure de tous',man:'ma perf'};
+/* v198 (demande de Luka, 22/12) : par défaut, la perf de départ = la référence 1RM confirmée à la clôture du dernier bloc
+   (celle du programme, refOf), plus la meilleure série du bloc précédent, souvent prise en début de bloc. */
+function chPk(){ var c=cui(); if(!c.pk198){ c.pk198=1; c.pk='ref'; } return CHPK.indexOf(c.pk)>=0?c.pk:'ref'; }
+function chRefPerf(L){   /* référence du programme ; vide (charge et date absentes, ou estimée) → null */
+  var r=refOf(L), q=L.ref||{};
+  if(!r||(!r.date&&!(+r.load))||((L.refMode||'fixe')==='fixe'&&q.est))return null;
+  var o={load:+r.load||0,reps:+r.reps||1,rir:+r.rir||0,bw:r.bw,bwe:!!r.bwe,date:r.date||null,src:'ref',rsrc:r.src};
+  var bs=S.blocks||[], b=bs[bs.length-1];
+  if(b&&o.date&&b.from&&b.to&&o.date>=b.from&&o.date<=b.to)o.bid=+b.id;
+  o.rm=e1rm(L,o.load,o.reps,o.rir,o.bw); return o;
+}
 function chPerfE(L,e,src){ var r=entryToRef(e); r.src=src; r.q01=r.rir<=1; r.rm=e1rm(L,r.load,r.reps,r.rir,r.bw); return r; }
 function chBestE(L,b){ return lastExploitable(L,true,b,1)||lastExploitable(L,true,b); }   /* v182 : réserve 0-1 d'abord, sinon toutes */
 function chPrevPerf(L){   /* meilleure série du bloc d'avant le bloc en cours ; vide → le bloc d'avant, etc. */
@@ -4948,6 +4958,7 @@ function chPrevPerf(L){   /* meilleure série du bloc d'avant le bloc en cours ;
 }
 function perfFor(L,k){   /* → perf au format de bestPerf, + why = pourquoi on a dû prendre autre chose */
   var r=null, why='';
+  if(k==='ref'){ r=chRefPerf(L); if(r)return r; why='Pas de référence 1RM pour ce mouvement'; k='prev'; }
   if(k==='man'){ var m=L.chMan; if(m&&m.load!=null){ r={load:+m.load||0,reps:+m.reps||1,rir:+m.rir||0,bw:+m.bw||chBw(),bwe:false,date:m.date||null,src:'man'};
       r.rm=e1rm(L,r.load,r.reps,r.rir,r.bw); return r; }
     why='Pas encore de perf tapée pour ce mouvement'; k='prev'; }
@@ -5009,7 +5020,8 @@ function bestNote(){
     var pe2=L.useBw?', PdC '+F(b.bw)+' kg'+(b.bwe?' estimé':''):'';
     var pf='<b>'+F(b.load)+' kg × '+F(b.reps)+(b.rir?' à '+F(b.rir)+' en réserve':" à l'échec")+'</b>'+(b.date?' du '+frDate(b.date):'')+pe2;
     $('cbestnote').innerHTML=(b.why?b.why+' : ':'')+
-      (b.src==='man'?'Champs remplis avec <b>votre perf</b> tapée : '+pf+'. Elle reste jusqu’à la prochaine que vous tapez'
+      (b.src==='ref'?'Champs remplis avec la <b>référence 1RM</b>'+(b.bid?' confirmée à la clôture du <b>bloc '+b.bid+'</b>':' (origine : '+esc(b.rsrc||'')+')')+', celle du programme : '+pf
+      :b.src==='man'?'Champs remplis avec <b>votre perf</b> tapée : '+pf+'. Elle reste jusqu’à la prochaine que vous tapez'
       :b.src==='bloc'?'Champs remplis avec la meilleure perf du <b>bloc '+b.bid+'</b>'+(b.bid===(+S.blockId||1)?' (en cours)':'')+' : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve dans ce bloc : la plus forte au modèle')
       :b.src==='journal'?'Champs remplis avec la meilleure perf de tous les blocs : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve : la plus forte au modèle')
       :'Champs remplis avec la référence saisie dans la fiche : '+pf)+(b.src==='man'?'.':'. Une perf que vous tapez reste en « Ma perf ».');
