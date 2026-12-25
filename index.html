@@ -843,6 +843,7 @@ footer{margin-top:24px;padding:12px 0 0;border-top:1px solid var(--rule);font:40
 :root[data-lis] .sdjp .wrow:first-of-type{border-top:0}
 :root[data-lis] .sdjp .wrow .jg{font:600 11.5px/1 var(--txt);color:var(--a2);border:1px solid currentColor;border-radius:999px;padding:3px 7px;margin-left:4px;text-decoration:none;display:inline-block}
 :root[data-lis] .sdjp .wrow .linkbtn{margin-left:auto;font-size:14px}
+:root[data-lis] .sdjp .wrow .linkbtn.lisq{font-weight:500;font-size:13px!important;color:var(--muted);text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
 @media (prefers-reduced-motion:reduce){:root[data-dir] *{transition:none!important;animation:none!important}}
 
 /* ---------- A « Atelier » : l'identité actuelle, remise d'aplomb ---------- */
@@ -3581,7 +3582,7 @@ function sdjPanel(x,k){
   var list=steps.map(function(w,q){ var jg=q===jq;
     return '<div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="chk"><input type="checkbox" data-sdjw="'+x.li+'|'+q+'"'+(st.w[q]?' checked':'')+'> '+
       (w.load==null||+w.load===0?(L.useBw?'Poids du corps':'Barre'):F(w.load)+' kg')+' × '+w.reps+(jg?(lisOn()?' <span class="jg">jauge</span>':' <b>— jauge</b>'):'')+'</label>'+
-      (lisOn()&&jq>=0&&!jg?'':' <a class="linkbtn" href="'+lien+'" style="font-size:13px">Analyser ›</a>')+'</div>'; }).join('');   /* v203 : « Analyser » sur la jauge seule */
+      ' <a class="linkbtn'+(lisOn()&&!jg?' lisq':'')+'" href="'+lien+'" style="font-size:13px">Analyser ›</a></div>'; }).join('');   /* v203 : « Analyser » sur chaque palier (choix 1A du 25/12), discret hors jauge */
   if(stp===1) h+='<p style="margin:2px 0"><b>1. Échauffez-vous</b> en cochant chaque palier.'+(jq>=0?' Filmez la jauge'+(dip?'':' et tirez le plus haut possible')+'.':'')+'</p>'+list;
   else h+='<details style="margin:0 0 4px"><summary class="note">'+ok+'Échauffement ('+nDone+'/'+steps.length+' paliers cochés)</summary>'+list+'</details>';
   if(stp>=2){
