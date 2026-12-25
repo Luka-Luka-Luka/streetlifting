@@ -1477,7 +1477,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v201';   /* lot 74 */
+var APPV='v202';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -3482,97 +3482,94 @@ function sdjVit(L,key,load,date){   /* vitesse de la rep d'un single filmé à c
     ((v.lien&&v.lien.key===key)||v.date===date); });
   if(!vs.length)return null; var v=vs[vs.length-1]; return {v:+vOk(v)[0].vitesse_moy_ms,n:vOk(v).length};
 }
-function sdjCard(weeks,k){
-  if(!sdjOn()||!weeks.length||!weeks[0].days.length)return '';
-  var day=weeks[0].days[0], c=sdjSet(), out='';
-  day.lines.forEach(function(x){ if(x.tg!=='single'||x.load==null)return;
-    var L=S.lifts[x.li]; if(!L)return;
-    var dip=sglDip(L), e=entryOf(x.key), has=!!(e&&e.state!=='skip'&&e.load!=null&&e.sets&&e.sets[0]!=null);
-    var date=has?e.date:todayISO(), st=sdjSt(x.li), rpeC=10-x.rir, vt=sdjCible(rpeC), pas=+(dip?c.pasD:c.pas)||2.5;
-    var wo=warmOf(L,x.li,x.load), steps=wo.steps, J=sglJauge(L), jq=-1;
-    steps.forEach(function(w,q){ if(J!=null&&Math.abs((+w.load||0)-J)<0.01)jq=q; });
-    var lien='seance-telephone.html#s='+encodeURIComponent(k)+(dip?'&m=dips':'');
-    var nDone=steps.filter(function(_,q){return st.w[q];}).length, allW=nDone===steps.length;
-    var h='<div class="day sdj"><div class="dayn"><b>'+esc(L.name)+'</b> — single prévu '+loadKg(L,x.load)+' · RPE '+F(rpeC)+
-      (dip?'':' · cible '+v3(vt)+' m/s (± '+F(c.marge)+')')+'</div>';
-    /* 1. échauffement */
-    h+='<p class="note" style="margin:4px 0 2px"><b>1. Échauffement</b> — intention maximale à chaque rep, 1-2 min entre les paliers.</p>';
-    h+=steps.map(function(w,q){
-      var jg=q===jq, fait=!!st.w[q];
-      return '<div class="line wrow"><label class="chk"><input type="checkbox" data-sdjw="'+x.li+'|'+q+'"'+(fait?' checked':'')+'> '+
-        (w.load==null||+w.load===0?(L.useBw?'PdC':'barre'):F(w.load)+' kg')+' × '+w.reps+(jg?' <b>· jauge, filmée</b>':'')+'</label>'+
-        ' <a class="linkbtn" href="'+lien+'">Analyser ›</a></div>';
-    }).join('');
-    /* 2. forme du jour → départ */
-    var dep=x.load, verd='', jgDone=jq>=0?!!st.w[jq]:allW;
-    if(!dip){
-      var JT=sdjJaugeT(date);
-      if(JT.t==null) verd=jgDone?'<div class="flag"><b>Analysez la jauge</b> ('+F(J)+' kg × 2, marquée « échauffement ») : la charge de départ en dépend.</div>':'<span class="muted">jauge pas encore analysée</span>';
-      else if(JT.n<1) verd='jauge '+v3(JT.t)+' m/s · <span class="muted">référence en construction : départ au prévu</span>';
-      else { var d=JT.t-JT.ref, sj=+c.jSeuil;
-        dep=d<-sj?x.load-pas:d>sj?x.load+pas:x.load;
-        verd='jauge <b>'+v3(JT.t)+' m/s</b> contre '+v3(JT.ref)+' (moyenne des '+JT.n+' dernières'+(JT.n<(+c.jN)?', référence incomplète':'')+') : '+
-          (d<-sj?'<b class="vswarn">mauvais jour</b> → départ −'+F(pas)+' kg':d>sj?'<b class="vsok">bon jour</b> → départ +'+F(pas)+' kg':'<b>jour normal</b> → départ au prévu')+
-          ' <span class="muted">(écart '+(d>=0?'+':'−')+v3(Math.abs(d))+', seuil '+F(sj)+')</span>';
-        if(JT.x){ var xx=JT.x, xr=JT.xr, sg=function(z,n){ return z==null?'—':(z>=0?'+':'−')+F(Math.abs(Math.round(z*Math.pow(10,n))/Math.pow(10,n))); };
-          verd+='<br><span class="muted">Autres repères (pour l\'instant affichés, pas pris en compte) : course '+(xx.h!=null?F(Math.round(xx.h))+' cm':'—')+(xr.h!=null?' (habituelle '+F(Math.round(xr.h))+')':'')+
-            ' · vitesse de pointe '+(xx.p!=null?v2(xx.p)+' m/s':'—')+(xr.p!=null?' ('+v2(xr.p)+')':'')+
-            ' · rep 2 − rep 1 : '+sg(xx.d,3)+' m/s'+(xr.d!=null?' ('+sg(xr.d,3)+')':'')+'</span>'; }
-      }
-    }else{
-      var dq=st.dip;
-      verd='La jauge ('+(J!=null?F(J)+' kg':'dernier palier')+') était, par rapport à d\'habitude : '+
-        [[1,'plus lourde'],[0,'normale'],[-1,'plus légère']].map(function(o){ return '<button class="act'+(dq===o[0]?'':' ghost')+' mini" data-sdjd="'+x.li+'|'+o[0]+'">'+o[1]+'</button>'; }).join(' ');
-      if(dq===1)dep=x.load-pas; else if(dq===-1)dep=x.load+pas;
-      if(dq!=null)verd+=' → départ '+(dq===1?'−'+F(pas)+' kg':dq===-1?'+'+F(pas)+' kg':'au prévu');
-      else if(jgDone)verd='<div class="flag"><b>Notez la jauge</b> : '+verd.slice(verd.indexOf(':')+2)+'</div>';
+/* v202 (demande de Luka, 25/12) : le single du jour n'est plus une carte en tête de séance ; il s'affiche quand on ouvre la ligne
+   du single (dips, tractions), étape par étape, l'étape en cours seule en clair ; le détail (chiffres, règles, réglages) est replié. */
+function sdjPanel(x,k){
+  if(!sdjOn()||x.tg!=='single'||x.load==null)return '';
+  var L=S.lifts[x.li]; if(!L)return '';
+  var c=sdjSet(), dip=sglDip(L), e=entryOf(x.key), has=!!(e&&e.state!=='skip'&&e.load!=null&&e.sets&&e.sets[0]!=null);
+  var date=has?e.date:todayISO(), st=sdjSt(x.li), rpeC=10-x.rir, vt=sdjCible(rpeC), pas=+(dip?c.pasD:c.pas)||2.5;
+  var wo=warmOf(L,x.li,x.load), steps=wo.steps, J=sglJauge(L), jq=-1;
+  steps.forEach(function(w,q){ if(J!=null&&Math.abs((+w.load||0)-J)<0.01)jq=q; });
+  var lien='seance-telephone.html#s='+encodeURIComponent(k)+(dip?'&m=dips':'');
+  var nDone=steps.filter(function(_,q){return st.w[q];}).length, jgDone=jq>=0?!!st.w[jq]:nDone===steps.length;
+  /* forme du jour → départ */
+  var dep=x.load, verd='', why='', known=false;
+  if(!dip){
+    var JT=sdjJaugeT(date);
+    if(JT.t!=null){ known=true;
+      if(JT.n<1){ verd='Jauge analysée ; pas encore de jauge d\'avant pour comparer : charge prévue'; }
+      else { var d=JT.t-JT.ref, sj=+c.jSeuil; dep=d<-sj?x.load-pas:d>sj?x.load+pas:x.load;
+        verd=d<-sj?'Jauge plus lente que d\'habitude : <b class="vswarn">jour moins bon</b>, on commence un peu plus léger':d>sj?'Jauge plus rapide que d\'habitude : <b class="vsok">bon jour</b>, on commence un peu plus lourd':'Jauge comme d\'habitude : <b>jour normal</b>, charge prévue';
+        why='Jauge '+v3(JT.t)+' m/s (moyenne des 2 reps'+(+c.jRep1?' ; ici rep 1':'')+') contre '+v3(JT.ref)+' (moyenne des '+JT.n+' dernières, '+JT.dates.map(frDate).join(', ')+') : écart '+(d>=0?'+':'−')+v3(Math.abs(d))+' m/s, seuil '+F(sj)+'.';
+        if(JT.x){ var xx=JT.x, xr=JT.xr, sg=function(z){ return z==null?'—':(z>=0?'+':'−')+v3(Math.abs(z)); };
+          why+=' Autres repères, pas encore pris en compte : course '+(xx.h!=null?F(Math.round(xx.h))+' cm':'—')+(xr.h!=null?' (habituelle '+F(Math.round(xr.h))+')':'')+
+            ' ; vitesse de pointe '+(xx.p!=null?v2(xx.p):'—')+(xr.p!=null?' ('+v2(xr.p)+')':'')+' ; rep 2 − rep 1 '+sg(xx.d)+(xr.d!=null?' ('+sg(xr.d)+')':'')+'.'; } }
     }
-    dep=rnd(dep,L.step);
-    h+='<p class="note" style="margin:8px 0 2px"><b>2. Forme du jour</b> — '+verd+'</p>';
-    /* 3. singles */
-    var hist=has?(e.sgx||[]).concat([{load:+e.load,rir:e.rir,reps:+e.sets[0]}]):[];
-    var cap=rnd((c.plafDe==='depart'?dep:x.load)+(+c.plaf),L.step), maxN=1+Math.max(0,Math.round(+c.max));
-    h+='<p class="note" style="margin:8px 0 2px"><b>3. Single'+(dip?'':', filmé')+'</b>'+(hist.length?'':' — à '+loadKg(L,dep)+(dep!==x.load?' (prévu '+loadKg(L,x.load)+')':''))+'</p>';
-    var act=null, nx=null, pend=0;
-    hist.forEach(function(s,i){
-      var last=i===hist.length-1, rpe=s.rir!=null?10-s.rir:null, vv=!dip?sdjVit(L,x.key,s.load,date):null, a='';
-      if(s.reps<1)a='<b class="vswarn">raté</b> : on s\'arrête';
-      else if(vv){ var dd=vv.v-vt;
-        a='rep à <b>'+v3(vv.v)+' m/s</b> ('+(dd>=0?'+':'−')+v3(Math.abs(dd))+' sur la cible) : ';
-        if(Math.abs(dd)<=+c.marge)a+='<b class="vsok">dans la cible</b>, terminé';
-        else if(dd<0)a+='<b class="vswarn">plus dur que prévu</b>, terminé, ne pas remonter';
-        else { nx=rnd(s.load+(+c.saut>0&&dd>+c.saut?2*pas:pas),L.step); a+='<b>plus facile que prévu</b>'; } }
-      else if(rpe!=null&&(dip||+c.repli)){
-        a=(dip?'':'<span class="muted">vitesse pas encore analysée ; selon votre note :</span> ')+'RPE noté '+F(rpe)+' (cible '+F(rpeC)+') : ';
-        if(rpe<=rpeC-(+c.dEcart)){ nx=rnd(s.load+pas,L.step); a+='<b>plus facile que prévu</b>'; }
-        else a+=rpe>rpeC+1?'<b class="vswarn">plus dur que prévu</b>, terminé':'<b class="vsok">dans la cible</b>, terminé';
-      }
-      else { a=dip?'<b>notez le RPE</b>':'<b>Analysez la vidéo du single</b>'+(+c.repli?' (ou notez le RPE)':''); if(last)pend=1; }
-      if(last&&nx!=null){
-        if(hist.length>=maxN){ a+=', mais '+(maxN-1)+' singles de plus déjà faits : terminé'; nx=null; }
-        else if(nx>cap){ if(s.load+0.001<cap){ nx=cap; } else { a+=', mais plafond atteint ('+loadKg(L,cap)+') : terminé'; nx=null; } }
-      }
-      if(!last)nx=null;
-      h+='<div class="line">Single '+(i+1)+' : '+loadKg(L,s.load)+(rpe!=null?' · RPE '+F(rpe):'')+' — '+a+(last&&nx!=null?' → <b>nouveau single à '+loadKg(L,nx)+'</b>':'')+'</div>';
-      if(last)act=nx;
-    });
-    var cur=!hist.length?dep:(act!=null?act:null), nRec=hist.length;
-    if(cur==null&&hist.length&&pend){ cur=hist[hist.length-1].load; nRec=hist.length-1; }   /* dernier single sans RPE ni vitesse : on peut le compléter */
+  }else if(st.dip!=null){ known=true; dep=st.dip===1?x.load-pas:st.dip===-1?x.load+pas:x.load; }
+  dep=rnd(dep,L.step);
+  /* singles faits */
+  var hist=has?(e.sgx||[]).concat([{load:+e.load,rir:e.rir,reps:+e.sets[0]}]):[];
+  var cap=rnd((c.plafDe==='depart'?dep:x.load)+(+c.plaf),L.step), maxN=1+Math.max(0,Math.round(+c.max));
+  var rows=[], act=null, pend=0, fin='', whyS=[];
+  hist.forEach(function(s,i){
+    var last=i===hist.length-1, rpe=s.rir!=null?10-s.rir:null, vv=!dip?sdjVit(L,x.key,s.load,date):null, a='', nx=null, w2='';
+    if(s.reps<1){ a='<b class="vswarn">raté</b> : on s\'arrête là'; fin='stop'; }
+    else if(vv){ var dd=vv.v-vt; w2=' · rep à '+v3(vv.v)+' m/s, cible '+v3(vt)+' ± '+F(c.marge);
+      if(Math.abs(dd)<=+c.marge){ a='<b class="vsok">bonne charge</b>'; fin='ok'; }
+      else if(dd<0){ a='<b class="vswarn">plus dur que prévu</b> : on s\'arrête là'; fin='stop'; }
+      else { nx=rnd(s.load+(+c.saut>0&&dd>+c.saut?2*pas:pas),L.step); a='plus facile que prévu'; } }
+    else if(rpe!=null&&(dip||+c.repli)){ w2=' · RPE noté '+F(rpe)+', cible '+F(rpeC)+(dip?'':' (vitesse pas encore analysée)');
+      if(rpe<=rpeC-(+c.dEcart)){ nx=rnd(s.load+pas,L.step); a='plus facile que prévu'; }
+      else if(rpe>rpeC+1){ a='<b class="vswarn">plus dur que prévu</b> : on s\'arrête là'; fin='stop'; }
+      else { a='<b class="vsok">bonne charge</b>'+(dip?'':' selon votre note (la vidéo, une fois analysée, peut proposer un single de plus)'); fin='ok'; } }
+    else { a=dip?'notez le RPE':'analysez la vidéo'+(+c.repli?' ou notez le RPE':''); if(last)pend=1; }
+    if(last&&nx!=null){
+      if(hist.length>=maxN){ a+=', mais on a déjà fait le single en plus prévu : terminé'; nx=null; fin='ok'; }
+      else if(nx>cap){ if(s.load+0.001<cap)nx=cap; else { a+=', mais on est au plafond ('+loadKg(L,cap)+') : terminé'; nx=null; fin='ok'; } }
+    }
+    if(!last){ nx=null; fin=''; }
+    rows.push('<div class="note" style="margin:2px 0">Single '+(i+1)+' à '+loadKg(L,s.load)+' : '+a+(last&&nx!=null?' → <b>refaites un single à '+loadKg(L,nx)+'</b>':'')+'</div>');
+    if(w2)whyS.push('Single '+(i+1)+' : '+w2.slice(3)+'.');
+    if(last)act=nx;
+  });
+  var cur=!hist.length?dep:(act!=null?act:null), nRec=hist.length;
+  if(cur==null&&hist.length&&pend){ cur=hist[hist.length-1].load; nRec=hist.length-1; }
+  var stp=hist.length?3:(known||jgDone?2:1);
+  /* rendu */
+  var ok='<b class="vsok">✓</b> ', h='<div class="sdjp" style="border-left:3px solid var(--acc,#888);padding:4px 0 6px 10px;margin:6px 0 10px">'+
+    '<p class="note" style="margin:0 0 4px"><b>Single du jour</b> — prévu '+loadKg(L,x.load)+', RPE '+F(rpeC)+(stp<4&&!fin?' · étape '+stp+' sur 3':'')+'</p>';
+  var list=steps.map(function(w,q){ var jg=q===jq;
+    return '<div class="wrow" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label class="chk"><input type="checkbox" data-sdjw="'+x.li+'|'+q+'"'+(st.w[q]?' checked':'')+'> '+
+      (w.load==null||+w.load===0?(L.useBw?'Poids du corps':'Barre'):F(w.load)+' kg')+' × '+w.reps+(jg?' <b>— jauge</b>':'')+'</label>'+
+      ' <a class="linkbtn" href="'+lien+'" style="font-size:13px">Analyser ›</a></div>'; }).join('');
+  if(stp===1) h+='<p style="margin:2px 0"><b>1. Échauffez-vous</b> en cochant chaque palier.'+(jq>=0?' Filmez la jauge'+(dip?'':' et tirez le plus haut possible')+'.':'')+'</p>'+list;
+  else h+='<details style="margin:0 0 4px"><summary class="note">'+ok+'Échauffement ('+nDone+'/'+steps.length+' paliers cochés)</summary>'+list+'</details>';
+  if(stp>=2){
+    if(!dip){
+      if(!known) h+='<p style="margin:6px 0 2px"><b>2. Analysez la vidéo de la jauge</b> ('+F(J)+' kg × 2, type « échauffement ») : <a class="linkbtn" href="'+lien+'">Analyser ›</a><br><span class="note">Sans elle, faites le single à la charge prévue.</span></p>';
+      else h+='<p class="note" style="margin:6px 0 2px">'+(stp===2?'<b>2.</b> ':ok)+verd+'.</p>';
+    }else{
+      h+='<p class="note" style="margin:6px 0 2px">'+(stp===2||!known?'<b>2. Comment était la jauge'+(J!=null?' ('+F(J)+' kg)':'')+' ?</b> ':ok+'Jauge : ')+
+        [[1,'plus lourde'],[0,'normale'],[-1,'plus légère']].map(function(o){ return '<button class="act'+(st.dip===o[0]?'':' ghost')+' mini" data-sdjd="'+x.li+'|'+o[0]+'">'+o[1]+'</button>'; }).join(' ')+
+        (known&&dep!==x.load?' → on commence '+(dep<x.load?'un peu plus léger':'un peu plus lourd'):'')+'</p>';
+    }
+    h+=rows.join('');
     if(cur!=null){
       var opts='<option value="">RPE ?</option>'+[3,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10].map(function(r){return '<option value="'+r+'">RPE '+F(r)+'</option>';}).join('')+'<option value="x">raté</option>';
-      h+='<div class="line" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">Single '+(nRec+1)+' à <input class="numin wn" style="width:5.5em;display:inline-block" data-sdjl="'+x.li+'" inputmode="decimal" value="'+F(cur)+'" aria-label="lest du single"> kg '+
+      h+='<p style="margin:8px 0 2px"><b>'+(hist.length&&nRec===hist.length?'Single '+(nRec+1):nRec<hist.length?'Complétez le single '+(nRec+1):'3. Faites votre single')+'</b>'+(dip||nRec<hist.length?'':', filmé')+', puis enregistrez-le ici.</p>'+
+        '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><input class="numin wn" style="width:5.5em;display:inline-block" data-sdjl="'+x.li+'" inputmode="decimal" value="'+F(cur)+'" aria-label="lest du single"> kg '+
         '<select style="width:auto;display:inline-block" data-sdjr="'+x.li+'" aria-label="RPE noté">'+opts+'</select> '+
         '<button class="act mini" data-sdjok="'+esc(x.key)+'" data-sdjn="'+nRec+'">Enregistrer</button></div>'+
-        (dip?'':'<p class="note" style="margin:2px 0">Filmez-le, puis <a class="linkbtn" href="'+lien+'">Analyser ›</a></p>');
+        (dip?'':'<p class="note" style="margin:2px 0">Puis <a class="linkbtn" href="'+lien+'">analysez la vidéo ›</a> : la suite s\'affiche ici.</p>');
     }else if(hist.length){
-      h+='<p class="note" style="margin:4px 0">Terminé. L\'e1RM du jour se calcule sur le dernier single (voir la ligne du single).'+
-        (hist.length>1?' <button class="linkbtn" data-sdjundo="'+esc(x.key)+'">Annuler le dernier single</button>':'')+'</p>';
+      h+='<p class="note" style="margin:6px 0 2px">'+ok+'<b>Terminé.</b> Le dernier single compte pour votre e1RM.'+(hist.length>1?' <button class="linkbtn" data-sdjundo="'+esc(x.key)+'">Annuler le dernier single</button>':'')+'</p>';
     }
-    out+=h+'</div>';
-  });
-  if(!out)return '';
-  return '<div class="card" id="cardsdj"><h2 data-ic="◎">Single du jour <em>essai · spec de Fiches du 25/12</em></h2>'+out+
-    '<details class="chd"><summary>Règles et réglages de l\'essai</summary>'+sdjSetUI()+'</details></div>';
+  }
+  h+='<details class="chd" style="margin-top:6px"><summary class="note">Pourquoi ces charges ? Règles et réglages</summary>'+
+    (why?'<p class="note">'+why+'</p>':'')+(whyS.length?'<p class="note">'+whyS.join(' ')+'</p>':'')+(dip?'':'<p class="note">Cible du single : '+v3(vt)+' m/s ± '+F(c.marge)+' (RPE '+F(rpeC)+').</p>')+
+    '<p class="note">Départ : '+loadKg(L,dep)+' · plafond du jour : '+loadKg(L,cap)+' · singles en plus : '+(maxN-1)+' au plus.</p>'+sdjSetUI()+'</details></div>';
+  return h;
 }
 function sdjSetUI(){
   var c=sdjSet(), f=function(k,lab){ return '<div class="field sm"><label>'+lab+'</label><input class="numin" data-sdjs="'+k+'" inputmode="decimal" value="'+F(c[k])+'"></div>'; };
@@ -6783,7 +6780,7 @@ function renderPlan(into,weeks,pfx,scope){
         var st=lineState(x.key);
         var e80=SIM?null:entryOf(x.key);   /* lot 80 : à compléter, douteuse */
         html+='<div class="line '+(st?'s-'+st:'')+(e80&&e80.doubt?' dbt':(aComp(e80)?' acp':''))+'" data-key="'+x.key+'">'+
-          '<span class="nm n'+col(x.li)+'">'+x.name+(pfx==='t'?prIcon(x,day.label):'')+(pfx==='p'?roleShort(x)+prTag(PRF[x.key]):(x.tg?' <em>— '+x.tg+'</em>':x.role==='top'?' <em>— top set</em>':x.role==='back'?' <em>— back-off</em>':x.role==='amrap'?' <em>— série maximale</em>':x.role==='acc'?' <em>— accessoire</em>':x.role==='extra'?' <em>— ajout ponctuel</em>':x.role==='deload'?' <em>— deload</em>':x.role==='test'?' <em>— test 7-8RM</em>':''))+lineMarks(x.key)+(!SIM&&DRAFTS[x.key]?' <b class="draftmk" title="saisie non enregistrée">\u270e</b>':'')+'</span>'+
+          '<span class="nm n'+col(x.li)+'">'+x.name+(pfx==='t'?prIcon(x,day.label):'')+(pfx==='p'?roleShort(x)+prTag(PRF[x.key]):(x.tg?' <em>— '+x.tg+(pfx==='t'&&x.tg==='single'&&sdjOn()?' · guidé ›':'')+'</em>':x.role==='top'?' <em>— top set</em>':x.role==='back'?' <em>— back-off</em>':x.role==='amrap'?' <em>— série maximale</em>':x.role==='acc'?' <em>— accessoire</em>':x.role==='extra'?' <em>— ajout ponctuel</em>':x.role==='deload'?' <em>— deload</em>':x.role==='test'?' <em>— test 7-8RM</em>':''))+lineMarks(x.key)+(!SIM&&DRAFTS[x.key]?' <b class="draftmk" title="saisie non enregistrée">\u270e</b>':'')+'</span>'+
           '<span class="pr">'+((pfx==='t'&&doneH(x,sep))||prescH(x,sep))+(pfx==='p'&&S.planPctOff?'':pctHTML(x))+(pfx==='t'?tqH(x):'')+'</span>'+
           (pfx==='t'?'':infoHTML(x.info))+'</div>'+(pfx==='t'?'<div class="tdet" data-det="'+x.key+'">'+(x.info?'<p class="note tdin">'+x.info+'</p>':'')+
           prevuH(x)+descLine(x,day)+(x.tempo?'<div class="lastp descp">⏱ Tempo : '+tpTxt(S.lifts[x.li],x.tempo)+'</div>':'')+lastPerfHTML(x)+recordHTML(x,day.label)+zbsHTML(x)+'</div>'+zConfHTML(x):'');   /* lot 128 */   /* v183 */   /* lot 118 bis : tempo dans le détail, au clic */   /* lot 46 (R5) ; lot R3 : le détail s'ouvre avec la ligne */
@@ -7739,6 +7736,7 @@ function saisieOf(e){
 function panelHTML(key){
   var f=findLine(key); if(!f)return '';
   var x=f.line, L=S.lifts[x.li], e=entryOf(key);
+  var sdjp=PANELIN==='today'&&x.tg==='single'&&x.load!=null&&sdjOn();   /* v202 : single du jour guidé, saisie détaillée repliée */
   var sets=[]; for(var i=0;i<x.sets;i++){
     var tr=saisieOf(e), done=tr&&tr[i]!=null?tr[i]:(!e&&x.tgt?tgtAt(x,i):null);   /* lot 96 : tour pré-rempli */
     var cls=done==null?'':(done>=tgtAt(x,i)?'done':'short');
@@ -7783,7 +7781,7 @@ function panelHTML(key){
       return '<button class="pill brush" data-brush="'+c+'" aria-pressed="'+(PBRUSH===c)+'">'+VJ[c].e+'<small>'+VJ[c].n+'</small></button>';
     }).join('')+'</div></div></div>';   /* lot 73 : les reps à juger sont dans vQuick */
   return '<div class="panel pn'+col(x.li)+'" data-panel="'+key+'">'+   /* lot 86 : S9 */
-    '<h4 class="n'+col(x.li)+'" data-ptit="1" role="button" tabindex="0" title="refermer">'+x.name+' — prescrit '+(x.rx?rxOf(x):(x.load==null?'lest à saisir':F(x.load))+' '+S.sep+' '+x.reps+(x.sets>1?' '+S.sep+' '+x.sets:''))+'</h4>'+descHTML(L)+tpPanel(x,L)+   /* lot 46 (R5) ; lot 118 */
+    '<h4 class="n'+col(x.li)+'" data-ptit="1" role="button" tabindex="0" title="refermer">'+x.name+' — prescrit '+(x.rx?rxOf(x):(x.load==null?'lest à saisir':F(x.load))+' '+S.sep+' '+x.reps+(x.sets>1?' '+S.sep+' '+x.sets:''))+'</h4>'+(sdjp?sdjPanel(x,f.w+'|'+f.day)+'<details class="chd"><summary class="note">Saisie détaillée (note, réserve, vidéo, sauté)</summary>':'')+descHTML(L)+tpPanel(x,L)+   /* lot 46 (R5) ; lot 118 */
     '<div class="row">'+
       '<div class="field sm"><label>'+(L.useBw?'Lest fait (kg)':'Charge faite (kg)')+'</label><input data-fld="load" class="numin" type="text" inputmode="decimal" value="'+((e&&e.load!=null?e.load:x.load)==null?'':F(e&&e.load!=null?e.load:x.load))+'"></div>'+
       (x.sets>1?'<div class="field" style="flex:1 1 auto"><label>'+uW(L,'Mètres par série','Secondes par série','Reps réussies par série').replace(' série',fmtOf(L)?' tour':' série')+' — touchez pour valider</label><div class="pillrow">'+sets.join('')+'</div></div>'
@@ -7805,7 +7803,7 @@ function panelHTML(key){
     pdetHTML(key,x,L,e,validBlock+frmHTML(x,L,e)+finHTML(x,L,e)+failFold(key,x,L,e))+plusHTML(key,x,L,e)+   /* B2 ; lot 58 ; lot 64 : replié sur une ligne vierge ; lot 73 */
     '<div class="btnrow savebar"><button class="act" style="flex:1 1 auto;min-height:48px" data-save="'+key+'">Enregistrer</button>'+
       '<button class="act ghost" style="min-height:48px" data-close="1">Fermer</button>'+
-      (e?'':'<button class="act ghost" style="min-height:48px" data-skip="'+key+'">Sauté</button>')+'</div>'+   /* lot 63 : pas sur une ligne déjà faite */
+      (e?'':'<button class="act ghost" style="min-height:48px" data-skip="'+key+'">Sauté</button>')+'</div>'+(sdjp?'</details>':'')+   /* lot 63 : pas sur une ligne déjà faite */
       ((e||x.role==='extra')?'<div class="btnrow" style="justify-content:flex-end;margin-top:24px">'+   /* lot 63 : loin d\'Enregistrer */
       (e?'<button class="act ghost mini" data-clear="'+key+'">Effacer</button>':'')+
       (x.role==='extra'?'<button class="act ghost mini" data-xdel="'+key+'">Retirer de la séance</button>':'')+'</div>':'')+
@@ -7819,7 +7817,7 @@ function panelHTML(key){
    Une ligne qui a un brouillon porte un crayon. En revenant sur Seance du jour, le
    panneau qui etait ouvert se rouvre de lui-meme. */
 var DRAFTS={}; try{ DRAFTS=JSON.parse(localStorage.getItem(SK('cp-drafts'))||'{}')||{}; }catch(e){ DRAFTS={}; }
-var DRT=null, LASTOPEN=null;
+var DRT=null, LASTOPEN=null, PANELIN='out';
 function draftWrite(){ clearTimeout(DRT); DRT=null; try{localStorage.setItem(SK('cp-drafts'),JSON.stringify(DRAFTS));}catch(e){} }
 function draftPersist(now){ clearTimeout(DRT); if(now){ draftWrite(); return; } DRT=setTimeout(draftWrite,250); }   /* B6 */
 function draftRead(p){
@@ -7902,6 +7900,7 @@ function draftPurge(){   /* B7 / R3 : brouillons d'un autre bloc, ou vieux de pl
 function openPanel(el,key){
   closePanel();
   PV=panelValid(key,entryOf(key));
+  PANELIN=el.closest&&el.closest('#todayout')?'today':'out';   /* v202 */
   var div=document.createElement('div'); div.innerHTML=panelHTML(key);
   var p=div.firstChild;
   var at=(el.closest&&el.closest('.bgt'))?el.closest('.bgl'):el;   /* lot 127 : case du tableau, panneau sous le tableau */
@@ -8097,6 +8096,7 @@ function saveLine(p,key){
     role:x.role,presLoad:kp?o0.presLoad:x.load,presReps:kp?o0.presReps:x.reps,presSets:kp?o0.presSets:x.sets,load:load,sets:sets,rir:rir,
     bw:kp?o0.bw:num($('tbw').value,(S.tbw!=null?S.tbw:S.bw)),note:noteEl.value.trim(),setNotes:setNotes,state:state};
   if(rirs)e.rirs=rirs;
+  if(kp&&o0.sgx)e.sgx=o0.sgx;   /* v202 : singles d'avant (single du jour) gardés */
   if(drp.d)e.drops=drp.d;   /* v168 */
   if(x.tempo)e.tempo=x.tempo;   /* lot 118 : tempo prévu = tempo fait */
   if(!each&&rirq)e.rirq=1;   /* lot 59 : « ? » choisi, réserve jugée non estimable */
@@ -9611,7 +9611,6 @@ function renderToday(){
   }).filter(function(wk){return wk.days.length;});
   renderPlan($('todayout'),weeks,'t','day');
   $('todayout').insertAdjacentHTML('afterbegin',warmCard(weeks));
-  $('todayout').insertAdjacentHTML('afterbegin',sdjCard(weeks,k));   /* v199 */
   $('todayout').insertAdjacentHTML('afterbegin',rappelCard(k));
   $('todayout').insertAdjacentHTML('afterbegin',pdcCard(k));   /* Q1 */
   $('todayout').insertAdjacentHTML('afterbegin',rbTodayCard());   /* lot R2 : règles du programme Robin */
@@ -10295,7 +10294,7 @@ $('todayout').addEventListener('click',function(ev){
   if(b.dataset.sdjd!=null){ var a=b.dataset.sdjd.split('|'), st=sdjSt(+a[0]), q=+a[1]; if(st.dip===q)delete st.dip; else st.dip=q; save(); renderToday(); return; }
   if(b.dataset.sdjreset!=null){ var off=S.sdjSet&&S.sdjSet.off; S.sdjSet=off?{off:1}:{}; save(); renderToday(); return; }
   if(b.dataset.sdjundo!=null){ sdjUndo(b.dataset.sdjundo); return; }
-  var row=b.closest('.line'), ld=num(row.querySelector('[data-sdjl]').value,null), rv=row.querySelector('[data-sdjr]').value;
+  var row=b.parentNode, ld=num(row.querySelector('[data-sdjl]').value,null), rv=row.querySelector('[data-sdjr]').value;
   if(ld==null||ld<0){ alert('Charge du single ?'); return; }
   sdjSave(b.dataset.sdjok,+b.dataset.sdjn,ld,rv);
 });
