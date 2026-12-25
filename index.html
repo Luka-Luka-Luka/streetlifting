@@ -3466,7 +3466,12 @@ function sdjJaugeT(date){   /* tractions : jauge du jour et moyenne des N jauges
   var t=(S.velo||[]).filter(function(v){ return ok(v)&&v.date===date; }).pop();
   var pv=(S.velo||[]).filter(function(v){ return ok(v)&&String(v.date)<String(date); }).sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
   var seen={}; pv=pv.filter(function(v){ if(seen[v.date])return false; seen[v.date]=1; return true; }).slice(0,Math.max(1,Math.round(+c.jN)||3));
-  return {t:t?val(t):null,ref:pv.length?vMoyA(pv.map(val)):null,n:pv.length,dates:pv.map(function(v){return v.date;})};
+  var ht=function(v){ var o=vOk(v); var q=o.slice(0,2).map(function(r){return +r.course_cm||0;}).filter(function(z){return z>0;}); return q.length?vMoyA(q):null; },
+    pk=function(v){ var o=vOk(v); var q=o.slice(0,2).map(function(r){return +r.vitesse_pic_ms||0;}).filter(function(z){return z>0;}); return q.length?vMoyA(q):null; },
+    dr=function(v){ var o=vOk(v); return o.length>=2?(+o[1].vitesse_moy_ms)-(+o[0].vitesse_moy_ms):null; },
+    mo=function(f){ var a=pv.map(f).filter(function(x){return x!=null;}); return a.length?vMoyA(a):null; };
+  return {t:t?val(t):null,ref:pv.length?vMoyA(pv.map(val)):null,n:pv.length,dates:pv.map(function(v){return v.date;}),   /* v199 : autres critères affichés, pas encore décisifs */
+    x:t?{h:ht(t),p:pk(t),d:dr(t)}:null,xr:{h:mo(ht),p:mo(pk),d:mo(dr)}};
 }
 function sdjVit(L,key,load,date){   /* vitesse de la rep d'un single filmé à cette charge (tractions) */
   var vs=(S.velo||[]).filter(function(v){ return v.mouvement==='tractions'&&!isWarm(v)&&!v.variante&&vOk(v).length>=1&&Math.abs((+v.lest_kg||0)-(+load||0))<0.01&&
@@ -3504,7 +3509,12 @@ function sdjCard(weeks,k){
         dep=d<-sj?x.load-pas:d>sj?x.load+pas:x.load;
         verd='jauge <b>'+v3(JT.t)+' m/s</b> contre '+v3(JT.ref)+' (moyenne des '+JT.n+' dernières'+(JT.n<(+c.jN)?', référence incomplète':'')+') : '+
           (d<-sj?'<b class="vswarn">mauvais jour</b> → départ −'+F(pas)+' kg':d>sj?'<b class="vsok">bon jour</b> → départ +'+F(pas)+' kg':'<b>jour normal</b> → départ au prévu')+
-          ' <span class="muted">(écart '+(d>=0?'+':'−')+v3(Math.abs(d))+', seuil '+F(sj)+')</span>'; }
+          ' <span class="muted">(écart '+(d>=0?'+':'−')+v3(Math.abs(d))+', seuil '+F(sj)+')</span>';
+        if(JT.x){ var xx=JT.x, xr=JT.xr, sg=function(z,n){ return z==null?'—':(z>=0?'+':'−')+F(Math.abs(Math.round(z*Math.pow(10,n))/Math.pow(10,n))); };
+          verd+='<br><span class="muted">Autres repères (pour l\'instant affichés, pas pris en compte) : course '+(xx.h!=null?F(Math.round(xx.h))+' cm':'—')+(xr.h!=null?' (habituelle '+F(Math.round(xr.h))+')':'')+
+            ' · vitesse de pointe '+(xx.p!=null?v2(xx.p)+' m/s':'—')+(xr.p!=null?' ('+v2(xr.p)+')':'')+
+            ' · rep 2 − rep 1 : '+sg(xx.d,3)+' m/s'+(xr.d!=null?' ('+sg(xr.d,3)+')':'')+'</span>'; }
+      }
     }else{
       var dq=st.dip;
       verd='La jauge ('+(J!=null?F(J)+' kg':'dernier palier')+') était, par rapport à d\'habitude : '+
