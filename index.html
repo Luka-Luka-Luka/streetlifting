@@ -3454,7 +3454,7 @@ function sglEtaOf(L){ var P=L.prog; if(P.sglEta!=null)return P.sglEta; return sg
    (garder, +2,5 / +5 kg et nouveau single, ou s'arrêter), dans des garde-fous réglables (S.sdjSet).
    L'entrée de la ligne garde le DERNIER single (l'e1RM du jour se calcule dessus) ; les singles d'avant vont dans e.sgx.
    S.sdj[warmKey(li)] = {w:{q:1} paliers faits, dip:-1|0|1 ressenti de la jauge des dips, nx:charge du single suivant demandé}. */
-var SDJ0={jN:3,jSeuil:0.07,jRep1:0,pas:2.5,marge:0.04,saut:0.06,max:2,plaf:5,plafDe:'prevu',dEcart:1.5,repli:1,v55:0.425,pente:0.02};
+var SDJ0={jN:3,jSeuil:0.07,jRep1:0,pas:2.5,pasD:2.5,marge:0.04,saut:0,max:1,plaf:2.5,plafDe:'prevu',dEcart:1.5,repli:1,v55:0.425,pente:0.02};
 function sdjSet(){ var o={}, s=S.sdjSet||{}; for(var k in SDJ0)o[k]=(s[k]!=null&&s[k]!=='')?s[k]:SDJ0[k]; return o; }
 function sdjOn(){ return !(S.sdjSet&&S.sdjSet.off); }
 function v3(x){ return Number(Number(x).toFixed(3)).toString().replace('.',','); }
@@ -3479,7 +3479,7 @@ function sdjCard(weeks,k){
   day.lines.forEach(function(x){ if(x.tg!=='single'||x.load==null)return;
     var L=S.lifts[x.li]; if(!L)return;
     var dip=sglDip(L), e=entryOf(x.key), has=!!(e&&e.state!=='skip'&&e.load!=null&&e.sets&&e.sets[0]!=null);
-    var date=has?e.date:todayISO(), st=sdjSt(x.li), rpeC=10-x.rir, vt=sdjCible(rpeC), pas=+c.pas||2.5;
+    var date=has?e.date:todayISO(), st=sdjSt(x.li), rpeC=10-x.rir, vt=sdjCible(rpeC), pas=+(dip?c.pasD:c.pas)||2.5;
     var wo=warmOf(L,x.li,x.load), steps=wo.steps, J=sglJauge(L), jq=-1;
     steps.forEach(function(w,q){ if(J!=null&&Math.abs((+w.load||0)-J)<0.01)jq=q; });
     var lien='seance-telephone.html#s='+encodeURIComponent(k)+(dip?'&m=dips':'');
@@ -3527,7 +3527,7 @@ function sdjCard(weeks,k){
         a='rep à <b>'+v3(vv.v)+' m/s</b> ('+(dd>=0?'+':'−')+v3(Math.abs(dd))+' sur la cible) : ';
         if(Math.abs(dd)<=+c.marge)a+='<b class="vsok">dans la cible</b>, terminé';
         else if(dd<0)a+='<b class="vswarn">plus dur que prévu</b>, terminé, ne pas remonter';
-        else { nx=rnd(s.load+(dd>+c.saut?2*pas:pas),L.step); a+='<b>plus facile que prévu</b>'; } }
+        else { nx=rnd(s.load+(+c.saut>0&&dd>+c.saut?2*pas:pas),L.step); a+='<b>plus facile que prévu</b>'; } }
       else if(rpe!=null&&(dip||+c.repli)){
         a=(dip?'':'<span class="muted">vitesse pas encore analysée ; selon votre note :</span> ')+'RPE noté '+F(rpe)+' (cible '+F(rpeC)+') : ';
         if(rpe<=rpeC-(+c.dEcart)){ nx=rnd(s.load+pas,L.step); a+='<b>plus facile que prévu</b>'; }
@@ -3563,16 +3563,16 @@ function sdjCard(weeks,k){
 function sdjSetUI(){
   var c=sdjSet(), f=function(k,lab){ return '<div class="field sm"><label>'+lab+'</label><input class="numin" data-sdjs="'+k+'" inputmode="decimal" value="'+F(c[k])+'"></div>'; };
   return '<p class="note">Tractions : la jauge (moyenne des 2 reps'+(+c.jRep1?', ici rep 1 seule':'')+') est comparée à la moyenne des dernières jauges ; au-delà du seuil, départ ± le pas. '+
-    'Après chaque single filmé : à ± la marge de la cible, terminé ; au-dessus, + le pas (+ 2 pas au-delà du saut) et nouveau single ; en dessous, terminé. '+
+    'Après chaque single filmé : à ± la marge de la cible, terminé ; au-dessus, + le pas (+ 2 pas au-delà du saut, si le saut n\'est pas 0) et nouveau single ; en dessous, terminé. '+
     'Sans vitesse (dips, ou repli) : RPE noté au moins l\'écart sous la cible → + le pas. Cible = vitesse à RPE 5,5 − pente × (RPE − 5,5). '+
     'Garde-fous : singles en plus au maximum, jamais plus que le plafond au-dessus '+(c.plafDe==='depart'?'de la charge de départ':'du prévu')+'.</p>'+
-    '<div class="row">'+f('jN','Jauges de réf.')+f('jSeuil','Seuil jauge (m/s)')+f('pas','Pas (kg)')+f('marge','Marge single (m/s)')+f('saut','Saut à 2 pas (m/s)')+'</div>'+
+    '<div class="row">'+f('jN','Jauges de réf.')+f('jSeuil','Seuil jauge (m/s)')+f('pas','Pas tractions (kg)')+f('pasD','Pas dips (kg)')+f('marge','Marge single (m/s)')+f('saut','Saut à 2 pas (m/s, 0 = jamais)')+'</div>'+
     '<div class="row" style="margin-top:6px">'+f('max','Singles en plus')+f('plaf','Plafond (kg)')+f('dEcart','Écart RPE')+f('v55','Vitesse RPE 5,5')+f('pente','Pente par RPE')+'</div>'+
     '<div class="row" style="margin-top:6px"><label class="chk"><input type="checkbox" data-sdjc="plafDe"'+(c.plafDe==='depart'?' checked':'')+'> plafond compté depuis la charge de départ</label> '+
     '<label class="chk"><input type="checkbox" data-sdjc="jRep1"'+(+c.jRep1?' checked':'')+'> jauge : rep 1 seule</label> '+
     '<label class="chk"><input type="checkbox" data-sdjc="repli"'+(+c.repli?' checked':'')+'> tractions sans vitesse : se fier au RPE</label> '+
     '<label class="chk"><input type="checkbox" data-sdjc="off"> masquer la carte</label></div>'+
-    '<p class="note"><button class="linkbtn" data-sdjreset="1">Revenir aux réglages de la spec</button></p>';
+    '<p class="note"><button class="linkbtn" data-sdjreset="1">Revenir aux réglages par défaut</button> · spec de Fiches : saut 0,06, 2 singles en plus, plafond 5 kg</p>';
 }
 function sdjSave(key,n,load,rv){
   var f=findLine(key); if(!f)return; var x=f.line, L=S.lifts[x.li], o0=entryOf(key), kp=!!(o0&&o0.state!=='skip'&&o0.load!=null&&o0.sets&&o0.sets[0]!=null);
