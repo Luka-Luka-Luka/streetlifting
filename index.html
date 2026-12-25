@@ -850,6 +850,15 @@ footer{margin-top:24px;padding:12px 0 0;border-top:1px solid var(--rule);font:40
 :root[data-lis] #tvidlink .linkbtn{font-size:14px}
 :root[data-lis] .sessmeta{font-size:13px}
 :root[data-lis] .wkh>.fchev{margin-left:0;font-size:12px;color:var(--ink)}
+:root[data-lis] #chtot,:root[data-lis] #chrec{color:var(--ink);font-size:15px}   /* v204 : Charges */
+:root[data-lis] #chcomb .kv{grid-template-columns:7.6em minmax(0,1fr)}
+:root[data-lis] #cbestnote .kvv>b{font-size:16px}
+:root[data-lis] #cnote{font-size:13px;margin-top:2px}
+:root[data-lis] #liftlist .card.folded{padding-top:2px;padding-bottom:2px;margin-bottom:6px}   /* v204 : Mouvements en liste */
+:root[data-lis] #liftlist .card.folded>h2{min-height:44px;margin:0}
+:root[data-lis] details.lisw{margin:0 0 6px}
+:root[data-lis] #dhome .kvv b{font-weight:700}
+:root[data-lis] #cbestnote details.lisx{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){:root[data-dir] *{transition:none!important;animation:none!important}}
 
 /* ---------- A « Atelier » : l'identité actuelle, remise d'aplomb ---------- */
@@ -1039,7 +1048,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
     <button type="button" class="pill" data-pv="bloc">Bloc en cours</button>
     <button type="button" class="pill" data-pv="sim">Simuler</button>
   </div>
-  <div class="card" id="cardassign">
+  <div class="card" id="cardassign" data-fdef="1">   <!-- v204 : replié la 1re fois -->
     <h2>Réglages du bloc <em>gabarits, génération</em></h2>
     <div id="asglock" role="status"></div>   <!-- lot 129 -->
     <div class="field w" id="bgoalf" style="margin-bottom:10px"><label for="bgoal">Objectif du bloc — en clair, archivé à la clôture</label><textarea id="bgoal" rows="3" placeholder="ex. 5 reps propres à +40 kg aux tractions, tenir les 3 séances par semaine"></textarea></div>
@@ -1407,7 +1416,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
       <div class="field sm" style="flex:0 0 auto"><label>&nbsp;</label><button class="act ghost mini" id="profadd">Ajouter</button></div>
     </div>
     <div id="profmodel"></div>   <!-- lot 111 (P3) -->
-    <p class="note" id="profnote">Chaque personne a ses propres mouvements, programme, séances et sauvegardes. Les analyses vidéo arrivent seulement chez Luka. Avec la sauvegarde GitHub, la liste des personnes et leurs données suivent sur tous vos appareils.</p>
+    <p class="note lisd" id="profnote">Chaque personne a ses propres mouvements, programme, séances et sauvegardes. Les analyses vidéo arrivent seulement chez Luka. Avec la sauvegarde GitHub, la liste des personnes et leurs données suivent sur tous vos appareils.</p>
   </div>
 
   <div class="card" id="cardsauve">
@@ -1430,7 +1439,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
     <p class="note" id="bkpersist"></p>
     <div id="ghbox" style="margin-top:12px;border-top:1px solid var(--rule);padding-top:10px">   <!-- lot 113 -->
       <h3 style="margin:0 0 6px;font-size:15px">Sauvegarde automatique sur GitHub</h3>
-      <p class="note" style="margin:0 0 8px">Envoie la sauvegarde dans votre dépôt GitHub privé une minute après le dernier changement (au plus toutes les 3 minutes), et reprend à l'ouverture ce qu'un autre appareil y a envoyé. Même dépôt et même clé sur chaque appareil. Un fichier par personne ; GitHub garde chaque version datée.</p>
+      <p class="note lisd" data-lisl="Comment ça marche" style="margin:0 0 8px">Envoie la sauvegarde dans votre dépôt GitHub privé une minute après le dernier changement (au plus toutes les 3 minutes), et reprend à l'ouverture ce qu'un autre appareil y a envoyé. Même dépôt et même clé sur chaque appareil. Un fichier par personne ; GitHub garde chaque version datée.</p>
       <div class="row">
         <div class="field w"><label for="ghrepo">Dépôt (compte/nom)</label><input id="ghrepo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Luka-Luka-Luka/streetlifting-sauvegardes"></div>
         <div class="field w"><label for="ghtok">Clé GitHub</label><input id="ghtok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></div>
@@ -1447,7 +1456,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
     </div>
     <div id="cppbox" style="margin-top:12px;border-top:1px solid var(--rule);padding-top:10px">   <!-- v159 -->
       <h3 style="margin:0 0 6px;font-size:15px">Propositions de Claude</h3>
-      <p class="note" style="margin:0 0 8px">Claude dépose ses propositions de réglages dans le dépôt de sauvegardes ; elles apparaissent en haut de Séance du jour, avec Appliquer ou Refuser. Sans GitHub, collez ici le texte qu'il vous envoie.</p>
+      <p class="note lisd" data-lisl="Comment ça marche" style="margin:0 0 8px">Claude dépose ses propositions de réglages dans le dépôt de sauvegardes ; elles apparaissent en haut de Séance du jour, avec Appliquer ou Refuser. Sans GitHub, collez ici le texte qu'il vous envoie.</p>
       <textarea id="cpppaste" rows="3" style="width:100%;box-sizing:border-box" placeholder="Coller la proposition de Claude"></textarea>
       <div class="btnrow" style="margin-top:6px"><button class="act ghost mini" id="cppread">Lire la proposition</button></div>
       <p class="note" id="cppst"></p>
@@ -3692,9 +3701,11 @@ function msp3Install(){
   save(); renderAll(); undoShow();
 }
 function msp3InstHTML(){
+  if(lisOn())return '<details class="lisx"><summary>Installer le programme Helms volume</summary><div class="btnrow" style="margin-top:4px"><button type="button" class="act mini" data-msp3inst="1">Installer le programme Helms volume (Fiches, 21/12)</button></div><p class="note">'+msp3InstTxt()+'</p></details>';   /* v204 */
   return '<div class="btnrow" style="margin-top:8px"><button type="button" class="act mini" data-msp3inst="1">Installer le programme Helms volume (Fiches, 21/12)</button></div>'+
-    '<p class="note" style="margin:4px 0 0">Met tout le programme dans Programme : tractions et dips en MSP3, accessoires en double progression, 6 semaines ; le reste passe en « Ne pas programmer » (réglages gardés). Annulable 10 s. Dans un bloc déjà commencé, les séances faites restent telles quelles.</p>';
+    '<p class="note" style="margin:4px 0 0">'+msp3InstTxt()+'</p>';
 }
+function msp3InstTxt(){ return 'Met tout le programme dans Programme : tractions et dips en MSP3, accessoires en double progression, 6 semaines ; le reste passe en « Ne pas programmer » (réglages gardés). Annulable 10 s. Dans un bloc déjà commencé, les séances faites restent telles quelles.'; }
 document.addEventListener('click',function(ev){ var b=ev.target.closest?ev.target.closest('[data-msp3inst]'):null; if(b)msp3Install(); });
 function sglDlUI(L,i,P){
   var dl=P.sglDl||[], h='';
@@ -4216,6 +4227,8 @@ function foldify(sel,isHead,pfx){
 }
 function applyFolds(){
   foldify('.card',function(el){return el.tagName==='H2';},'c:');
+  if(lisOn()&&S&&!S.lisLift0&&document.querySelector('#liftlist [data-fold]')){ S.lisLift0=1; S.fold=S.fold||{};   /* v204 : la 1re fois, toutes les fiches de Mouvements repliées */
+    Array.prototype.forEach.call(document.querySelectorAll('#liftlist [data-fold]'),function(x){ S.fold[x.getAttribute('data-fold')]=1; }); }
   foldify('#assign > .liftcard',function(el){return String(el.className||'').indexOf('tagname')>=0;},'a:');
   foldify('#brassign > .liftcard',function(el){return String(el.className||'').indexOf('tagname')>=0;},'b:');   /* lot 125 */
   var hs=document.querySelectorAll('[data-fold]'), open=false;
@@ -4241,6 +4254,8 @@ document.addEventListener('click',function(ev){
   if(S.fold[k]||(bk&&S.fold[k]===undefined)){ if(bk)S.fold[k]=0; else delete S.fold[k]; } else S.fold[k]=1;
   var op=(k.indexOf('a:')===0||bk)&&!S.fold[k], pf=k.slice(0,2);   /* lot 114 (P1) : une seule carte de mouvement ouverte */
   if(op)S.lifts.forEach(function(L){ if(pf+L.name!==k)S.fold[pf+L.name]=1; });
+  if(lisOn()&&!S.fold[k]&&h.closest('#liftlist')){ op=true;   /* v204 : Mouvements, une fiche ouverte à la fois */
+    Array.prototype.forEach.call(document.querySelectorAll('#liftlist [data-fold]'),function(x){ var kk=x.getAttribute('data-fold'); if(kk!==k)S.fold[kk]=1; }); }
   save(); applyFolds();
   if(op){ var r=h.getBoundingClientRect(); if(r.top<70||r.top>innerHeight*0.6)scrollBy(0,r.top-70); }
 });
@@ -4470,13 +4485,21 @@ function uiApply(){
     if(S.lis!=='0')de.setAttribute('data-lis','1'); else if(de.removeAttribute)de.removeAttribute('data-lis');   /* v203 */
   }catch(_){}
   var m=$('bwmen'); if(m&&m.style)m.style.display=S.hdrBw===false?'none':'';
+  lisWrap();   /* v204 */
   if($('uidir'))$('uidir').value=d; if($('uilis'))$('uilis').value=S.lis==='0'?'0':'';
   if($('uibw'))$('uibw').checked=S.hdrBw!==false; if($('uivib'))$('uivib').checked=S.vib!==false;
+}
+/* v204 : les notes longues marquées .lisd passent sous un volet « Détails » en lecture hiérarchisée, et en sortent sinon. */
+function lisWrap(){
+  var on=lisOn();
+  Array.prototype.forEach.call(document.querySelectorAll('.lisd'),function(p){ var d=p.parentNode, w=d&&d.classList&&d.classList.contains('lisw');
+    if(on&&!w&&d){ var x=document.createElement('details'); x.className='lisx lisw'; x.innerHTML='<summary>'+(p.getAttribute('data-lisl')||'Détails')+'</summary>'; d.insertBefore(x,p); x.appendChild(p); }
+    else if(!on&&w){ d.parentNode.insertBefore(p,d); d.parentNode.removeChild(d); } });
 }
 function uiVib(){ if(S.vib===false)return; try{ if(navigator.vibrate)navigator.vibrate(12); }catch(_){} }   /* S4 : Hoober p. 398, 413 ; 10-15 ms */
 ['uidir','uilis','uibw','uivib'].forEach(function(id){ var el=$(id); if(!el)return;
   el.addEventListener('change',function(){
-    if(id==='uidir')S.dir=this.value; else if(id==='uilis'){ S.lis=this.value; save(); uiApply(); refreshPlans(); return; }
+    if(id==='uidir')S.dir=this.value; else if(id==='uilis'){ S.lis=this.value; save(); location.reload(); return; }
     else if(id==='uibw')S.hdrBw=!!this.checked; else S.vib=!!this.checked;
     save(); uiApply(); if(id==='uivib'&&this.checked)uiVib();
   });
@@ -5245,6 +5268,10 @@ function chRecHTML(){
   var L=cur(), c=cui(), P=chBw(), h='';
   if(c.src==='perf'&&L.useBw){ var pb=cpbOf(L); if(Math.abs(pb-P)>0.001)h+='<span class="chproj">Projection à force égale : PdC '+F(pb)+' → '+F(P)+' kg</span>'; }
   var s=chRec(L,c.reps);
+  if(s&&lisOn()){ var sy=F(Math.round(s.sys*100)/100), dt=s.date?frDate(s.date).replace(/\/\d{4}$/,''):'';   /* v204 : fiche */
+    h+=kvH('Record '+c.reps+' rep'+(c.reps>1?'s':''),'<b>'+sy+' kg</b>'+(L.useBw?' système':''),L.useBw?F(s.load)+' kg de lest à '+(s.est?'≈':'')+F(s.bw)+' kg'+(dt?', le '+dt:''):(dt?'le '+dt:''));
+    if(L.useBw)h+=kvH('Pour l’égaler','<b class="kgo">'+(s.est?'≈ ':'')+F(chR(L,chRecEq(L,s,P)))+' kg</b> de lest','au PdC de '+F(P)+' kg');
+    return h; }
   if(s){
     var sx=F(Math.round(s.sys*100)/100);
     h+='Record à '+c.reps+' rep'+(c.reps>1?'s':'')+' : <b>'+sx+' kg</b>'+(L.useBw?' ('+F(s.load)+' de lest à '+(s.est?'≈':'')+F(s.bw)+' kg, le '+frDate(s.date).replace(/\/\d{4}$/,'')+
@@ -5258,12 +5285,16 @@ function bestNote(){
   {   /* v182 : toujours cette note (l'ancienne, plus bas, ne sert plus) */
     var pe2=L.useBw?', PdC '+F(b.bw)+' kg'+(b.bwe?' estimé':''):'';
     var pf='<b>'+F(b.load)+' kg × '+F(b.reps)+(b.rir?' à '+F(b.rir)+' en réserve':" à l'échec")+'</b>'+(b.date?' du '+frDate(b.date):'')+pe2;
-    $('cbestnote').innerHTML=(b.why?b.why+' : ':'')+
+    var full=(b.why?b.why+' : ':'')+
       (b.src==='ref'?'Champs remplis avec la <b>référence 1RM</b>'+(b.bid?' confirmée à la clôture du <b>bloc '+b.bid+'</b>':' (origine : '+esc(b.rsrc||'')+')')+', celle du programme : '+pf
       :b.src==='man'?'Champs remplis avec <b>votre perf</b> tapée : '+pf+'. Elle reste jusqu’à la prochaine que vous tapez'
       :b.src==='bloc'?'Champs remplis avec la meilleure perf du <b>bloc '+b.bid+'</b>'+(b.bid===(+S.blockId||1)?' (en cours)':'')+' : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve dans ce bloc : la plus forte au modèle')
       :b.src==='journal'?'Champs remplis avec la meilleure perf de tous les blocs : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve : la plus forte au modèle')
       :'Champs remplis avec la référence saisie dans la fiche : '+pf)+(b.src==='man'?'.':'. Une perf que vous tapez reste en « Ma perf ».');
+    if(lisOn()){ var org=b.src==='ref'?'référence 1RM'+(b.bid?' confirmée à la clôture du bloc '+b.bid:''):b.src==='man'?'votre perf tapée':b.src==='bloc'?'meilleure perf du bloc '+b.bid:b.src==='journal'?'meilleure perf de tous les blocs':'référence de la fiche';   /* v204 */
+      $('cbestnote').innerHTML='<div class="lisf">'+kvH('Perf de départ','<b>'+F(b.load)+' kg × '+F(b.reps)+'</b> '+(b.rir?F(b.rir)+' en réserve':'à l’échec'),org+(b.date?' · '+frDate(b.date):'')+(L.useBw?' · PdC '+F(b.bw)+' kg'+(b.bwe?' estimé':''):''))+
+        '<details class="lisx"><summary>Détails</summary><p class="note">'+full+'</p></details></div>'; }
+    else $('cbestnote').innerHTML=full;
     return;
   }
   b=bestPerf(L); var n=(S.log||[]).filter(function(e){
@@ -5283,7 +5314,7 @@ function renderCharges(){   /* lot 44 (I-2) : tout l'onglet au PdC de calcul */
   var dz=CBW!=null?Math.round((db-CBW)*RC*100)/100:0;   /* lot 104 (L2) : même effort au modèle de l'outil, PdC compté × 30/29 */
   $('cbwnote').innerHTML=CBW!=null&&Math.abs(CBW-db)>0.001
     ? 'PdC visé <b>'+F(CBW)+' kg</b> au lieu de '+F(db)+' kg : même effort, '+(cur().useBw?'chaque lest '+(dz>0?'<b>+':'<b>−')+F(Math.abs(dz))+' kg</b> (PdC compté × 30/29)':'charges inchangées pour ce mouvement, qui ne compte pas le PdC')+'. Rien n\'est enregistré : il ne vaut que pour cet onglet.'
-    : (Math.abs(db-S.bw)>0.001?'PdC du jour tapé en séance':'PdC courant, '+bwSrcOf(S.bw))+'. Tapez un autre PdC pour voir les lests à même effort avec ce poids de corps.';
+    : (Math.abs(db-S.bw)>0.001?'PdC du jour tapé en séance':'PdC courant, '+bwSrcOf(S.bw))+(lisOn()?'. Un autre PdC donne les lests à même effort.':'. Tapez un autre PdC pour voir les lests à même effort avec ce poids de corps.');
   withBw(chBw(),renderCharges0); renderAlt(); renderTest();
 }
 function renderCharges0(){
@@ -5325,7 +5356,8 @@ function chComb0(){
   Array.prototype.forEach.call(document.querySelectorAll('[data-chset]'),function(b){ var k=b.dataset.chset, x=b.dataset.v; b.setAttribute('aria-pressed',String(String(c[k])===x)); });
   $('chregsum').innerHTML='Affichage : réserve 0 à '+c.rmax+(c.demi?' et ½':'')+' · '+(c.wm==='x'?'poids exact':'arrondi '+F(chPas(L))+' kg'+(c.wm==='rx'?' + exact':''))+' · <u>changer</u>';
   $('chunit').textContent=!L.useBw?'kg':(v>=0?'kg de lest':'kg d’assistance');
-  $('chtot').innerHTML=(L.useBw?'Charge totale '+F(rnd(tot,0.25))+' kg · ':'')+r+' rep'+(r>1?'s':'')+(q?', '+chQ(q)+' en réserve':', à l’échec');
+  if(lisOn())$('chtot').innerHTML=L.useBw?kvH('Charge totale','<b>'+F(rnd(tot,0.25))+' kg</b>','poids de corps compris'):'';   /* v204 */
+  else $('chtot').innerHTML=(L.useBw?'Charge totale '+F(rnd(tot,0.25))+' kg · ':'')+r+' rep'+(r>1?'s':'')+(q?', '+chQ(q)+' en réserve':', à l’échec');
   $('chrec').innerHTML=chRecHTML();   /* lot 107 (C) */
   Array.prototype.forEach.call(document.querySelectorAll('#chcomb [data-chr]'),function(b){ b.setAttribute('aria-pressed',String(+b.dataset.chr===r)); });
   Array.prototype.forEach.call($('ladder').rows||[],function(tr,i){ tr.classList.toggle('chrow',i===r-1);
@@ -7234,6 +7266,13 @@ function asgVolets(root){
   /* lot 115 : cases « Dans ce bloc » en tête ; un mouvement décoché n'a plus de carte ; « Ne pas programmer » sort du menu */
   offs.forEach(function(c){ c.parentNode.removeChild(c); });
   Array.prototype.forEach.call(a.querySelectorAll('select[data-f=tpl] option[value=off]'),function(o){ var g=o.parentNode; o.parentNode.removeChild(o); if(g.tagName==='OPTGROUP'&&!g.children.length)g.parentNode.removeChild(g); });
+  if(lisOn()){   /* v204 : les mouvements du bloc d'abord, les autres repliés */
+    var chip=function(L,i,on){ return '<label class="dchip'+(on?' on':'')+'"><input type="checkbox" data-inb="'+i+'"'+(on?' checked':'')+'>'+esc(L.name)+'</label>'; }, ins='', outs='', no=0;
+    S.lifts.forEach(function(L,i){ if(ASGSKIP[i])return; var on=L.prog.tpl!=='off'&&!!tplOf(L.prog.tpl); if(on)ins+=chip(L,i,1); else { outs+=chip(L,i,0); no++; } });
+    a.insertAdjacentHTML('afterbegin','<div class="asgin"><div class="note">Dans ce bloc</div><div class="daypick">'+ins+'</div>'+
+      (no?'<details class="lisx"><summary>Ajouter au bloc ('+no+' autre'+(no>1?'s':'')+')</summary><div class="daypick">'+outs+'</div><p class="note">Décoché, un mouvement sort du programme ; ses réglages sont gardés pour le jour où vous le recochez. Le journal n’est pas touché.</p></details>':'')+msp3InstHTML()+'</div>');
+    chInfo(); return;
+  }
   a.insertAdjacentHTML('afterbegin','<div class="asgin"><div class="note">Dans ce bloc</div><div class="daypick">'+
     S.lifts.map(function(L,i){ if(ASGSKIP[i])return ''; var on=L.prog.tpl!=='off'&&!!tplOf(L.prog.tpl);
       return '<label class="dchip'+(on?' on':'')+'"><input type="checkbox" data-inb="'+i+'"'+(on?' checked':'')+'>'+esc(L.name)+'</label>'; }).join('')+
@@ -7280,7 +7319,7 @@ function asgLockApply(){
       '<button type="button" class="act ghost mini" data-asglk="no">Annuler</button>';
   }
   else bx.innerHTML=!st?'':lk
-    ?'<span class="lkt">🔒 <b>Bloc en cours</b> : réglages verrouillés, pour ne pas changer le programme par mégarde. Pour essayer, passez par <b>Simuler</b>.</span><button type="button" class="act ghost mini" data-asglk="0">Déverrouiller</button>'
+    ?'<span class="lkt">🔒 <b>Bloc en cours</b> : réglages verrouillés'+(lisOn()?' (pour essayer : <b>Simuler</b>).':', pour ne pas changer le programme par mégarde. Pour essayer, passez par <b>Simuler</b>.')+'</span><button type="button" class="act ghost mini" data-asglk="0">Déverrouiller</button>'
     :'<span class="lkt">🔓 <b>Déverrouillé</b> : ce que vous changez ici modifie le <b>programme en cours</b>'+(pfOn()&&PFPEND?', à partir de <b>'+pfLab(S.pfix.cut)+'</b> ; les séances d’avant restent comme elles étaient':'')+'.</span><button type="button" class="act ghost mini" data-asglk="1">Reverrouiller</button>';
   var els=[].slice.call(document.querySelectorAll('#assign input,#assign select,#assign textarea,#assign button,#nwk,#jours input,#gen'));
   els.forEach(function(el){
@@ -8429,7 +8468,8 @@ function renderBackup(){
   var ub=$('undoimport'); if(ub&&ub.style)ub.style.display=bkCopy()?'':'none';
   if($('bksum'))$('bksum').textContent=LE?'dernière le '+frDate(LE):'aucune encore';   /* lot 77 */
   if($('bklast'))$('bklast').textContent=LE?'Dernière sauvegarde : '+frDate(LE)+' ('+(daysSince(LE)===0?'aujourd\'hui':'il y a '+daysSince(LE)+' j')+').':'Aucune sauvegarde faite depuis cet appareil.';
-  if($('bkpersist'))$('bkpersist').textContent=PERSIST===true?'Stockage protégé : le navigateur ne doit pas effacer ces données de lui-même (sauf si vous videz les données du site).':
+  if($('bkpersist')&&lisOn()){ $('bkpersist').innerHTML=PERSIST===true?'Stockage protégé.':PERSIST===false?'<b>Stockage non protégé.</b> <details class="lisx"><summary>Détails</summary><p class="note">Le navigateur refuse pour l\'instant (il peut accepter plus tard, surtout si l\'app est installée). En cas de manque d\'espace, il pourrait effacer ces données : la sauvegarde exportée reste la vraie protection.</p></details>':''; }   /* v204 */
+  else if($('bkpersist'))$('bkpersist').textContent=PERSIST===true?'Stockage protégé : le navigateur ne doit pas effacer ces données de lui-même (sauf si vous videz les données du site).':
     PERSIST===false?'Stockage non protégé : le navigateur refuse pour l\'instant (il peut accepter plus tard, surtout si l\'app est installée). En cas de manque d\'espace, il pourrait effacer ces données : la sauvegarde exportée reste la vraie protection.':'';   /* lot 106 */
   if(!ban)return;
   var due=n>0&&since>=n&&!(S.bkSnooze&&S.bkSnooze>=todayISO());
@@ -12750,6 +12790,12 @@ function renderHome(){
   var nd=Object.keys(ds).length, bl=sesBestL(es), pr=pesRows().filter(function(r){ return pesMain(r)!=null; })[0];
   (vDates()).forEach(function(d){ if(perOk(null,'d',vDayInfo(d).b,d))nv++; });
   var np=pesRows().filter(function(r){ return perOk(null,'p',r.b,r.d); }).length;
+  if(lisOn()){ o.innerHTML='<div class="lisf">'+   /* v204 : fiche */
+      kvH('Séances',nd?'<b>'+nd+' séance'+(nd>1?'s':'')+'</b>, '+ns+' série'+(ns>1?'s':''):'aucune sur cette période','',nd?'':'')+
+      (bl.length?kvH('Meilleures séries',bl.join('<br>')):'')+
+      kvH('Dernière pesée',pr?'<b>'+F(pesMain(pr))+' kg</b>':'aucune pour l\'instant',pr?sesDay(pr.d):'')+'</div>'+
+      '<div class="hgo">'+[['seances','Séances',nd],['progres','Progrès',''],['vitesse','Vitesse',nv],['bilan','Bilan des blocs',''],['pesees','Pesées',np]].map(function(x){
+        return '<button type="button" class="pill" data-dvg="'+x[0]+'">'+x[1]+(x[2]!==''?' ('+x[2]+')':'')+' ›</button>'; }).join('')+'</div>'; return; }
   o.innerHTML=(nd?'<p class="ctitle" data-hcount><b>'+nd+' séance'+(nd>1?'s':'')+'</b>, '+ns+' série'+(ns>1?'s':'')+'</p>'+
       (bl.length?'<p class="note" style="margin:6px 0 0">Meilleure série de chaque mouvement :</p><div class="hbest" data-hbest>'+bl.join('')+'</div>':'')
     :'<p class="note"><b>Aucune séance sur cette période.</b> Changez la période en haut.</p>')+
