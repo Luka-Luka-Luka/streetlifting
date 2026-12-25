@@ -1477,7 +1477,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v200';   /* lot 74 */
+var APPV='v201';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1690,6 +1690,7 @@ function load(){
     if(!S.m90){ S.m90=1; (S.velo||[]).forEach(function(v){   /* lot 90 (V3) : rattachements automatiques à une autre charge, défaits une fois */
       if(!v.lien||!v.lien.auto||v.lest_kg==null)return; var e=entryOf(v.lien.key);
       if(e&&e.load!=null&&Math.abs(+e.load-(+v.lest_kg))>1.25){ delete v.lien; S.m90n=(S.m90n||0)+1; } }); }
+    if(!S.m201){ S.m201=1; if((S.lifts||[]).some(function(L){return L.prog&&L.prog.tpl==='msp3-vol';}))(S.lifts||[]).forEach(function(L){ var P=L.prog; if(P&&P.tpl==='acc'&&P.accMode==='double'&&MSP3ACC.some(function(a){return a.n.concat([a.c]).map(function(x){return x.toLowerCase();}).indexOf(String(L.name).trim().toLowerCase())>=0;}))P.accMode='auto'; }); }   /* v201 */
     if(!S.m86){ if(!S.fold)S.fold={}; S.fold['c:cardrappel']=1; S.m86=1; }   /* lot 86 (T1) : le rappel part replié, une fois */
     if(!S.m85){ if(S.sep==='*')S.sep='×'; S.m85=1; }   /* lot 85 : × par défaut (réponses refonte du 16/10) */
     if(!S.m83){ var lb83=(S.blocks||[])[(S.blocks||[]).length-1]; if(lb83&&!lb83.fq){ if(!S.cui||typeof S.cui!=='object')S.cui={}; if(!S.cui.open)S.cui.open={}; S.cui.open['fq'+lb83.id]=1; } S.m83=1; }   /* lot 83 : questionnaire du dernier bloc clos ouvert */
@@ -3642,7 +3643,7 @@ function msp3Install(){
       var id='u'+Date.now()+S.lifts.length; if(!S.cat)S.cat=[]; S.cat.push({id:id,g:'mine',r:null,bw:a.bw?1:0,n:a.c}); L.catId=id; S.lifts.push(L); }
     keep[S.lifts.indexOf(L)]=1; var P=L.prog; if(P.tpl!=='acc'&&P.tpl!=='off')P.tplWas=P.tpl;
     var li=S.lifts.indexOf(L), le=(S.log||[]).filter(function(e){return e.li===li&&e.load!=null&&e.state!=='skip';}).sort(byDateAsc).pop(); P.accLoad=le?+le.load:0;   /* charge : la dernière faite, sinon 0 à remplacer (lest libre en S1) */
-    P.tpl='acc'; P.accMode='double'; P.accSets=a.s; P.accLo=a.lo; P.accHi=a.hi; P.accDays=[a.d]; P.accDay=a.d; if(!P.desc)P.desc=a.x; });
+    P.tpl='acc'; P.accMode='auto'; P.accSets=a.s; P.accLo=a.lo; P.accHi=a.hi; P.accDays=[a.d]; P.accDay=a.d; if(!P.desc)P.desc=a.x; });
   S.lifts.forEach(function(L,i){ if(keep[i]||L.prog.tpl==='off')return; L.prog.tplWas=L.prog.tpl; L.prog.tpl='off'; });
   S.nwk=6; var nk=$('nwk'); if(nk)nk.value='6';
   save(); renderAll(); undoShow();
@@ -3706,6 +3707,7 @@ function accPlan(L,i){
   if(fmtOf(L))return fmtPlan(L,i);   /* lot 96 : EMOM, Tabata */
   var P=L.prog, mm=isU(L), ast=mm?accStepOf(P):1, lo=+P.accLo||8, hi=Math.min(mm?ACCMMAX:30,Math.max(lo,+P.accHi||10)), inc=+P.inc||2.5, days=accDaysOf(P);   /* lot 46 : carries */   /* D8 : borne haute born\u00e9e */
   var load=+P.accLoad||0, reps=lo, miss=0, out=[], G=hGdl();
+  if(P.accMode==='auto')return accAuto(L,i,lo,hi,inc,days,load,G);   /* v201 */
   for(var w=0;w<S.nwk;w++){
     days.forEach(function(lab){
       if(G[w]){ out.push({w:w,lab:lab,load:load,reps:lo,wide:false,dl:G[w]}); return; }   /* lot 57 : deload de tous les mouvements (p. 244), la progression attend */
@@ -3750,10 +3752,32 @@ function accRirOf(P){
   var m=/(\d+(?:[.,]5)?(?:\s*-\s*\d+(?:[.,]5)?)?)\s+en r[ée]serve/.exec(String(P.desc||''));
   return m?m[1].replace(/\s+/g,'').replace('.',','):null;
 }
+/* v201 (Luka, 25/12, programme Helms volume) : double progression AUTORÉGULÉE de Helms 3e éd. (helms-359, helms-360,
+   p. 127-128) : même charge à toutes les séries, la plage de reps visée telle quelle (pas « une rep de plus par séance »).
+   1re série au haut de la plage ou au-dessus, à la réserve visée → charge en plus : l'incrément, ou environ 4 % de la charge
+   (système pour un mouvement au poids de corps) par rep au-delà du haut si c'est plus ; 1re série sous le bas → environ −4 %
+   par rep manquante ; sinon même charge. Une charge faite autre que prévue devient la base. */
+function accAuto(L,i,lo,hi,inc,days,load,G){
+  var P=L.prog, out=[], rr=accRirOf(P), rlo=rr!=null?parseFloat(String(rr).replace(',','.')):null, bw=L.useBw?S.bw:0, st=hGrain(L,inc), note='';
+  for(var w=0;w<S.nwk;w++){
+    days.forEach(function(lab){
+      if(G[w]){ out.push({w:w,lab:lab,load:load,reps:lo,rs:lo+'-'+hi,wide:false,dl:G[w]}); return; }
+      out.push({w:w,lab:lab,load:load,reps:lo,rs:lo+'-'+hi,wide:false,an:note}); note='';
+      var e=S.log.filter(function(x){return x.key==='c|'+i+'|'+w+'|'+lab+'|0'+BK();})[0];
+      if(!e||e.state==='skip'||!e.sets||e.sets[0]==null)return;
+      var s1=+e.sets[0], q=(e.rirs&&e.rirs[0]!=null)?+e.rirs[0]:(e.rir!=null?+e.rir:null), b=e.load!=null?+e.load:load;
+      if(s1>=hi&&(q==null||rlo==null||!isFinite(rlo)||q>=rlo)){ var up=Math.max(inc,rnd((bw+b)*0.04*(s1-hi),st)); load=b+up; note='1re série à '+s1+' reps (haut de la plage) : +'+F(up)+' kg'; }
+      else if(s1<lo){ var dn=rnd((bw+b)*0.04*(lo-s1),st); load=Math.max(0,b-dn); note='1re série à '+s1+' reps, sous la plage : −'+F(dn)+' kg (environ 4 % par rep)'; }
+      else { load=b; }
+    });
+  }
+  return out;
+}
 function accInfo(P,L){
   if(fmtOf(L))return fmtInfo(P,L);   /* lot 96 */
   if(P.accMode==='maintien')return 'entretien';
   if(P.accMode==='calendrier')return '+'+F(P.inc)+' / '+(+P.accEvery||3)+' sem.';
+  if(P.accMode==='auto')return 'plage '+(+P.accLo||8)+'-'+Math.max(+P.accLo||8,+P.accHi||10)+', même charge à toutes les séries ; haut de la plage atteint à la 1re série → charge en plus (Helms, double progression autorégulée)';
   var alo=+P.accLo||8; if(isU(L))return 'double progression '+alo+'-'+Math.min(ACCMMAX,Math.max(alo,+P.accHi||10))+uM(L)+', +'+accStepOf(P)+uM(L);   /* lot 46 */
   return 'double progression '+alo+'-'+Math.min(30,Math.max(alo,+P.accHi||10));
 }
@@ -6081,7 +6105,8 @@ function renderAssign(){
         '</div>'+
         '<div class="row" style="margin-top:8px">'+
           (P.accFmt?fmtProgHTML(L,i,P):'<div class="field md"><label>Progression</label><select data-i="'+i+'" data-f="accMode">'+
-            '<option value="double"'+(P.accMode!=='maintien'&&P.accMode!=='calendrier'?' selected':'')+'>double progression</option>'+
+            '<option value="double"'+(P.accMode!=='maintien'&&P.accMode!=='calendrier'&&P.accMode!=='auto'?' selected':'')+'>double progression</option>'+
+            '<option value="auto"'+(P.accMode==='auto'?' selected':'')+'>double progression autorégulée (Helms 3e éd.)</option>'+
             '<option value="maintien"'+(P.accMode==='maintien'?' selected':'')+'>entretien, rien ne bouge</option>'+
             '<option value="calendrier"'+(P.accMode==='calendrier'?' selected':'')+'>calendrier</option></select></div>')+
           '<div class="field sm"><label>Charge de départ</label><input class="numin" type="text" inputmode="decimal" data-i="'+i+'" data-f="accLoad" value="'+(+P.accLoad||0)+'"></div>'+
@@ -6382,7 +6407,7 @@ function buildPlan(){
           var st=(APC[o.i]||(APC[o.i]=accPlan(L,o.i))).filter(function(q){return q.w===w&&q.lab===lab;})[0]; if(!st)return;   /* R1 */
           var ns=st.dl?Math.max(1,Math.round((+P.accSets||3)*2/3)):(+P.accSets||3);   /* lot 94 : tg = format EMOM / Tabata */
           day.lines.push({li:o.i,name:L.name,role:'acc',sets:ns,rx:fmtRx(L,ns,st)||undefined,tgt:st.tgt,reps:st.rs!=null?st.rs:String(st.reps)+uM(L),   /* lot 57 */
-            load:rnd(st.load,hGrain(L,+P.inc||2.5)),tq:accRirOf(P)!=null?'RIR visé '+accRirOf(P):undefined,tqt:accRirOf(P)!=null?accRirOf(P)+' en réserve visé':undefined,info:(st.dl?'deload de tous les mouvements (blocage de '+st.dl.join(', ')+', p. 244) : bas de la fourchette, 2/3 des séries (p. 112) · ':'')+accInfo(P,L)+(st.wide?' · bloque : élargir la fourchette (livre p. 113)':''),key:'c|'+o.i+'|'+w+'|'+lab+'|0'+BK()});
+            load:rnd(st.load,hGrain(L,+P.inc||2.5)),tq:accRirOf(P)!=null?'RIR visé '+accRirOf(P):undefined,tqt:accRirOf(P)!=null?accRirOf(P)+' en réserve visé':undefined,info:(st.dl?'deload de tous les mouvements (blocage de '+st.dl.join(', ')+', p. 244) : bas de la fourchette, 2/3 des séries (p. 112) · ':'')+accInfo(P,L)+(st.an?' · '+st.an:'')+(st.wide?' · bloque : élargir la fourchette (livre p. 113)':''),key:'c|'+o.i+'|'+w+'|'+lab+'|0'+BK()});
           return;
         }
         var days=t.days;
