@@ -3429,7 +3429,7 @@ function sglNOf(P){ var n=Math.round(+P.sglN); return n>=1&&n<=10?n:3; }
 function sglVDayOf(P){ return P.sglVDay==='non'?null:(ADAYS.indexOf(P.sglVDay)>=0?P.sglVDay:'J3'); }
 function sglV(L){ var P=L.prog, lo=Math.round(+P.sglVLo)||6, hi=Math.max(lo,Math.round(+P.sglVHi)||10), r=String(P.sglVRir||'2-3'), m=/^(\d+(?:[.,]5)?)(?:\s*-\s*(\d+(?:[.,]5)?))?$/.exec(r.trim());
   return {day:sglVDayOf(P),name:String(P.sglVName||'').trim()||(sglDip(L)?'Dips amplitude complète':'Chin-ups (supination)'),
-    sets:Math.max(1,Math.round(+P.sglVSets)||(sglDip(L)?3:4)),lo:lo,hi:hi,rlo:m?+m[1].replace(',','.'):2,rhi:m?+(m[2]||m[1]).replace(',','.'):3}; }
+    sets:Math.max(1,Math.round(+P.sglVSets)||4),lo:lo,hi:hi,rlo:m?+m[1].replace(',','.'):2,rhi:m?+(m[2]||m[1]).replace(',','.'):3}; }
 function sglRpeW(P,w){   /* RPE de la semaine w : les semaines de deload répètent le RPE d'avant et décalent la suite */
   var a=sglRpeOf(P), dl=P.sglDl||[], k=0; for(var x=0;x<w;x++)if(dl.indexOf(x)<0)k++;
   var dlw=dl.indexOf(w)>=0, i=dlw?Math.max(0,k-1):k; if(!a.length)a=SGLRPE;
@@ -3681,8 +3681,8 @@ var MSP3ACC=[
  {n:['rowing buste penché','rowing buste penche'],c:'Rowing buste penché',bw:0,st:2.5,d:'J1',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le développé couché prise serrée'},
  {n:['tractions prise large'],c:'Tractions prise large',bw:1,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'pronation, anneaux, prise large · viser 1 en réserve plutôt que 0 · repos 1,5-2 min · superset avec la poussée verticale'},
  {n:['écartés aux anneaux','ecartes aux anneaux','écartés anneaux'],c:'Écartés aux anneaux',bw:0,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min'},
- {n:['tirage bras tendus aux anneaux','tirage bras tendu aux anneaux','tirage bras tendu'],c:'Tirage bras tendus aux anneaux',bw:0,st:1.25,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · au poids du corps · repos 1,5-2 min · essai en S1 avec le pull-over, puis garder l\'un des deux',v205:1},
- {n:['pull over','pull-over','pull-over haltère','pullover'],c:'Pull-over haltère',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · essai en S1 avec le tirage bras tendus, puis garder l\'un des deux',v205:1},
+ {n:['tirage bras tendus aux anneaux','tirage bras tendu aux anneaux','tirage bras tendu'],c:'Tirage bras tendus aux anneaux',bw:0,st:1.25,d:'J3',s:4,s1:2,lo:10,hi:15,x:'0-1 en réserve · au poids du corps · repos 1,5-2 min · essai en S1 : 2 séries, puis 2 de pull-over ; garder ensuite celui qui fait le mieux sentir le dos (4 séries)',v205:1},
+ {n:['pull over','pull-over','pull-over haltère','pullover'],c:'Pull-over haltère',bw:0,st:1,d:'J3',s:4,s1:2,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · essai en S1 : 2 séries après 2 de tirage bras tendus ; garder ensuite celui qui fait le mieux sentir le dos (4 séries)',v205:1},
  {n:['développé militaire','developpe militaire','développé militaire à la barre'],c:'Développé militaire à la barre',bw:0,st:2.5,d:'J2',s:4,lo:8,hi:12,x:'1-2 en réserve · devant, à la barre · repos 1,5-2 min · superset avec les tractions prise large',v205:1},
  {n:['curl haltères','curl halteres'],c:'Curl haltères',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec l\'extension triceps'},
  {n:['dumbbell overhead triceps extension','extension triceps au-dessus de la tête'],c:'Extension triceps au-dessus de la tête',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le curl'}];
@@ -3705,7 +3705,7 @@ function msp3Acc(a){
       var id='u'+Date.now()+S.lifts.length; if(!S.cat)S.cat=[]; S.cat.push({id:id,g:'mine',r:null,bw:a.bw?1:0,n:a.c}); L.catId=id; S.lifts.push(L); }
     var P=L.prog; if(P.tpl!=='acc'&&P.tpl!=='off')P.tplWas=P.tpl;
     var li=S.lifts.indexOf(L), le=(S.log||[]).filter(function(e){return e.li===li&&e.load!=null&&e.state!=='skip';}).sort(byDateAsc).pop(); P.accLoad=le?+le.load:0;   /* charge : la dernière faite, sinon 0 à remplacer (lest libre en S1) */
-    P.tpl='acc'; P.accMode='auto'; P.accFmt=''; P.accSets=a.s; P.accLo=a.lo; P.accHi=a.hi; P.accDays=[a.d]; P.accDay=a.d; if(!P.desc)P.desc=a.x;
+    P.tpl='acc'; P.accMode='auto'; P.accFmt=''; P.accSets=a.s; if(a.s1)P.accS1=a.s1; else delete P.accS1; P.accLo=a.lo; P.accHi=a.hi; P.accDays=[a.d]; P.accDay=a.d; if(!P.desc)P.desc=a.x;
     var rr=/^(\d+(?:-\d+)?) en réserve/.exec(a.x); if(rr)P.accRir=rr[1];
   return S.lifts.indexOf(L);
 }
@@ -3715,6 +3715,7 @@ function msp3V205(){
   if(!(S.lifts||[]).some(function(L){return L.prog&&L.prog.tpl==='msp3-vol';}))return;
   var R=msp3Find(['rowing anneaux','rowing aux anneaux']); if(R&&R.prog.tpl==='acc'){ R.prog.tplWas='acc'; R.prog.tpl='off'; }
   MSP3ACC.forEach(function(a){ if(a.v205)msp3Acc(a); });
+  S.lifts.forEach(function(L){ if(L.prog.tpl==='msp3-vol'&&sglDip(L)&&(L.prog.sglVSets==null||+L.prog.sglVSets===3))L.prog.sglVSets=4; });   /* dips en amplitude complète : 4 séries (Luka, 26/12) */
 }
 function msp3InstHTML(){
   if(lisOn())return '<details class="lisx"><summary>Installer le programme Helms volume</summary><div class="btnrow" style="margin-top:4px"><button type="button" class="act mini" data-msp3inst="1">Installer le programme Helms volume (Fiches, 21/12)</button></div><p class="note">'+msp3InstTxt()+'</p></details>';   /* v204 */
@@ -6497,7 +6498,7 @@ function buildPlan(){
         if(t.acc){
           if(accDaysOf(P).indexOf(lab)<0||w>=S.nwk)return;
           var st=(APC[o.i]||(APC[o.i]=accPlan(L,o.i))).filter(function(q){return q.w===w&&q.lab===lab;})[0]; if(!st)return;   /* R1 */
-          var ns=st.dl?Math.max(1,Math.round((+P.accSets||3)*2/3)):(+P.accSets||3);   /* lot 94 : tg = format EMOM / Tabata */
+          var ns0=(w===0&&+P.accS1>0)?+P.accS1:(+P.accSets||3), ns=st.dl?Math.max(1,Math.round(ns0*2/3)):ns0;   /* v205 : séries de la semaine 1 à part (essai) */   /* lot 94 : tg = format EMOM / Tabata */
           day.lines.push({li:o.i,name:L.name,role:'acc',sets:ns,rx:fmtRx(L,ns,st)||undefined,tgt:st.tgt,reps:st.rs!=null?st.rs:String(st.reps)+uM(L),   /* lot 57 */
             load:rnd(st.load,hGrain(L,+P.inc||2.5)),tq:accRirOf(P)!=null?'RIR visé '+accRirOf(P):undefined,tqt:accRirOf(P)!=null?accRirOf(P)+' en réserve visé':undefined,info:(st.dl?'deload de tous les mouvements (blocage de '+st.dl.join(', ')+', p. 244) : bas de la fourchette, 2/3 des séries (p. 112) · ':'')+accInfo(P,L)+(st.an?' · '+st.an:'')+(st.wide?' · bloque : élargir la fourchette (livre p. 113)':''),key:'c|'+o.i+'|'+w+'|'+lab+'|0'+BK()});
           return;
