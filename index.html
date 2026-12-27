@@ -1530,7 +1530,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v209';   /* lot 74 */
+var APPV='v210';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1744,6 +1744,7 @@ function load(){
       if(!v.lien||!v.lien.auto||v.lest_kg==null)return; var e=entryOf(v.lien.key);
       if(e&&e.load!=null&&Math.abs(+e.load-(+v.lest_kg))>1.25){ delete v.lien; S.m90n=(S.m90n||0)+1; } }); }
     if(!S.m205){ S.m205=1; try{ msp3V205(); }catch(_){} }   /* v205 */
+    if(!S.m209b){ S.m209b=1; try{ mig209Bench(); }catch(_){} }   /* v210 : développé couché prise serrée = SandBench Press */
     if(!S.m201){ S.m201=1; if((S.lifts||[]).some(function(L){return L.prog&&L.prog.tpl==='msp3-vol';}))(S.lifts||[]).forEach(function(L){ var P=L.prog; if(P&&P.tpl==='acc'&&P.accMode==='double'&&MSP3ACC.some(function(a){return a.n.concat([a.c]).map(function(x){return x.toLowerCase();}).indexOf(String(L.name).trim().toLowerCase())>=0;}))P.accMode='auto'; }); }   /* v201 */
     if(!S.m86){ if(!S.fold)S.fold={}; S.fold['c:cardrappel']=1; S.m86=1; }   /* lot 86 (T1) : le rappel part replié, une fois */
     if(!S.m85){ if(S.sep==='*')S.sep='×'; S.m85=1; }   /* lot 85 : × par défaut (réponses refonte du 16/10) */
@@ -3709,7 +3710,7 @@ function sglLines(L,i,w,lab,day,SG){
    e1RM de l'export du 20/12), accessoires en double progression, le reste « Ne pas programmer » (réglages gardés). Annulable. */
 var MSP3ACC=[
  {n:['zercher squat'],c:'Zercher Squat',bw:0,st:2.5,d:'J1',s:3,lo:6,hi:10,x:'2-3 en réserve · repos 1,5-2 min'},
- {n:['développé couché prise serrée','developpe couche prise serree','close grip bench'],c:'Développé couché prise serrée',bw:0,st:2.5,d:'J1',s:4,lo:8,hi:12,x:'1-2 en réserve · repos 1,5-2 min · superset avec le rowing buste penché'},
+ {n:['sandbench press','sand bench press','développé couché prise serrée','developpe couche prise serree','close grip bench'],c:'Développé couché prise serrée',bw:0,st:2.5,d:'J1',s:4,lo:8,hi:12,x:'1-2 en réserve · repos 1,5-2 min · superset avec le rowing buste penché · sur le banc en sac de sable (SandBench Press)'},
  {n:['rowing buste penché','rowing buste penche'],c:'Rowing buste penché',bw:0,st:2.5,d:'J1',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le développé couché prise serrée'},
  {n:['tractions prise large'],c:'Tractions prise large',bw:1,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'pronation, anneaux, prise large · viser 1 en réserve plutôt que 0 · repos 1,5-2 min · superset avec la poussée verticale'},
  {n:['écartés aux anneaux','ecartes aux anneaux','écartés anneaux'],c:'Écartés aux anneaux',bw:0,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min'},
@@ -3718,6 +3719,19 @@ var MSP3ACC=[
  {n:['développé militaire','developpe militaire','développé militaire à la barre'],c:'Développé militaire à la barre',bw:0,st:2.5,d:'J2',s:4,lo:8,hi:12,x:'1-2 en réserve · devant, à la barre · repos 1,5-2 min · superset avec les tractions prise large',v205:1},
  {n:['curl haltères','curl halteres'],c:'Curl haltères',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec l\'extension triceps'},
  {n:['dumbbell overhead triceps extension','extension triceps au-dessus de la tête'],c:'Extension triceps au-dessus de la tête',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le curl'}];
+/* v210 (Luka, 27/12) : le « Développé couché prise serrée » installé par le programme est son SandBench Press : une fois,
+   le programme passe sur SandBench Press et les séries notées sous l'autre nom y sont rangées. L'autre mouvement reste, vide et hors programme
+   (pas supprimé : supprimer décale les index des mouvements suivants, risqué pour la fusion entre appareils). */
+function mig209Bench(){
+  var nm=function(L){ return String(L&&L.name||'').trim().toLowerCase(); };
+  var iA=S.lifts.findIndex(function(L){ return nm(L)==='développé couché prise serrée'&&L.noRef; }), iB=S.lifts.findIndex(function(L){ return /^sand ?bench press$/.test(nm(L)); });
+  if(iA<0||iB<0)return;
+  var A=S.lifts[iA], B=S.lifts[iB];
+  if(A.prog&&A.prog.tpl!=='off'){ B.prog=JSON.parse(JSON.stringify(A.prog)); var ds=String(A.prog.desc||''); if(!/sac de sable/i.test(ds))B.prog.desc=(ds?ds+' · ':'')+'sur le banc en sac de sable (développé couché prise serrée du programme)'; }
+  S.log.forEach(function(e){ if(e.li!==iA)return; e.li=iB; e.lift=B.name;
+    if(typeof e.key==='string'){ var q=e.key.split('|'); if(q.length>=5&&+q[1]===iA){ var ok=e.key; q[1]=String(iB); e.key=q.join('|'); if(e.id===ok)e.id=e.key; } } });
+  A.prog.tpl='off'; A.name='Développé couché prise serrée (rangé dans '+B.name+')';
+}
 function msp3Find(ns){ var l=ns.map(function(x){return x.toLowerCase();}); return S.lifts.filter(function(L){return l.indexOf(String(L.name).trim().toLowerCase())>=0;})[0]||null; }
 function msp3Install(){
   undoKeep('Programme Helms volume installé.');
@@ -8436,6 +8450,7 @@ function entryStats(e){
   dropsOf(e).forEach(function(a,st){ if(!a||e.sets[st]==null)return;   /* v168 : paliers du drop set, tonnage et reps seulement */
     a.forEach(function(d){ if(d&&d.reps>0){ dr+=d.reps; dton+=d.reps*((L.useBw?bwOf(e):0)+(+d.load||0)); } }); });
   var rm=null; try{ var p=predRM(L,e); if(p!=null)rm=p-eff(L,bwOf(e)); }catch(x){}
+  if(L.noRef&&!isU(L)&&!fmtOf(L))return {sets:sets,reps:reps+dr,ton:reps*sys+dton,rm:null};   /* v210 : un mouvement sans référence (accessoire installé) a ses reps et son tonnage */
   return isM(L)?{sets:sets,reps:0,ton:0,rm:null}:{sets:sets,reps:reps+dr,ton:reps*sys+dton,rm:rm,rs:rm==null?null:rm+(L.useBw?bwOf(e):0)};   /* lot 46 */   /* lot 66 (Q20) : rs = système */
 }
 function sessStats(w,lab){
@@ -8450,6 +8465,17 @@ function sessStats(w,lab){
     if(st.rs!=null&&(a.rs==null||st.rs>a.rs)){ a.rs=st.rs; a.rm=st.rm; }   /* lot 66 (Q20) : la meilleure en système */
   });
   if(!n)return null;
+  /* v210 (demande de Luka, 27/12) : tractions, dips et autres main lifts : les échauffements validés comptent dans le tonnage,
+     en charge système (PdC + lest). Validé = palier coché dans le single guidé, ou échauffement « fait » (Fait comme proposé, ajusté). */
+  order.forEach(function(li){ var L=S.lifts[li]; if(!L||!L.main)return;
+    var top=null; d.lines.forEach(function(x){ if(x.li===li&&x.load!=null&&(top==null||(x.tg==='single'&&top.tg!=='single')||(x.load>top.load&&top.tg!=='single')))top=x; });
+    if(!top)return;
+    var k=w+'|'+lab+BK()+'|'+li, wd=S.warmDay&&S.warmDay[k], sd=S.sdj&&S.sdj[k], st=wd||warmSteps(L,top.load), e0=entryOf(top.key), bw=L.useBw?(e0?bwOf(e0):S.bw):0, a=by[li];
+    a.wton=0; a.wreps=0;
+    (st||[]).forEach(function(z,q){ if(!(sd&&sd.w&&sd.w[q])&&!(wd&&!(sd&&sd.w&&Object.keys(sd.w).length)))return;
+      var r=+z.reps||0; if(r>0){ a.wreps+=r; a.wton+=r*(bw+(+z.load||0)); } });
+    a.ton+=a.wton;
+  });
   var tot={sets:0,reps:0,ton:0};
   order.forEach(function(li){var a=by[li]; tot.sets+=a.sets; tot.reps+=a.reps; tot.ton+=a.ton;});
   return {by:by,order:order,tot:tot};
@@ -8466,7 +8492,7 @@ function statsCard(w,lab){
     '<div class="scroll"><table class="stt"><thead><tr><th></th><th>séries</th><th>reps</th><th>tonnage</th>'+(prev?'<th>\u0394</th>':'')+'</tr></thead><tbody>';
   cur.order.forEach(function(li){
     var a=cur.by[li], b=prev&&prev.by[li];
-    h+='<tr><td><b class="n'+col(li)+'">'+esc(S.lifts[li].name)+'</b></td><td>'+a.sets+'</td><td>'+a.reps+'</td><td>'+F(Math.round(a.ton))+'</td>'+
+    h+='<tr><td><b class="n'+col(li)+'">'+esc(S.lifts[li].name)+'</b>'+(a.wton?'<br><span class="note">dont échauffement : '+a.wreps+' reps, '+F(Math.round(a.wton))+'</span>':'')+'</td><td>'+a.sets+'</td><td>'+a.reps+'</td><td>'+F(Math.round(a.ton))+'</td>'+
       (prev?delta(a.ton,b?b.ton:null):'')+'</tr>';
   });
   h+='<tr class="tot"><td>Total</td><td>'+cur.tot.sets+'</td><td>'+cur.tot.reps+'</td><td>'+F(Math.round(cur.tot.ton))+'</td>'+
@@ -8477,7 +8503,7 @@ function statsCard(w,lab){
   });
   if(rms.length)h+='<p class="note">1RM estimé du jour, en charge système (PdC + lest) : '+rms.join(' \u00b7 ')+'.</p>';   /* lot 66 (Q20) */
   return h+'<details><summary class="note">Ce que mesurent ces chiffres</summary><p class="note">Tonnage = reps comptées × charge système '+
-    '(poids de corps + lest ; lest seul si le poids du corps ne compte pas pour ce mouvement). Les reps ratées et les lignes sautées '+
+    '(poids de corps + lest ; lest seul si le poids du corps ne compte pas pour ce mouvement). Aux main lifts (tractions, dips), les échauffements validés (paliers cochés dans le single guidé, ou échauffement marqué fait) comptent dans le tonnage, pas dans les séries ni les reps. Les reps ratées et les lignes sautées '+
     'n\'entrent pas dans le compte ; après un échec sur le top set, les reps finies en fractionné ou en EMOM comptent. La comparaison porte sur la même séance la semaine précédente, ligne par mouvement. '+
     'Le 1RM estimé n\'apparaît que si la réserve est notée.</p></details></div>';
 }
