@@ -5710,6 +5710,7 @@ function afficher(vs, sortie) {
   let PALIER = null;
   { const mw = /[#&]w=([^&]+)/.exec(location.hash || ""), mr = /[#&]r=([^&]+)/.exec(location.hash || "");
     if (mw) PALIER = { l: +decodeURIComponent(mw[1]) || 0, r: mr ? decodeURIComponent(mr[1]) : "" }; }
+  addEventListener("hashchange", function () { location.reload(); });   // v208 : un autre lien « Analyser › » de l'app = page reprise de zéro
   const libS = function (s) { return (s.semaine ? "S" + s.semaine + " " : "") + s.label + " · " + frDate(s.date) + (s.fait ? " · enregistrée" : " · prévue"); };
   function seanceChoisie(r, date) {
     if (!r || selId === "") return null;   // "" = « Aucune » choisie
