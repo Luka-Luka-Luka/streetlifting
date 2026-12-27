@@ -1530,7 +1530,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v210';   /* lot 74 */
+var APPV='v211';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1744,7 +1744,7 @@ function load(){
       if(!v.lien||!v.lien.auto||v.lest_kg==null)return; var e=entryOf(v.lien.key);
       if(e&&e.load!=null&&Math.abs(+e.load-(+v.lest_kg))>1.25){ delete v.lien; S.m90n=(S.m90n||0)+1; } }); }
     if(!S.m205){ S.m205=1; try{ msp3V205(); }catch(_){} }   /* v205 */
-    if(!S.m209b){ S.m209b=1; try{ mig209Bench(); }catch(_){} }   /* v210 : développé couché prise serrée = SandBench Press */
+    try{ fix211Bench(); }catch(_){}   /* v211 : un seul mouvement « Développé couché prise serrée (banc sac de sable) », à chaque chargement (fusions comprises) */
     if(!S.m201){ S.m201=1; if((S.lifts||[]).some(function(L){return L.prog&&L.prog.tpl==='msp3-vol';}))(S.lifts||[]).forEach(function(L){ var P=L.prog; if(P&&P.tpl==='acc'&&P.accMode==='double'&&MSP3ACC.some(function(a){return a.n.concat([a.c]).map(function(x){return x.toLowerCase();}).indexOf(String(L.name).trim().toLowerCase())>=0;}))P.accMode='auto'; }); }   /* v201 */
     if(!S.m86){ if(!S.fold)S.fold={}; S.fold['c:cardrappel']=1; S.m86=1; }   /* lot 86 (T1) : le rappel part replié, une fois */
     if(!S.m85){ if(S.sep==='*')S.sep='×'; S.m85=1; }   /* lot 85 : × par défaut (réponses refonte du 16/10) */
@@ -3710,7 +3710,7 @@ function sglLines(L,i,w,lab,day,SG){
    e1RM de l'export du 20/12), accessoires en double progression, le reste « Ne pas programmer » (réglages gardés). Annulable. */
 var MSP3ACC=[
  {n:['zercher squat'],c:'Zercher Squat',bw:0,st:2.5,d:'J1',s:3,lo:6,hi:10,x:'2-3 en réserve · repos 1,5-2 min'},
- {n:['sandbench press','sand bench press','développé couché prise serrée','developpe couche prise serree','close grip bench'],c:'Développé couché prise serrée',bw:0,st:2.5,d:'J1',s:4,lo:8,hi:12,x:'1-2 en réserve · repos 1,5-2 min · superset avec le rowing buste penché · sur le banc en sac de sable (SandBench Press)'},
+ {n:['développé couché prise serrée (banc sac de sable)','sandbench press','sand bench press'],c:'Développé couché prise serrée (banc sac de sable)',bw:0,st:2.5,d:'J1',s:4,lo:8,hi:12,x:'1-2 en réserve · repos 1,5-2 min · superset avec le rowing buste penché · sur le banc en sac de sable'},
  {n:['rowing buste penché','rowing buste penche'],c:'Rowing buste penché',bw:0,st:2.5,d:'J1',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le développé couché prise serrée'},
  {n:['tractions prise large'],c:'Tractions prise large',bw:1,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'pronation, anneaux, prise large · viser 1 en réserve plutôt que 0 · repos 1,5-2 min · superset avec la poussée verticale'},
  {n:['écartés aux anneaux','ecartes aux anneaux','écartés anneaux'],c:'Écartés aux anneaux',bw:0,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min'},
@@ -3719,18 +3719,48 @@ var MSP3ACC=[
  {n:['développé militaire','developpe militaire','développé militaire à la barre'],c:'Développé militaire à la barre',bw:0,st:2.5,d:'J2',s:4,lo:8,hi:12,x:'1-2 en réserve · devant, à la barre · repos 1,5-2 min · superset avec les tractions prise large',v205:1},
  {n:['curl haltères','curl halteres'],c:'Curl haltères',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec l\'extension triceps'},
  {n:['dumbbell overhead triceps extension','extension triceps au-dessus de la tête'],c:'Extension triceps au-dessus de la tête',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le curl'}];
-/* v210 (Luka, 27/12) : le « Développé couché prise serrée » installé par le programme est son SandBench Press : une fois,
-   le programme passe sur SandBench Press et les séries notées sous l'autre nom y sont rangées. L'autre mouvement reste, vide et hors programme
-   (pas supprimé : supprimer décale les index des mouvements suivants, risqué pour la fusion entre appareils). */
-function mig209Bench(){
-  var nm=function(L){ return String(L&&L.name||'').trim().toLowerCase(); };
-  var iA=S.lifts.findIndex(function(L){ return nm(L)==='développé couché prise serrée'&&L.noRef; }), iB=S.lifts.findIndex(function(L){ return /^sand ?bench press$/.test(nm(L)); });
-  if(iA<0||iB<0)return;
-  var A=S.lifts[iA], B=S.lifts[iB];
-  if(A.prog&&A.prog.tpl!=='off'){ B.prog=JSON.parse(JSON.stringify(A.prog)); var ds=String(A.prog.desc||''); if(!/sac de sable/i.test(ds))B.prog.desc=(ds?ds+' · ':'')+'sur le banc en sac de sable (développé couché prise serrée du programme)'; }
-  S.log.forEach(function(e){ if(e.li!==iA)return; e.li=iB; e.lift=B.name;
-    if(typeof e.key==='string'){ var q=e.key.split('|'); if(q.length>=5&&+q[1]===iA){ var ok=e.key; q[1]=String(iB); e.key=q.join('|'); if(e.id===ok)e.id=e.key; } } });
-  A.prog.tpl='off'; A.name='Développé couché prise serrée (rangé dans '+B.name+')';
+/* v211 (Luka, 27/12) : un seul mouvement, « Développé couché prise serrée (banc sac de sable) » = l'ancien SandBench Press,
+   historique et programme compris. Répare aussi l'état laissé par la v210 (série du jour rangée sous une clé que la séance
+   figée S.pfix ne lisait plus) et ce qu'une fusion entre appareils ramènerait sous les anciens noms. Idempotent : à chaque chargement.
+   L'ancien mouvement vide devient « Développé couché prise serrée (vrai banc) », hors programme, pour un jour sur un vrai banc. */
+var BSS='Développé couché prise serrée (banc sac de sable)', BVB='Développé couché prise serrée (vrai banc)';
+function fix211Bench(){
+  var nm=function(L){ return String(L&&L.name||'').trim().toLowerCase(); }, T=-1, ch=false;
+  S.lifts.forEach(function(L,i){ if(T<0&&nm(L)===BSS.toLowerCase())T=i; });
+  if(T<0)S.lifts.forEach(function(L,i){ if(T<0&&/^sand ?bench press$/.test(nm(L)))T=i; });
+  if(T<0)return false;
+  var TL=S.lifts[T]; if(TL.name!==BSS){ TL.name=BSS; ch=true; }
+  var gone=function(id){ if(!S.suppr||typeof S.suppr!=='object')S.suppr={}; S.suppr[id]=Date.now(); };
+  S.lifts.forEach(function(X,xi){
+    if(xi===T)return; var n=nm(X), old=(n==='développé couché prise serrée'&&X.catId==='u179785564984131')||/^développé couché prise serrée \(rangé dans /.test(n), dup=/^sand ?bench press$/.test(n)||n===BSS.toLowerCase();
+    if(!old&&!dup)return;
+    if(X.prog&&X.prog.tpl&&X.prog.tpl!=='off'&&(!TL.prog||TL.prog.tpl==='off')){ TL.prog=JSON.parse(JSON.stringify(X.prog)); }
+    if(X.prog&&X.prog.tpl!=='off'){ X.prog.tpl='off'; ch=true; }
+    var rk=function(k){ if(typeof k!=='string')return k; var q=k.split('|'); if(q.length>=5&&/^[a-z]$/.test(q[0])&&+q[1]===xi){ q[1]=String(T); return q.join('|'); } return k; };
+    S.log=S.log.filter(function(e){ if(e.li!==xi)return true; ch=true;
+      var nk=rk(e.key), dupE=S.log.filter(function(f){ return f!==e&&f.li===T&&(f.key===nk||(f.date===e.date&&JSON.stringify(f.sets)===JSON.stringify(e.sets)&&+f.load===+e.load)); })[0];
+      if(dupE){ gone(e.key); return false; }
+      if(nk!==e.key)gone(e.key); if(e.id===e.key)e.id=nk; e.key=nk; e.li=T; e.lift=BSS; e.mt=Date.now()+1; return true; });
+    var fz=S.pfix&&S.pfix.fz; if(fz)Object.keys(fz).forEach(function(d){ (fz[d]||[]).forEach(function(x){ if(x&&x.li===xi){ x.li=T; x.name=BSS; x.key=rk(x.key); ch=true; } }); });
+    Object.keys(S.extra||{}).forEach(function(k){ (S.extra[k]||[]).forEach(function(x){ if(x.li===xi){ x.li=T; ch=true; } }); });
+    var nn=old&&!S.lifts.some(function(L){ return nm(L)===BVB.toLowerCase(); })?BVB:(old?BVB+' '+xi:BSS+' (doublon '+xi+')');
+    if(X.name!==nn){ X.name=nn; ch=true; }
+  });
+  /* séries du mouvement restées sous la clé d'un autre index (v210, fusion) : clé corrigée, ancienne clé marquée supprimée
+     pour qu'une fusion ne la ramène pas ; doublon exact retiré */
+  S.log=S.log.filter(function(e){ if(e.li!==T||typeof e.key!=='string')return true; var q=e.key.split('|');
+    if(!(q.length>=5&&/^[a-z]$/.test(q[0])&&/^\d+$/.test(q[1])&&+q[1]!==T))return true;
+    q[1]=String(T); var nk=q.join('|'), ok=e.key; ch=true;
+    var twin=S.log.filter(function(f){ return f!==e&&f.li===T&&(f.key===nk||(f.date===e.date&&JSON.stringify(f.sets)===JSON.stringify(e.sets)&&+f.load===+e.load)); })[0];
+    gone(ok); if(twin)return false;
+    if(e.id===e.key)e.id=nk; e.key=nk; e.mt=Date.now()+1; return true; });
+  /* l'historique porte le nouveau nom (séries notées, lignes ajoutées, séances figées) */
+  S.log.forEach(function(e){ if(e.li===T&&e.lift!==BSS){ e.lift=BSS; e.mt=Date.now(); ch=true; } });
+  Object.keys(S.extra||{}).forEach(function(k){ (S.extra[k]||[]).forEach(function(x){ if(x.li===T&&x.name!=null&&x.name!==BSS){ x.name=BSS; ch=true; } }); });
+  var fz2=S.pfix&&S.pfix.fz; if(fz2)Object.keys(fz2).forEach(function(d){ (fz2[d]||[]).forEach(function(x){ if(x&&x.li===T&&x.name!==BSS){ x.name=BSS; ch=true; } }); });
+  if(TL.prog){ var ds=String(TL.prog.desc||'').replace(/ · sur le banc en sac de sable \(développé couché prise serrée du programme\)/,''); if(!/sac de sable/i.test(ds))ds=(ds?ds+' · ':'')+'sur le banc en sac de sable'; if(ds!==TL.prog.desc){ TL.prog.desc=ds; ch=true; } }
+  if(ch){ REFC={}; }
+  return ch;
 }
 function msp3Find(ns){ var l=ns.map(function(x){return x.toLowerCase();}); return S.lifts.filter(function(L){return l.indexOf(String(L.name).trim().toLowerCase())>=0;})[0]||null; }
 function msp3Install(){
@@ -8608,9 +8638,11 @@ function syClone(x){ return JSON.parse(JSON.stringify(x)); }
 function syFusion(ro){   /* ro : contenu de GitHub ; rend {o, nRecu, nIci} */
   var lo=S, remoteNewer=(+ro.majAt||0)>(+lo.majAt||0);
   var base=syClone(remoteNewer?ro:lo), other=syClone(remoteNewer?lo:ro);
-  var nm=function(x){ return String(x==null?'':x).trim().toLowerCase(); }, by={};
+  var nm0=function(x){ return String(x==null?'':x).trim().toLowerCase(); }, by={};
+  /* v211 : les anciens noms du développé couché sur banc en sac de sable désignent le même mouvement d'un appareil à l'autre */
+  var nm=function(x){ var n=nm0(x); return (/^sand ?bench press$/.test(n)||n==='développé couché prise serrée'||/^développé couché prise serrée \((rangé dans |banc sac de sable)/.test(n))?'#bss':n; };
   if(!Array.isArray(base.lifts))base.lifts=[];
-  base.lifts.forEach(function(L,i){ if(L)by[nm(L.name)]=i; });
+  base.lifts.forEach(function(L,i){ if(!L)return; var k=nm(L.name); if(by[k]==null||nm0(L.name)===BSS.toLowerCase()||(L.prog&&L.prog.tpl!=='off'&&nm0(base.lifts[by[k]].name)!==BSS.toLowerCase()))by[k]=i; });
   var liMap=function(li){ var L=other.lifts&&other.lifts[li]; if(li==null||!L)return li;
     var i=by[nm(L.name)]; if(i==null){ base.lifts.push(syClone(L)); i=base.lifts.length-1; by[nm(L.name)]=i; } return i; };
   var sup={}, k;
