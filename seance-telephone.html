@@ -5705,6 +5705,11 @@ function afficher(vs, sortie) {
   { const m = /[#&]s=([^&]+)/.exec(location.hash || ""); if (m) selId = decodeURIComponent(m[1]); }   // lien « Analyser les vidéos de cette séance » de l'app
   // v186 : lien « Analyser les vidéos de dips » de l'app (#s=...&m=dips) : la page s'ouvre sur les dips
   if (/[#&]m=dips(&|$)/.test(location.hash || "")) { $("mouvement").value = "dips"; $("dipsreg").style.display = "grid"; }
+  // v206 : « Analyser › » d'un palier d'échauffement du single guidé (#s=...&w=lest&r=reps) : les vidéos choisies sont ce palier
+  // (type Échauffement, lest et reps remplis), aucune série de travail cochée ; le réglage reste modifiable.
+  let PALIER = null;
+  { const mw = /[#&]w=([^&]+)/.exec(location.hash || ""), mr = /[#&]r=([^&]+)/.exec(location.hash || "");
+    if (mw) PALIER = { l: +decodeURIComponent(mw[1]) || 0, r: mr ? decodeURIComponent(mr[1]) : "" }; }
   const libS = function (s) { return (s.semaine ? "S" + s.semaine + " " : "") + s.label + " · " + frDate(s.date) + (s.fait ? " · enregistrée" : " · prévue"); };
   function seanceChoisie(r, date) {
     if (!r || selId === "") return null;   // "" = « Aucune » choisie
@@ -5736,11 +5741,13 @@ function afficher(vs, sortie) {
     let r = null; try { r = lireResume(localStorage.getItem(CLE)); } catch (e) { r = null; }
     const dips = $("mouvement").value === "dips";   // v-dips : l'outil écrit aussi les séances de dips (r.dips)
     if (r && dips) r = Array.isArray(r.dips) ? { seances: r.dips } : null;
+    if (PALIER && !tapes.nech && nbLignes()) $("nech").value = String(Math.min(6, nbLignes()));   // v206
     const date = $("date").value, s = seanceChoisie(r, date), ne = +$("nech").value || 0;
     const choix = s ? (coches || choixDefaut(s, nbLignes() - ne)) : [];
     if (nbLignes()) menus(r, s, choix); else $("choixs").style.display = "none";
     const pr = s ? preRemplissage(s, nbLignes(), ne, choix) : null;
     if (pr) pr.nchoix = choix.length;
+    if (pr && PALIER && !tapes.nech) pr.lignes.forEach(function (l) { if (l && l.type_serie === "echauffement") { l.lest_kg = virg(PALIER.l); l.reps_annoncees = String(PALIER.r); } });   // v206
     liensLignes = pr ? pr.lignes.map(function (l) { return l && l.serie ? l.serie : null; }) : [];
     dernier = pr;   // lot 74 B
     if (pr) {
