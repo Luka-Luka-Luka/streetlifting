@@ -1530,7 +1530,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v205';   /* lot 74 */
+var APPV='v207';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -13146,7 +13146,8 @@ function vLastOk(v){ var o=vOk(v); return o.length?+o[o.length-1].vitesse_moy_ms
 function vLisible(v){ var e=lienEntry(v); return !v.variante&&!isWarm(v)&&!isFixe(v)&&!(e&&e.fin)&&vLastOk(v)!=null; }
 function vEchecs(mv){ return (S.velo||[]).filter(function(v){ return v.mouvement===mv&&vLisible(v)&&vRir(v)===0; }).map(vLastOk); }
 function vEchec(mv){
-  var xs=vEchecs(mv); if(xs.length<5)return {v:0.20,n:xs.length,pub:true};   /* v148, lot B Vitesse (questionnaire du 27/10) : la vôtre dès 5 séries à l'échec */
+  var xs=vEchecs(mv); if(xs.length<5)return mv==='tractions'?{v:0.20,n:xs.length,pub:true}:{v:null,n:xs.length,none:true};   /* v148, lot B Vitesse (questionnaire du 27/10) : la vôtre dès 5 séries à l'échec ;
+     v207 (27/12, Luka) : 0,20 publiée = 1RM aux tractions (Sánchez-Moreno 2017) ; aux autres mouvements (dips), aucun repère tant qu'il n'y a pas 5 séries notées 0 */
   var o=xs.slice().sort(function(a,b){return a-b;}), m=o.length>>1;
   return {v:o.length%2?o[m]:(o[m-1]+o[m])/2,n:xs.length,lo:o[0],hi:o[o.length-1]};   /* médiane : une série mal notée ne la tire pas */
 }
@@ -13883,7 +13884,7 @@ function vLinesSvg(items,mv){
   var col=items.map(function(o,i){return i;}).filter(function(i){return !items[i].faint&&vs[i].length;});
   var k=col.length?Math.min.apply(null,col.map(function(i){return vs[i].length;})):0;
   var nx=Math.max(2,Math.max.apply(null,vs.map(function(a){return a.length;}))), ec=vEchec(mv).v, mn=Math.min.apply(null,all), mx=Math.max.apply(null,all);
-  var se=mn<ec+0.10, lo=Math.min(mn,se?ec:mn)-0.03, hi=mx+0.03;
+  var se=ec!=null&&mn<ec+0.10, lo=Math.min(mn,se?ec:mn)-0.03, hi=mx+0.03;
   var W=340,H=170,ml=34,mr=54,mt=10,mb=24, X=function(i){ return ml+(W-ml-mr)*(i-1)/(nx-1); }, Y=function(y){ return mt+(H-mt-mb)*(hi-y)/(hi-lo); };
   var s='<svg class="vsprof" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vitesse de chaque rep, séries superposées">';
   if(k>=1)s+='<rect x="'+(X(1)-6).toFixed(1)+'" y="'+mt+'" width="'+(X(k)-X(1)+12).toFixed(1)+'" height="'+(H-mt-mb)+'" fill="var(--soft)"/>';
@@ -13954,7 +13955,7 @@ function vIsMax(G){   /* une seule série menée à l'échec : notée 0, AMRAP o
    (rep de l'AMRAP, après sa plus rapide, où la vitesse tombe à celle de la dernière rep de O) */
 function vResAmrap(O,X){
   var a=vOk(X.v).map(function(r){return +r.vitesse_moy_ms;}), N=a.length, ec=vEchec(X.mv);
-  if(!(vRir(X.v)===0||a[N-1]<=ec.v+0.05))return null;   /* il faut un vrai échec */
+  if(!(vRir(X.v)===0||ec.v!=null&&a[N-1]<=ec.v+0.05))return null;   /* il faut un vrai échec */
   var nO=vMoyA(O.sets.map(function(v){return vOk(v).length;})); if(nO>=N)return null;
   var t=vMoyA(O.sets.map(function(v){return vLastOk(v);})), p=a.indexOf(Math.max.apply(null,a)), pv=null;
   for(var j=p+1;j<N;j++){ if(a[j]<=t){ pv=(j-1)+(a[j-1]-t)/((a[j-1]-a[j])||1); break; } }
@@ -13965,7 +13966,7 @@ function vCmpSvg(G,R,k,ec,hist){   /* v185 (q. 7) : hist = les séances d'avant 
   hist=hist||[];
   var hv=hist.map(function(H){ return vGrpReps(H,vGrpNx(H)).filter(function(x){return x!=null;}); });
   var all=[]; hv.forEach(function(a){ a.forEach(function(x){ all.push(x); }); }); [G,R].forEach(function(g){ g.sets.forEach(function(v){ vOk(v).forEach(function(r){ all.push(+r.vitesse_moy_ms); }); }); });
-  var nx=Math.max.apply(null,[vGrpNx(G),vGrpNx(R),2].concat(hv.map(function(a){return a.length;}))), lo=Math.min(Math.min.apply(null,all),ec)-0.03, hi=Math.max.apply(null,all)+0.03;
+  var nx=Math.max.apply(null,[vGrpNx(G),vGrpNx(R),2].concat(hv.map(function(a){return a.length;}))), lo=Math.min(Math.min.apply(null,all),ec==null?9:ec)-0.03, hi=Math.max.apply(null,all)+0.03;
   var W=340,H=170,ml=34,mr=58,mt=10,mb=24, X=function(i){ return ml+(W-ml-mr)*(i-1)/(nx-1); }, Y=function(y){ return mt+(H-mt-mb)*(hi-y)/(hi-lo); };
   var s='<svg class="vsprof" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Vitesse de chaque rep, cette séance contre la séance d’avant à la même charge">';
   s+='<rect x="'+(X(1)-6).toFixed(1)+'" y="'+mt+'" width="'+(X(k)-X(1)+12).toFixed(1)+'" height="'+(H-mt-mb)+'" fill="var(--soft)"/>';
@@ -13973,8 +13974,8 @@ function vCmpSvg(G,R,k,ec,hist){   /* v185 (q. 7) : hist = les séances d'avant 
     s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".1"/><text x="'+(ml-4)+'" y="'+(+y+3.5)+'" text-anchor="end" class="lb">'+tickLab(g)+'</text>'; });
   for(var i=1;i<=nx;i++)s+='<text x="'+X(i).toFixed(1)+'" y="'+(H-mb+13)+'" text-anchor="middle" class="lb">'+i+'</text>';
   s+='<text x="'+(W-mr)+'" y="'+(H-1)+'" text-anchor="end" class="lb">rep</text>';
-  var ye=Y(ec).toFixed(1);
-  s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ye+'" y2="'+ye+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/><text x="'+(ml+3)+'" y="'+(+ye-4)+'" class="lb">échec '+v2(ec)+'</text>';
+  if(ec!=null){ var ye=Y(ec).toFixed(1);
+  s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+ye+'" y2="'+ye+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/><text x="'+(ml+3)+'" y="'+(+ye-4)+'" class="lb">échec '+v2(ec)+'</text>'; }
   var labs=[];   /* v195 : date et numéro de série au bout de chaque courbe */
   var line=function(v,col,w,r){ var o=vOk(v), pts=o.map(function(q,i){ return X(i+1).toFixed(1)+','+Y(+q.vitesse_moy_ms).toFixed(1); }).join(' ');
     if(o.length)labs.push({x:X(o.length)+5,y:Y(+o[o.length-1].vitesse_moy_ms)+3.5,t:vCmpLab(v),c:col});
@@ -14007,7 +14008,7 @@ function vCmpCard(G){
   var X=vGrpNx(G)>k?G:(vGrpNx(R)>k?R:null);
   if(X){ var xs=vGrpReps(X,vGrpNx(X)).slice(k).filter(function(x){return x!=null;}), last=xs[xs.length-1];
     h+='<dt>Au-delà <small>('+(X===G?'cette séance':'le '+perDs(R.date))+', reps '+(k+1)+' à '+vGrpNx(X)+')</small></dt><dd>'+v2(xs[0])+(xs.length>1?' → '+v2(last):'')+
-      (last<=ec+0.05&&X.sets.length===1?' <small>dernière rep à votre vitesse d’échec : série à l’échec</small>':'')+'</dd>'; }
+      (ec!=null&&last<=ec+0.05&&X.sets.length===1?' <small>dernière rep à votre vitesse d’échec : série à l’échec</small>':'')+'</dd>'; }
   var am=vIsMax(G)&&!vIsMax(R)?vResAmrap(R,G):(vIsMax(R)&&!vIsMax(G)?vResAmrap(G,R):null);
   if(am){ var O=vIsMax(G)?R:G, rd=function(x){ return F(Math.round(x*2)/2); };
     h+='<dt>Réserve '+(O===R?'le '+perDs(R.date):'cette séance')+'</dt><dd>notée <b>'+(am.note==null?'—':rd(am.note))+'</b> · d’après l’AMRAP à '+am.N+' reps : <b>'+rd(am.reps)+'</b> par les reps'+
@@ -14330,7 +14331,8 @@ function vsVerdict(v){
   if(le&&le.fin)return {t:'pause avant la dernière rep : pas lisible',c:''};
   if(vl==null)return {t:'—',c:''};
   var Z=vZone(v); if(Z)return {t:Z.t+' ('+Z.s+')',c:Z.c,Z:Z};   /* v196 */
-  var ec=vEchec(v.mouvement), b0=ec.v;   /* v148, lot B Vitesse : seuils comptés depuis votre vitesse d'échec (dès 5 séries notées 0), sinon 0,20 publiée : 0,25 et 0,33 d'avant */
+  var ec=vEchec(v.mouvement), b0=ec.v;
+  if(b0==null)return {t:'pas encore jugée : votre vitesse d’échec se construit (5 séries notées 0 ; '+ec.n+' pour l’instant)',c:''};   /* v148, lot B Vitesse : seuils comptés depuis votre vitesse d'échec (dès 5 séries notées 0), sinon 0,20 publiée : 0,25 et 0,33 d'avant */
   if(vl<=b0+0.05)return {t:'à l’échec ou presque',c:'vsbad'};
   if(vl<b0+0.13)return {t:'près de l’échec',c:'vswarn'};
   return {t:'il restait des reps',c:'vsok'};
@@ -14341,9 +14343,10 @@ function vsBars(v,hi){
   var o='<svg class="vsvb" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="vitesse de chaque rep">';
   niceTicks(0,hi,2).t.forEach(function(g){ if(g>hi+1e-9)return; var y=Y(g).toFixed(1);
     o+='<line x1="'+(x0-3)+'" x2="'+xr+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".12"/><text x="'+(x0-5)+'" y="'+(+y+3.5)+'" text-anchor="end" class="lb">'+tickLab(g)+'</text>'; });
-  var y2=Y(0.20).toFixed(1);
+  var EB=vEchec(v.mouvement);
+  if(EB.v!=null){ var y2=Y(EB.v).toFixed(1);   /* v207 : la vitesse d'échec du mouvement (0,20 publiée aux tractions avant 5 séries), aucune ligne sinon */
   o+='<line x1="'+x0+'" x2="'+xr+'" y1="'+y2+'" y2="'+y2+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/>'+
-     '<text x="'+(xr+3)+'" y="'+(+y2-1)+'" class="lb">1RM</text><text x="'+(xr+3)+'" y="'+(+y2+9)+'" class="lb">0,20</text>';
+     '<text x="'+(xr+3)+'" y="'+(+y2-1)+'" class="lb">'+(EB.pub?'1RM':'échec')+'</text><text x="'+(xr+3)+'" y="'+(+y2+9)+'" class="lb">'+v2(EB.v)+'</text>'; }
   R.forEach(function(r,i){
     var y=r.vitesse_moy_ms; if(y==null)return;
     var x=x0+i*bw+bw*.16, w=bw*.68, yy=Y(Math.max(0,Math.min(hi,y))), last=r===vOk(v).slice(-1)[0];   /* lot 121 */
@@ -14401,9 +14404,11 @@ function vsRow82(v){
   var le=lienEntry(v), pe=vPerte(v), vl=vLastOk(v), h='';
   if(false&&pe&&pe.p!=null&&!(le&&le.fin))h+='<dt>Perte de vitesse</dt><dd><b>'+F(Math.round(pe.p))+' %</b> <span class="muted">(meilleure rep '+v2(pe.b)+' → dernière '+v2(pe.z)+' m/s)</span></dd>';
   if(vLisible(v)){
-    var ec=vEchec(v.mouvement), d=vl-ec.v;
+    var ec=vEchec(v.mouvement), d=ec.v==null?null:vl-ec.v;
+    if(d==null)h+='<dt>Jusqu’à l’échec</dt><dd><span class="muted">pas encore de vitesse d’échec pour ce mouvement (5 séries notées 0 ; '+ec.n+' pour l’instant)</span></dd>';
+    else{
     var rf=ec.pub?'0,20 m/s (vitesse publiée du 1RM ; la vôtre dès 5 séries notées 0, '+ec.n+' pour l’instant)':'votre vitesse d’échec, '+v2(ec.v)+' m/s ('+ec.n+' séries notées 0)';
-    h+='<dt>Jusqu’à l’échec</dt><dd>'+(Math.abs(d)<0.005?'<b>0 m/s</b> <span class="muted">: à '+rf:'<b>'+(d>0?'+':'−')+v2(Math.abs(d))+' m/s</b> <span class="muted">'+(d>0?'au-dessus de ':'en dessous de ')+rf)+'</span></dd>';
+    h+='<dt>Jusqu’à l’échec</dt><dd>'+(Math.abs(d)<0.005?'<b>0 m/s</b> <span class="muted">: à '+rf:'<b>'+(d>0?'+':'−')+v2(Math.abs(d))+' m/s</b> <span class="muted">'+(d>0?'au-dessus de ':'en dessous de ')+rf)+'</span></dd>'; }
   }
   h+=vRepos(v);   /* lot 104 */
   var mi=vMiroir(v); if(mi)h+='<dt>Votre réserve</dt><dd>'+mi+'</dd>';
@@ -14446,8 +14451,8 @@ function vsSeance(){
     '<b>Loin de l’échec</b> (4 ou plus) : au-dessus de votre vitesse à 4 reps de l’échec, ou point dur à 0,12 m/s et plus sans passer sous 0,2. Entre les deux : 1 à 3 en réserve ; la vitesse ne sépare pas 1, 2 et 3 (0,02 m/s d’écart, autant que le bruit). '+
     'Votre note est affichée à côté, en orange si elle sort de la zone ; elle n’est jamais corrigée. Attention : l’échec peut tomber d’un coup, après une rep à 0,30-0,35. '+
     '<b>RPE selon la vitesse</b> (singles) : vitesse de la rep comparée à la 1re rep de vos séries notées 0 (≈ 0,02 m/s par rep en réserve), avec sa marge. <b>Jauge du jour</b> : moyenne de 2 reps d’échauffement à 25 kg, comparée à vos 8 jauges d’avant ; un écart de moins de 0,05 m/s n’est pas mesurable. '+
-    'Votre vitesse d’échec (ligne « Jusqu’à l’échec ») : la médiane de vos séries notées 0 dès 5 séries, sinon 0,20 m/s (Sánchez-Moreno 2017). <b>Forme du jour</b> : vitesse de la 1re rep comparée à votre droite charge-vitesse, tracée sur les séances d’avant celle-ci seulement ; '+
-    'un écart de moins de 0,07 m/s n’est pas mesurable (Weakley 2021), d’où la fourchette. Ligne rouge : 0,20 m/s. '+
+    'Votre vitesse d’échec (ligne « Jusqu’à l’échec ») : la médiane de vos séries notées 0 dès 5 séries ; avant, 0,20 m/s aux tractions (Sánchez-Moreno 2017) et rien aux dips, qui ont la leur à construire. <b>Forme du jour</b> : vitesse de la 1re rep comparée à votre droite charge-vitesse, tracée sur les séances d’avant celle-ci seulement ; '+
+    'un écart de moins de 0,07 m/s n’est pas mesurable (Weakley 2021), d’où la fourchette. Ligne rouge : votre vitesse d’échec (0,20 m/s aux tractions avant 5 séries ; aucune aux dips avant 5 séries). '+
     '<b>Perte de vitesse</b> : dans le détail d’une série seulement (elle ne dit pas votre réserve). <b>Jusqu’à l’échec</b> : vitesse de la dernière rep moins votre vitesse d’échec, '+
     'la même vitesse d’échec ; les m/s restent affichés. '+
     '<b>Votre réserve</b> : votre chiffre à côté de la vitesse, pour apprendre ; il n’est jamais corrigé. '+
@@ -14464,8 +14469,8 @@ function vsProfil(){
   var h='<div class="card" data-chk="vprofil"><div class="vtitle">Profil charge-vitesse'+chIB('vprofil')+'</div>'+
     (mvs.length>1?'<div class="row"><div class="field md"><label>Mouvement</label>'+vSel('cmv',mvs,U.cmv)+'</div></div>':'');
   if(!P)return h+'<p class="note">Il faut au moins 6 séries filmées sans variante, avec le PdC, pour tracer votre droite ('+pts.length+' pour l’instant).</p>'+cmp+'</div>';
-  var EC=vEchec(U.cmv), v0=EC.v, v0t=v2(v0)+' m/s';   /* v165 (fil Relentless 19/11, q6) : jusqu'à votre vitesse d'échec, 0,20 publiée tant qu'il y a moins de 5 séries notées 0 */
-  var x1=P.xAt(v0), xa=P.xAt(v0+0.05), xb=P.xAt(Math.max(0.05,v0-0.05)), ext=P.sur;
+  var EC=vEchec(U.cmv), ne=EC.v==null, v0=ne?0.20:EC.v, v0t=v2(v0)+' m/s';   /* v207 : sans vitesse d'échec (dips), ni ligne ni prolongation */   /* v165 (fil Relentless 19/11, q6) : jusqu'à votre vitesse d'échec, 0,20 publiée tant qu'il y a moins de 5 séries notées 0 */
+  var x1=P.xAt(v0), xa=P.xAt(v0+0.05), xb=P.xAt(Math.max(0.05,v0-0.05)), ext=P.sur&&!ne;
   var ys=pts.map(function(o){return o.y;});
   var xlo=Math.floor((P.x0-4)/5)*5, xhi=Math.ceil(((ext?Math.max(P.x9,x1):P.x9)+4)/5)*5, yhi=Math.max.apply(null,ys)*1.12;
   var W=340, H=210, ml=34, mr=8, mt=10, mb=26;
@@ -14477,7 +14482,7 @@ function vsProfil(){
     s+='<text x="'+X(g).toFixed(1)+'" y="'+(H-mb+13)+'" text-anchor="middle" class="lb">'+F(g)+'</text>'; });
   s+='<text x="'+(W-mr)+'" y="'+(H-2)+'" text-anchor="end" class="lb">charge totale, kg</text>';
   var y20=Y(v0).toFixed(1);
-  s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y20+'" y2="'+y20+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/>'+
+  if(!ne)s+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y20+'" y2="'+y20+'" stroke="var(--bad)" stroke-dasharray="4 3" opacity=".8"/>'+
      '<text x="'+(ml+3)+'" y="'+(+y20-4)+'" class="lb">1RM '+v0t+'</text>';
   s+='<line x1="'+X(P.x0).toFixed(1)+'" y1="'+Y(P.a+P.b*P.x0).toFixed(1)+'" x2="'+X(P.x9).toFixed(1)+'" y2="'+Y(P.a+P.b*P.x9).toFixed(1)+'" stroke="var(--ink)" stroke-width="1.6"/>';
   if(ext)s+='<line x1="'+X(P.x9).toFixed(1)+'" y1="'+Y(P.a+P.b*P.x9).toFixed(1)+'" x2="'+X(x1).toFixed(1)+'" y2="'+y20+'" stroke="var(--ink)" stroke-width="1.4" stroke-dasharray="3 3"/>'+
@@ -14499,6 +14504,7 @@ function vsProfil(){
     '<div class="vssub">De '+fr(xa)+' à '+fr(xb)+' kg selon que la vitesse du 1RM vaut '+v2(v0+0.05)+' ou '+v2(Math.max(0.05,v0-0.05))+' m/s'+
       (L&&L.useBw?', soit ≈ '+F(rnd(x1-S.bw,0.25))+' kg de lest au PdC courant ('+F(S.bw)+' kg)':'')+'.'+
       (rr?' Par les reps (1RM de Séance du jour) : ≈ '+fr(rr)+' kg.':'')+'</div>';
+  else if(ne)h+='<p class="vssub" style="margin:4px 0 0"><b style="color:var(--ink)">Pas de 1RM par la vitesse aux '+esc(U.cmv)+'</b> : votre vitesse d’échec se construit (5 séries notées 0, '+EC.n+' pour l’instant). La vitesse des tractions ne vaut pas ici.</p>';
   else h+='<p class="vssub" style="margin:4px 0 0"><b style="color:var(--ink)">Pas encore de 1RM par la vitesse.</b> Vos séries filmées vont de '+fr(P.x0)+' à '+fr(P.x9)+' kg : '+
       'trop proches les unes des autres pour prolonger la droite jusqu’à '+v0t+(P.r>-0.8?' (r = '+F(Math.round(P.r*100)/100)+')':'')+'. '+
       'La prolonger quand même donnerait de '+fr(xa)+' à '+fr(xb)+' kg : trop large pour servir.'+
@@ -14506,11 +14512,11 @@ function vsProfil(){
   var nal=pts.filter(function(o){return (o.v.alertes||[]).length;}).length;
   h+=s+'<p class="note">En bleu : la séance du '+frDate(U.date)+'.'+(nal?' En creux orange : '+nal+' série'+(nal>1?'s':'')+' dont la vidéo a une alerte (détail de la série), comptée'+(nal>1?'s':'')+' quand même.':'')+' '+P.n+' séries sans variante, r = '+F(Math.round(P.r*100)/100)+
       ', écart type autour de la droite '+F(Math.round(P.sd*1000)/1000)+' m/s.</p>'+
-    (ext?'':'<p class="note">Pour que la droite aille jusqu’au 1RM, filmez aussi des séries <b>plus légères</b> en tractions normales : les échauffements de la 1re séance du bloc (poids du corps, +10, +20, +30 kg). '+
+    (ext||ne?'':'<p class="note">Pour que la droite aille jusqu’au 1RM, filmez aussi des séries <b>plus légères</b> en tractions normales : les échauffements de la 1re séance du bloc (poids du corps, +10, +20, +30 kg). '+
       'Les tractions hautes et « haut et vite » sont des variantes : elles ne comptent pas.</p>')+
     '<p class="note chex">Un point par série filmée sans variante, échauffements compris : la vitesse moyenne de la 1re rep contre la charge totale (PdC du jour + lest). '+
-    'La droite est la vôtre. Prolongée jusqu’à '+(EC.pub?'0,20 m/s, la vitesse moyenne du 1RM aux tractions (Sánchez-Moreno 2017, 0,20 ± 0,05 m/s ; la vôtre dès 5 séries notées 0, '+EC.n+' pour l’instant)':'votre vitesse d’échec, '+v0t+' (médiane de la dernière rep de vos '+EC.n+' séries filmées notées 0 en réserve ; 0,20 ± 0,05 m/s en moyenne publiée, Sánchez-Moreno 2017)')+', elle donne un '+
-    '<b>second avis</b> sur le 1RM, moins fiable qu’un 1RM tiré des reps (Weakley 2021) ; il n’est montré que si la droite est nette (r ≤ −0,8) et couvre au moins 25 kg. '+
+    'La droite est la vôtre. '+(ne?'Aux '+esc(U.cmv)+', elle n’est pas prolongée tant que vous n’avez pas 5 séries notées 0 : leur vitesse d’échec dira jusqu’où ; la vitesse du 1RM des tractions ne vaut pas ici. ':'Prolongée jusqu’à '+(EC.pub?'0,20 m/s, la vitesse moyenne du 1RM aux tractions (Sánchez-Moreno 2017, 0,20 ± 0,05 m/s ; la vôtre dès 5 séries notées 0, '+EC.n+' pour l’instant)':'votre vitesse d’échec, '+v0t+' (médiane de la dernière rep de vos '+EC.n+' séries filmées notées 0 en réserve ; 0,20 ± 0,05 m/s en moyenne publiée, Sánchez-Moreno 2017)')+', elle donne un '+
+    '<b>second avis</b> sur le 1RM, moins fiable qu’un 1RM tiré des reps (Weakley 2021) ; il n’est montré que si la droite est nette (r ≤ −0,8) et couvre au moins 25 kg. ')+
     'Entre vos charges habituelles, la droite sert déjà : c’est elle qui dit, dans l’écran Séance, si la 1re rep était plus lente que d’habitude.</p>'+cmp+'</div>';
   return h;
 }
