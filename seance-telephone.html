@@ -4879,6 +4879,7 @@ function demuxerMaison(buf) {
       echelle: pt ? "pointage : marques du montant touchees, " + f1(reg.ecart) + " cm (" + Math.round(e.d) + " px)" + (fp ? ", facteur de profondeur " + arr(fp, 3) : "") : (echelleReprise ? "echelle de la seance du " + (av.date || "?") + (sansMarques ? " (marques du montant introuvables)" : " (marques lues : " + Math.round(e.d) + " px, ecartees)") : "marques orange du montant, " + f1(reg.ecart) + " cm (" + Math.round(e.d) + " px)") + (fp ? ", facteur de profondeur " + arr(fp, 3) : ""),
       px_par_cm_tour: arr(pxTour, 3), px_par_cm_tour_lu: sansMarques ? null : arr(e.pxcm, 3), echelle_reprise: echelleReprise, facteur_profondeur: fp ? arr(fp, 3) : null,
       echelle_epinglee: false, echelle_verifiee: !!fp, taux_detection: arr(suivi.taux, 3), analyse_le: analyseLe, reference: null,
+      methode_vitesse: "tranche " + TRANCHE0_CM + "-" + (TRANCHE0_CM + TRANCHE_CM) + " cm",   // v209 : absent avant
       trou_max_s: arr(suivi.trouMax / fps, 2), lissage_images: m.k, axe_montant: sansMarques ? null : { dx: arr(e.dx, 1), dy: arr(e.d, 1) } };   // v194 : null sans marques (v193 : NaN refuse par le fichier de seance)
     s.alertes = al;
     s.resume = resume(m.reps);

@@ -12988,7 +12988,8 @@ function veloTrim(d){
     lest_kg:d.lest_kg,poids_corps_kg:d.poids_corps_kg,charge_systeme_kg:d.charge_systeme_kg,
     semaine:d.semaine,seance:d.seance,type_serie:d.type_serie,variante:d.variante||null,reps_annoncees:d.reps_annoncees,
     px_cm:m.px_par_cm,echelle_epinglee:!!m.echelle_epinglee,
-    echelle_verifiee:(m.echelle_verifiee!==false),repere:m.repere,
+    echelle_verifiee:(m.echelle_verifiee!==false),repere:m.repere,methode_vitesse:m.methode_vitesse||null,   /* v209 : 'tranche 1-15 cm' (dips) ; absent = 10-90 % de la course */
+    
     qualite:m.qualite_suivi_med,taux:m.taux_detection,heure:d.heure||null,alertes:d.alertes||[],resume:d.resume||{},reps:reps,
     notes:(d.observations_manuelles||{}).notes||''};
 }
