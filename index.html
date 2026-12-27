@@ -1531,7 +1531,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v214';   /* lot 74 */
+var APPV='v215';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -7677,6 +7677,7 @@ function lineMarks(key){
   var ec=0;
   if(e&&e.valid)e.valid.forEach(function(a){(a||[]).forEach(function(c){if(c==='ko')ko++; if(c==='ec')ec++; if(c==='dt')dt++;});});
   if(veloOfKey(key).length)h+=' \ud83c\udfa5';
+  if(window.ESS&&ESS.on())h+=ESS.fleche(key);   /* v215 : essai Données */
   if(e&&dropAny(e))h+=' <span class="drp" title="'+esc('drop set : '+dropLine(e))+'">↘'+dropsOf(e).reduce(function(n,a){ return n+(a?a.length:0); },0)+'</span>';   /* v168 : court sur la ligne ; le détail dans la saisie et dans Données */
   if(failPend(key))h+=' <b title="décision d\'échec à confirmer" style="color:var(--warn)">\u26a0</b>';
   if(dt)h+=' '+VJ.dt.e+dt; if(ko)h+=' '+VJ.ko.e+ko; if(ec)h+=' '+VJ.ec.e+ec;
@@ -7953,7 +7954,7 @@ function vidSummary(key){
       F(q.v_moy_rep1)+' \u2192 '+F(q.v_moy_derniere)+' m/s</b>'+(function(){ var Z=vZone(v), R=vRpeSingle(v); return (R?' · RPE selon la vitesse '+vRpeTxt(R):Z&&!(lienEntry(v)&&lienEntry(v).fin)?' · <b class="'+Z.c+'">'+Z.t+'</b> ('+Z.s+')':''); })()+'. '+   /* v196 : zone au lieu du % de perte */
       '<button class="linkbtn" data-vgo="'+esc(v.id)+'">Voir l\'analyse</button>'+
       (vMiroir(v)?'<br>'+vMiroir(v)+'. <span class="muted">Un repère pour apprendre : votre chiffre reste le vôtre.</span>':'')+'</div>';   /* lot 82 (A1) */
-  }).join('');
+  }).join('')+(window.ESS&&ESS.on()?ESS.vidLine(key):'');   /* v215 */
 }
 function findLine(key){
   for(var i=0;i<PLAN.length;i++)for(var j=0;j<PLAN[i].days.length;j++){
@@ -15087,6 +15088,329 @@ if(DKQ){
   new MutationObserver(function(ms){ ms.forEach(function(m){ [].forEach.call(m.addedNodes,function(n){ if(n.nodeType===1)scan(n); }); }); })
     .observe(document.body,{childList:true,subtree:true});
   window.ftOpen=open;
+})();
+</script>
+<!-- ===== v215 ESSAI Données (27/12/2026, fil « Auditer et améliorer l'onglet Données ») : bloc en fin d'index.html, bouton OUI/NON en haut de Données.
+     Rien n'est écrit dans les données : lecture seule. Bouton « Essai : OUI/NON » pour comparer avec l'onglet actuel. ===== -->
+<style>
+#p-data.ess>*:not(#ess):not(#essbar){display:none!important}
+#essbar{display:flex;justify-content:flex-end;margin:0 0 8px}
+#ess .tabs{display:flex;gap:6px;margin:0 0 12px;flex-wrap:wrap}
+#ess .tabs .pill{flex:1 1 0;min-width:0;text-align:center;padding-left:4px;padding-right:4px}
+#ess .q{margin:0 0 4px;font-size:13px;opacity:.75}
+#ess .big{font-size:26px;font-weight:700;line-height:1.15}
+#ess .vd{font-weight:600;margin:4px 0 2px}
+#ess .kv{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;margin:6px 0}
+#ess .kv>span:nth-child(odd){opacity:.7}
+#ess .ok{color:var(--ok,#2e7d32)} #ess .warn{color:var(--warn,#c0392b)} #ess .gr{opacity:.65}
+#ess details>summary{cursor:pointer;color:var(--a1);padding:6px 0;min-height:32px}
+#ess .row2{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#ess .sess{border-top:1px solid rgba(127,127,127,.25);padding:8px 0}
+#ess .cmp{font-size:14px;margin:2px 0 6px 0;padding-left:10px;border-left:3px solid rgba(127,127,127,.35)}
+#ess svg{width:100%;height:auto;display:block;margin:6px 0}
+#ess .leg{font-size:12px;opacity:.7}
+#ess .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:15px;margin-right:4px}
+#ess .chip.ok{background:rgba(46,160,67,.18);color:#2ea043} #ess .chip.warn{background:rgba(230,120,40,.2);color:#e67828} #ess .chip.gr{background:rgba(127,127,127,.18);opacity:1}
+#ess .gauge{position:relative;height:34px;margin:10px 0 18px}
+#ess .gauge .tr{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(230,120,40,.6),rgba(230,120,40,.15) 33%,rgba(127,127,127,.25) 33%,rgba(127,127,127,.25) 67%,rgba(46,160,67,.15) 67%,rgba(46,160,67,.6))}
+#ess .gauge .rf{position:absolute;top:6px;width:2px;height:22px;background:currentColor;opacity:.6;transform:translateX(-1px)}
+#ess .gauge .pt{position:absolute;top:9px;width:16px;height:16px;border-radius:50%;transform:translateX(-8px);border:2px solid rgba(0,0,0,.35)}
+#ess .gauge .lb{position:absolute;top:30px;font-size:11px;opacity:.7;transform:translateX(-50%);white-space:nowrap}
+#ess .vit{margin:8px 0} #ess .hv svg{margin:4px 0 10px}
+#ess .wk{display:flex;gap:3px;margin:8px 0} #ess .wk span{flex:1;height:10px;border-radius:3px;background:rgba(127,127,127,.25)} #ess .wk span.f{background:var(--a1)} #ess .wk span.p{background:var(--a2)}
+</style>
+<script>
+(function(){
+var ON=true; try{ ON=localStorage.getItem('cp-essai-donnees')!=='0'; }catch(e){}
+var TAB='resume', PIC0='2027-01-31', PIC1='2027-02-07', DAY=864e5, MARGE_V=0.06;
+function today(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function addD(iso,n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function dCourt(iso){ var a=String(iso).split('-'); return (+a[2])+'/'+(+a[1]); }
+function dJour(iso){ var j=['dim','lun','mar','mer','jeu','ven','sam'][new Date(iso+'T12:00:00').getDay()]; return j+' '+dCourt(iso); }
+function signe(x){ return (x>0?'+':x<0?'−':'')+F(Math.abs(Math.round(x*4)/4)); }
+function mains(){ var r=[]; ['pullup','dip'].forEach(function(c){ S.lifts.forEach(function(L,i){ if(L.catId===c&&r.indexOf(i)<0)r.push(i); }); }); return r.slice(0,2); }
+function from8(){ return addD(today(),-56); }
+/* e1RM en lest d'aujourd'hui ; mesurable = moins de 3 reps en réserve (règle de Records) */
+function pts(i,d0){ var L=S.lifts[i], E=eff(L); return rmSeries(i).filter(function(p){ return !d0||p.date>=d0; }).map(function(p){ return {date:p.date,e:p.e,l:p.rm-E,rm:p.rm,mes:(+p.e.rir||0)<3}; }); }
+function refL(i){ var L=S.lifts[i]; return rmOf(L)-eff(L); }
+function unRep(i){ var L=S.lifts[i]; return rmOf(L)*L.k; }   /* ce que vaut 1 rep de réserve mal estimée, en kg */
+function verdict(d,u){ var a=Math.abs(d)/u; return a<1?{t:'dans la marge',c:'gr'}:(a<2?{t:'à confirmer',c:''}:{t:'net',c:d>0?'ok':'warn'}); }
+function serieTxt(e){ var s=e.sets||[]; var same=s.length>1&&s.every(function(x){return x===s[0];});
+  return loadLab(S.lifts[e.li],e.load)+' kg × '+(same?s[0]+' × '+s.length+' séries':s.join('/')); }
+function resTxt(e){ return e.rir==null?'':(+e.rir?' · '+F(e.rir)+' en réserve':' · à l’échec'); }
+function vRep1(v){ var o=vOk(v); return o.length?+o[0].vitesse_moy_ms:null; }
+function vOfE(e){ return veloOfKey(e.key).filter(function(v){ return !isWarm(v); })[0]||null; }
+function meth(v){ return String(v.methode_vitesse||'')+'|'+String(v.repere||''); }
+function vAvant(e,v0){ /* dernière série filmée du même mouvement, à ±1,25 kg, avant ce jour */
+  return (S.velo||[]).filter(function(v){ return v.li===e.li&&!isWarm(v)&&(!v0||meth(v)===meth(v0))&&String(v.date)<String(e.date)&&Math.abs((+v.lest_kg||0)-(+e.load||0))<=1.25&&vRep1(v)!=null; })
+    .sort(function(a,b){ return String(b.date).localeCompare(String(a.date))||String(b.heure||'').localeCompare(String(a.heure||'')); })[0]||null; }
+function eAvant(e){ return (S.log||[]).filter(function(x){ return x.li===e.li&&x!==e&&x.state!=='skip'&&x.load!=null&&x.sets&&x.sets.length&&String(x.date)<String(e.date)&&
+    Math.abs((+x.load)-(+e.load))<=1.25&&['top','back','work','amrap','pr','var','extra','acc'].indexOf(x.role)>=0; })
+    .sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); })[0]||null; }
+function jaugeDu(i,date){ var mv=S.lifts[i].catId==='dip'?'dips':'tractions';
+  var t=(S.velo||[]).filter(function(v){ return v.mouvement===mv&&v.date===date&&vJauge(v); })[0]; if(!t)return null;
+  var pv=(S.velo||[]).filter(function(v){ return v.mouvement===mv&&vJauge(v)&&meth(v)===meth(t)&&String(v.date)<String(date); }).sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
+  var seen={}; pv=pv.filter(function(v){ if(seen[v.date])return false; seen[v.date]=1; return true; }).slice(0,8);
+  var x=vJaugeVal(t); if(pv.length<3)return {x:x,n:pv.length};
+  var m=vMoyA(pv.map(vJaugeVal)); return {x:x,m:m,d:x-m,n:pv.length}; }
+/* la comparaison automatique d'une série : même charge (±1,25 kg) la dernière fois, reps et vitesse */
+function compare(e){
+  var o={lignes:[],bas:0,haut:0}, p=eAvant(e), v=vOfE(e), pv=v&&vAvant(e,v);
+  if(p){ var r=(e.sets||[]).reduce(function(a,b){return a+(+b||0);},0), rp=p.sets.reduce(function(a,b){return a+(+b||0);},0);
+    o.lignes.push('Dernière fois '+(Math.abs((+p.load)-(+e.load))<0.01?'à cette charge':'à une charge proche')+' ('+dCourt(p.date)+') : '+esc(serieTxt(p))+esc(resTxt(p))); }
+  else o.lignes.push('<span class="gr">Première fois à cette charge (±1,25 kg).</span>');
+  if(v&&vRep1(v)!=null){
+    if(pv){ var d=vRep1(v)-vRep1(pv), k=Math.abs(d)<MARGE_V?'pareil (dans la marge)':(d<0?'<b class="warn">plus lent</b>':'<b class="ok">plus rapide</b>');
+      if(Math.abs(d)>=MARGE_V){ if(d<0)o.bas=1; else o.haut=1; }
+      o.lignes.push('1re rep : '+v2(vRep1(v))+' m/s contre '+v2(vRep1(pv))+' le '+dCourt(pv.date)+' à '+F(+pv.lest_kg)+' kg : '+k); }
+    else o.lignes.push('1re rep : '+v2(vRep1(v))+' m/s <span class="gr">(pas d’autre vidéo à cette charge, mesurée de la même façon)</span>');
+  }
+  return o;
+}
+function spark(i,d0,W){
+  var P=pts(i,d0), R=refL(i); if(!P.length)return '';
+  W=W||320; var H=120,mx=30,my=14;
+  var T=function(s){ return new Date(s+'T12:00:00').getTime(); }, x0=T(d0||P[0].date), x1=T(today()); if(x1<=x0)x1=x0+DAY;
+  var ys=P.map(function(p){return p.l;}).concat([R]), y0=Math.min.apply(null,ys)-2, y1=Math.max.apply(null,ys)+2;
+  var X=function(t){ return mx+(t-x0)/(x1-x0)*(W-mx-6); }, Y=function(v){ return H-my-(v-y0)/(y1-y0)*(H-my-8); };
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Force estimée en lest">';
+  s+='<line x1="'+mx+'" x2="'+(W-6)+'" y1="'+Y(R).toFixed(1)+'" y2="'+Y(R).toFixed(1)+'" stroke="var(--a2)" stroke-dasharray="4 3"/>';
+  s+='<text x="'+(W-6)+'" y="'+(Y(R)-4).toFixed(1)+'" font-size="10" text-anchor="end" fill="currentColor" opacity=".7">référence '+F(Math.round(R*4)/4)+'</text>';
+  var M=P.filter(function(p){return p.mes;}); if(M.length>1){ var dd=''; M.forEach(function(p,j){ dd+=(j?'L':'M')+X(T(p.date)).toFixed(1)+' '+Y(p.l).toFixed(1)+' '; }); s+='<path d="'+dd+'" fill="none" stroke="var(--a1)" stroke-width="1.6"/>'; }
+  P.forEach(function(p){ var cx=X(T(p.date)).toFixed(1), cy=Y(p.l).toFixed(1);
+    s+=p.mes?'<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="var(--a1)"/>':'<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="none" stroke="currentColor" opacity=".45"/>'; });
+  s+='<text x="2" y="'+(Y(y1-2)+4).toFixed(1)+'" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y1-2))+'</text><text x="2" y="'+(Y(y0+2)).toFixed(1)+'" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y0+2))+'</text>';
+  s+='<text x="'+mx+'" y="'+(H-2)+'" font-size="10" fill="currentColor" opacity=".6">'+dCourt(d0||P[0].date)+'</text><text x="'+(W-6)+'" y="'+(H-2)+'" font-size="10" text-anchor="end" fill="currentColor" opacity=".6">aujourd’hui</text>';
+  return s+'</svg><p class="leg">kg de lest à 1 rep (estimé) · point plein : mesurable (moins de 3 en réserve) · point vide : trop loin de l’échec, non mesurable · tirets : votre référence</p>';
+}
+/* ---------- essai 3 : les données entre elles (27/12) ---------- */
+var C_OK='#2ea043', C_GR='#8a8f98', C_WA='#e67828';
+var FLAG=/malade|fi[eè]vre|fatigu|peu dormi|mal dormi|peu mang|crev[ée]|bless/i;
+function flagDay(date){ var t=(S.log||[]).filter(function(e){ return e.date===date; }).map(function(e){ return (e.note||'')+' '+(e.setNotes||[]).join(' '); }).join(' '); var m=t.match(FLAG); return m?m[0].toLowerCase():null; }
+function vSets(i){ var o=[]; (S.velo||[]).forEach(function(v){ if(v.li!==i||v.variante||isWarm(v)||isFixe(v))return; var x=vRep1(v); if(x==null)return;
+    var e=lienEntry(v), s=(v.lien&&v.lien.set)||0, reps=null, rir=null;
+    if(e&&e.sets&&e.sets.length&&e.state!=='skip'){ var k=Math.min(s,e.sets.length-1); reps=+e.sets[k]; var rr=e.rirs; rir=(rr&&rr[k]!=null)?+rr[k]:(k===e.sets.length-1&&e.rir!=null?+e.rir:null); if(Math.abs(vOk(v).length-reps)>1)reps=null; }
+    o.push({v:v,e:e,date:String(v.date),x:x,reps:reps,rir:rir,n:vOk(v).length,sys:(+v.poids_corps_kg>0?(+v.poids_corps_kg)*RC:eff(S.lifts[i],bwEst(String(v.date))))+(+v.lest_kg||0)}); });
+  return o; }
+/* vitesse de la rep 1 = a + b × (reps restantes après elle), ajustée sur VOS séries d'avant (2 reps et plus, réserve notée ≤ 3) */
+function vModel(i,date){ var P=vSets(i).filter(function(p){ return p.date<date&&p.reps>=2&&p.rir!=null&&p.rir<=3; }); if(P.length<15)return null;
+  var xs=P.map(function(p){return p.reps+p.rir-1;}), ys=P.map(function(p){return p.x;}), mx=vMoyA(xs), my=vMoyA(ys), sxx=0, sxy=0;
+  xs.forEach(function(x,j){ sxx+=(x-mx)*(x-mx); sxy+=(x-mx)*(ys[j]-my); }); if(!sxx)return null; var b=sxy/sxx; return b>0?{a:my-b*mx,b:b,n:P.length}:null; }
+function kVit(p,M){ return (p.x-M.a)/M.b; }
+function estVit(i){ var L=S.lifts[i], d0=from8(), A=vSets(i).filter(function(p){ return p.date>=d0; }); if(!A.length)return null;
+  var ds=A.map(function(p){return p.date;}).filter(function(x,j,z){return z.indexOf(x)===j;}).sort().reverse(), first=null;
+  for(var j=0;j<ds.length;j++){ var dl=ds[j], p=A.filter(function(q){return q.date===dl;}).sort(function(a,b){return b.sys-a.sys;})[0], M=vModel(i,dl);
+    if(!M)return {date:dl,non:'pas encore assez de séries filmées pour ce mouvement (15 séries de 2 reps et plus, avec réserve notée)'};
+    var k=kVit(p,M); if(k<1){ if(!first)first='série du '+dCourt(dl)+' trop proche du maximum pour la méthode (vérifiée de 1 à 12 reps restantes) : estimation précédente affichée'; continue; }
+    var est=p.sys*(1+L.k*Math.min(12,k)), prev=pts(i).filter(function(q){ return q.mes&&q.date<dl; }).pop(); if(!prev)continue;
+    return {date:dl,p:p,k:k,est:est,base:prev.rm,bl:(est+prev.rm)/2,E:eff(L),skip:first}; }
+  return first?{non:first}:null; }
+/* forme du jour : chaque donnée vote (−1 / 0 / +1) */
+function formeJour(d){ var ms=mains(), sig=[];
+  ms.forEach(function(i){ var nm=S.lifts[i].name, J=jaugeDu(i,d);
+    if(J&&J.m!=null)sig.push({t:nm+' · jauge d’échauffement',s:Math.abs(J.d)<0.05?0:(J.d>0?1:-1),x:v2(J.x)+' m/s, habituellement '+v2(J.m)});
+    (S.log||[]).filter(function(e){ return e.li===i&&e.date===d&&e.state!=='skip'&&e.sets&&e.sets.length; }).forEach(function(e){
+      var v=vOfE(e); if(!v||vRep1(v)==null)return; var pv=vAvant(e,v);
+      if(pv){ var dd=vRep1(v)-vRep1(pv); sig.push({t:nm+' · 1re rep à '+F(e.load)+' kg',s:Math.abs(dd)<MARGE_V?0:(dd>0?1:-1),x:v2(vRep1(v))+' contre '+v2(vRep1(pv))+' m/s le '+dCourt(pv.date)}); }
+      var M=vModel(i,d), p=vSets(i).filter(function(q){return q.v===v;})[0];
+      if(M&&p&&p.rir!=null&&p.reps!=null){ var k=kVit(p,M); if(k>=1){ var rv=k-(p.reps-1), df=rv-p.rir; sig.push({t:nm+' · réserve notée contre vitesse',s:Math.abs(df)<1.5?0:(df<0?-1:1),x:'notée '+F(p.rir)+', selon la vitesse '+F(Math.round(Math.max(0,rv)*2)/2)}); } }
+      var cr=(vOk(v)[0]||{}).course_cm; if(cr){ var cs=(S.velo||[]).filter(function(w){ return w.li===i&&!w.variante&&String(w.date)<d; }).map(function(w){ return (vOk(w)[0]||{}).course_cm; }).filter(Boolean).slice(-30).sort(function(a,b){return a-b;});
+        if(cs.length>=8){ var m=cs[cs.length>>1], r=cr/m-1; if(Math.abs(r)>=0.1)sig.push({t:nm+' · amplitude de la 1re rep',s:r>0?1:-1,x:F(Math.round(cr))+' cm, habituellement '+F(Math.round(m))+' cm'}); } }
+    }); });
+  var sc=sig.reduce(function(a,b){return a+b.s;},0), neg=sig.filter(function(x){return x.s<0;}).length, pos=sig.filter(function(x){return x.s>0;}).length;
+  var v=!sig.length?{t:'non lue',c:'gr'}:(neg&&!pos?{t:'en dessous d’habitude',c:'warn'}:(pos&&!neg?{t:'au-dessus d’habitude',c:'ok'}:(sc<=-2?{t:'plutôt en dessous',c:'warn'}:(sc>=2?{t:'plutôt au-dessus',c:'ok'}:{t:neg||pos?'mitigée':'normale',c:neg||pos?'gr':'ok'}))));
+  return {sig:sig,v:v,sc:sc,flag:flagDay(d)}; }
+function dot(s){ return '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:'+(s>0?C_OK:s<0?C_WA:C_GR)+'"></span>'; }
+function sigList(F_){ return F_.sig.map(function(x){ return '<div style="margin:3px 0">'+dot(x.s)+'<b>'+esc(x.t)+'</b> <span class="gr">'+esc(x.x)+'</span></div>'; }).join('')||'<p class="note">Rien de filmé ce jour-là.</p>'; }
+/* calibrage : réserve notée contre réserve selon la vitesse */
+function calib(i,d0){ var out=[]; vSets(i).forEach(function(p){ if(p.date<d0||p.rir==null||p.reps==null||p.reps<1)return; var M=vModel(i,p.date); if(!M)return; var k=kVit(p,M); if(k<1)return; out.push({date:p.date,d:(k-(p.reps-1))-p.rir,p:p}); }); return out; }
+function calibCard(i,d0){ var C=calib(i,d0); if(C.length<3)return '';
+  var W=320,H=120,mx=26,T=function(s){return new Date(s+'T12:00:00').getTime();}, x0=T(d0||C[0].date), x1=T(today()), X=function(t){ return mx+(t-x0)/((x1-x0)||1)*(W-mx-6); }, Y=function(v){ return 60-Math.max(-4,Math.min(4,v))*12; };
+  var s='<svg viewBox="0 0 '+W+' '+H+'"><rect x="'+mx+'" y="'+Y(1.5)+'" width="'+(W-mx-6)+'" height="'+(Y(-1.5)-Y(1.5))+'" fill="rgba(127,127,127,.15)"/><line x1="'+mx+'" x2="'+(W-6)+'" y1="60" y2="60" stroke="currentColor" opacity=".4"/>'+
+    '<text x="2" y="'+(Y(3)+3)+'" font-size="10" fill="currentColor" opacity=".6">+3</text><text x="2" y="'+(Y(-3)+3)+'" font-size="10" fill="currentColor" opacity=".6">−3</text>';
+  C.forEach(function(c){ s+='<circle cx="'+X(T(c.date)).toFixed(1)+'" cy="'+Y(c.d).toFixed(1)+'" r="3.5" fill="'+(Math.abs(c.d)<1.5?C_GR:(c.d<0?C_WA:C_OK))+'"'+(flagDay(c.date)?' stroke="currentColor"':'')+'/>'; });
+  s+='</svg>'; var m=vMoyA(C.map(function(c){return c.d;}));
+  return '<div class="sess"><b>Votre ressenti contre la vitesse</b><p class="vd">'+(Math.abs(m)<0.5?'<span class="chip ok">bien calé</span>en moyenne, votre réserve notée colle à la vitesse':(m<0?'<span class="chip warn">optimiste</span>en moyenne, la vitesse dit '+F(Math.round(-m*2)/2)+' rep de réserve de moins que vous':'<span class="chip ok">prudent</span>en moyenne, la vitesse dit '+F(Math.round(m*2)/2)+' rep de réserve de plus que vous'))+'</p>'+s+
+    '<p class="leg">Un point par série filmée : au-dessus de la ligne, il vous restait plus que noté ; en dessous, moins. Bande grise : ±1,5 rep, la précision de la méthode (vos données, 27/12).</p></div>'; }
+/* PdC sous la courbe de force, même axe des dates */
+function pdcStrip(d0){ var a=trend(pdcSeries()).filter(function(x){ return !d0||x.d>=d0; }); if(a.length<2)return '';
+  var W=320,H=56,mx=30,T=function(s){return new Date(s+'T12:00:00').getTime();}, x0=T(d0||a[0].d), x1=T(today()), ys=a.map(function(x){return x.t;}), y0=Math.min.apply(null,ys)-.2, y1=Math.max.apply(null,ys)+.2,
+    X=function(t){ return mx+(t-x0)/((x1-x0)||1)*(W-mx-6); }, Y=function(v){ return H-8-(v-y0)/(y1-y0)*(H-16); }, dd='';
+  a.forEach(function(x,j){ dd+=(j?'L':'M')+X(T(x.d)).toFixed(1)+' '+Y(x.t).toFixed(1)+' '; });
+  return '<svg viewBox="0 0 '+W+' '+H+'" aria-label="Poids de corps"><path d="'+dd+'" fill="none" stroke="'+C_GR+'" stroke-width="2"/><text x="2" y="12" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y1*10)/10)+'</text><text x="2" y="'+(H-6)+'" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y0*10)/10)+'</text></svg><p class="leg">dessous : votre PdC (tendance), sur les mêmes dates</p>'; }
+/* volume de la semaine contre forme (jauge des tractions) */
+function lundi(iso){ var d=new Date(iso+'T12:00:00'), w=(d.getDay()+6)%7; return addD(iso,-w); }
+function volCard(){ var ms=mains(), W={}, l0=lundi(from8());
+  for(var k=0;k<9;k++)W[addD(l0,7*k)]={n:0,j:[]};
+  (S.log||[]).forEach(function(e){ if(ms.indexOf(e.li)<0||e.state==='skip'||!e.sets||!e.date||e.date<l0||e.role==='deload')return; var w=W[lundi(e.date)]; if(w)w.n+=e.sets.length; });
+  (S.velo||[]).forEach(function(v){ if(v.mouvement!=='tractions'||!vJauge(v)||String(v.date)<l0)return; var w=W[lundi(String(v.date))]; if(w)w.j.push(vJaugeVal(v)); });
+  var ks=Object.keys(W).sort(), mxn=Math.max.apply(null,ks.map(function(k){return W[k].n;}).concat([1])), jv=[]; ks.forEach(function(k){ if(W[k].j.length)jv.push(vMoyA(W[k].j)); }); var jm=jv.length?vMoyA(jv):null;
+  var h='<div class="sess"><b>Volume de la semaine contre forme</b><p class="leg" style="margin:2px 0 6px">barres : séries de tractions et de dips · pastille : jauge d’échauffement des tractions de la semaine</p>';
+  ks.forEach(function(k){ var w=W[k], j=w.j.length?vMoyA(w.j):null, c=j==null||jm==null?null:(Math.abs(j-jm)<0.05?C_GR:(j>jm?C_OK:C_WA));
+    h+='<div style="display:grid;grid-template-columns:3.2em minmax(0,1fr) 4.6em;gap:6px;align-items:center;margin:3px 0"><span class="gr" style="font-size:12px">'+dCourt(k)+'</span><span style="height:12px;border-radius:3px;background:var(--a1);opacity:.75;width:'+(w.n/mxn*100).toFixed(0)+'%"></span><span style="font-size:12px">'+(j==null?'<span class="gr">—</span>':dot(c==C_OK?1:c==C_WA?-1:0)+v2(j))+'</span></div>'; });
+  return h+'</div>'; }
+/* jauge : moyennes avec et sans les jours particuliers */
+function jaugeMoy(){ var A=(S.velo||[]).filter(function(v){ return v.mouvement==='tractions'&&vJauge(v)&&String(v.date)>=from8(); }); if(A.length<2)return '';
+  var all=vMoyA(A.map(vJaugeVal)), B=A.filter(function(v){ return !flagDay(String(v.date)); }), sans=B.length?vMoyA(B.map(vJaugeVal)):null, nf=A.length-B.length;
+  return '<div class="sess"><b>Jours particuliers</b><p class="note">Jauge des tractions sur 8 semaines : <b>'+v2(all)+' m/s</b> avec tous les jours'+(nf?', <b>'+v2(sans)+' m/s</b> sans les '+nf+' jour'+(nf>1?'s':'')+' marqué'+(nf>1?'s':'')+' (malade, fatigué…). Les deux sont gardées : à vous de voir laquelle vous parle.':' ; aucun jour marqué sur la période.')+'</p><p class="leg">Un jour est marqué quand une note de la séance dit malade, fatigué, peu dormi, peu mangé… Il reste dans toutes les courbes, avec un contour.</p></div>'; }
+/* calendrier des 8 semaines, coloré par la forme */
+function calendrier(){ var l0=lundi(from8()), t=today(), by={}; (S.log||[]).forEach(function(e){ if(e.date>=l0&&e.state!=='skip'&&e.sets&&e.sets.length)by[e.date]=1; });
+  var h='<div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:6px 0">'+['L','M','M','J','V','S','D'].map(function(x){ return '<span class="gr" style="font-size:11px;text-align:center">'+x+'</span>'; }).join('');
+  for(var d=l0;d<=t;d=addD(d,1)){ var c='rgba(127,127,127,.08)', lab=''; if(by[d]){ var Fj=formeJour(d); c=Fj.v.c==='ok'?C_OK:Fj.v.c==='warn'?C_WA:(Fj.sig.length?C_GR:'rgba(127,127,127,.35)'); lab=Fj.flag?'⚑':''; }
+    h+='<span title="'+dJour(d)+'" style="aspect-ratio:1;border-radius:4px;background:'+c+';font-size:11px;display:flex;align-items:center;justify-content:center;color:#fff">'+(lab||(d===t?'•':''))+'</span>'; }
+  return h+'</div><p class="leg"><span style="color:'+C_OK+'">■</span> forme au-dessus · <span style="color:'+C_GR+'">■</span> normale ou mitigée · <span style="color:'+C_WA+'">■</span> en dessous · gris pâle : séance non filmée · ⚑ jour marqué</p>'; }
+function fleche(c){ return c.bas?'<b style="color:'+C_WA+'">▼</b>':(c.haut?'<b style="color:'+C_OK+'">▲</b>':''); }
+function estBlock(i){ var R=estVit(i); if(!R)return '';
+  if(R.non)return '<div class="sess" style="border-top:0"><b>Force du jour par la vitesse</b> <span class="chip gr" style="font-size:12px">essai</span><p class="note">'+esc(R.non)+'.</p></div>';
+  var L=S.lifts[i], lst=function(x){ return F(Math.round((x-R.E)*4)/4); }, d=R.bl-rmOf(L);
+  return '<div class="sess" style="border-top:0"><b>Force du jour par la vitesse</b> <span class="chip gr" style="font-size:12px">essai</span>'+
+    '<div class="big" style="font-size:22px">≈ '+lst(R.bl)+' kg <span style="font-size:14px" class="gr">± 3 kg · '+dCourt(R.date)+'</span></div>'+
+    '<p class="note">Mélange de deux estimations à parts égales : la vitesse de la 1re rep de votre série la plus lourde ('+F(+R.p.v.lest_kg)+' kg, '+v2(R.p.x)+' m/s → '+F(Math.round(R.k*2)/2)+' reps restantes, soit '+lst(R.est)+' kg) et votre dernière mesure ('+lst(R.base)+' kg).</p>'+
+    (R.skip?'<p class="note gr">'+esc(R.skip)+'.</p>':'')+'<details><summary>Fiabilité ›</summary><p class="note">Vérifié le 27/12 sur vos 17 séances de tractions à 0-1 en réserve : erreur moyenne <b>2,8 kg</b> avec ce mélange, contre 4,0 kg avec la vitesse seule et 4,1 kg en reprenant la dernière mesure. Le profil charge-vitesse du jour (méthode de Metric VBT) se trompait de 19 kg en moyenne sur vos séances : vos charges du jour sont trop proches les unes des autres pour le prolonger jusqu’au maximum (la revue de 2022 sur ces méthodes trouve aussi de fortes surestimations). Peu de séances : chiffre à revoir au fil des blocs. Pas encore assez de dips filmés.</p></details></div>'; }
+/* ---------- 1. Résumé : quatre réponses ---------- */
+function gauge(d,u){ var x=Math.max(-3,Math.min(3,d/u)), pc=function(z){ return (50+z/3*50).toFixed(1)+'%'; }, col=Math.abs(d)/u<1?'#8a8f98':(d>0?'#2ea043':'#e67828');
+  return '<div class="gauge" aria-hidden="true"><div class="tr"></div><div class="rf" style="left:50%"></div><div class="pt" style="left:'+pc(x)+';background:'+col+'"></div>'+
+    '<span class="lb" style="left:8%">−'+F(Math.round(u*3))+' kg</span><span class="lb" style="left:50%">référence</span><span class="lb" style="left:92%">+'+F(Math.round(u*3))+' kg</span></div>'; }
+function forceCard(i){
+  var L=S.lifts[i], R=refL(i), r=refOf(L), u=unRep(i), P=pts(i,from8()), M=P.filter(function(p){return p.mes;}), last=P[P.length-1], lm=M[M.length-1];
+  var bid=+S.blockId||1, prev=pts(i).filter(function(p){ return p.mes&&blockOfEntry(p.e)===bid-1; }).sort(function(a,b){return b.l-a.l;})[0];
+  var h='<div class="sess"><div class="row2"><b>'+esc(L.name)+'</b><span class="gr">'+(lm?dCourt(lm.date):'')+'</span></div>';
+  if(lm){ var d=lm.l-R, V=verdict(d,u);
+    h+='<p class="q" style="margin:4px 0 0">1RM estimé, en lest</p><div class="big">'+F(Math.round(lm.l*4)/4)+' kg '+(Math.abs(d)<0.13?'<span style="font-size:15px;font-weight:600" class="gr">= référence</span>':'<span style="font-size:15px;font-weight:600" class="'+V.c+'">'+signe(d)+' kg</span>')+'</div>';
+    h+=gauge(d,u); if(Math.abs(d)<0.13)h+='<p class="vd"><span class="chip gr">= référence</span>votre dernière mesure est votre référence actuelle.</p>'; else h+='<p class="vd"><span class="chip '+(Math.abs(d)/u<1?'gr':(d>0?'ok':'warn'))+'">'+(Math.abs(d)/u<1?'stable':(d>0?'en hausse':'en baisse'))+'</span>par rapport à la référence ('+F(Math.round(R*4)/4)+' kg) : '+(Math.abs(d)/u<1?'au niveau, l’écart est dans la marge':(d>0?'au-dessus':'en dessous')+', '+V.t)+'.</p>'; }
+  else h+='<p class="vd">Aucune série mesurable sur 8 semaines : la force ne peut pas être estimée.</p>';
+  if(last&&!last.mes)h+='<p class="note">Dernière séance ('+dCourt(last.date)+', '+esc(serieTxt(last.e))+esc(resTxt(last.e))+') : trop loin de l’échec pour mesurer la force. Elle ne compte pas ici.</p>';
+  h+='<details><summary>Pourquoi ›</summary><div class="kv">'+
+    '<span>Référence</span><span>'+F(r.load)+' kg × '+r.reps+(+r.rir?' à '+F(r.rir)+' en réserve':' à l’échec')+(r.date?' ('+frDate(r.date)+')':'')+'</span>'+
+    (lm?'<span>Dernière mesure</span><span>'+esc(serieTxt(lm.e))+esc(resTxt(lm.e))+', PdC '+F(bwOf(lm.e))+' kg</span>':'')+
+    (prev?'<span>Bloc précédent</span><span>meilleur '+F(Math.round(prev.l*4)/4)+' kg ('+dCourt(prev.date)+')</span>':'')+
+    '<span>Marge</span><span>1 rep de réserve mal estimée ≈ '+F(Math.round(u*10)/10)+' kg : sous cet écart, rien n’a changé ; de 1 à 2 fois, à confirmer ; au-delà, net.</span>'+
+    (lm?'<span>Force relative</span><span>'+F(Math.round(lm.rm/bwOf(lm.e)*100)/100)+' × votre PdC (charge système du 1RM estimé / PdC du jour)</span>':'')+'<span>En kg système</span><span>'+(lm?F(Math.round(lm.rm*10)/10)+' kg (PdC + lest), référence '+F(Math.round(rmOf(L)*10)/10)+' kg. Les calculs se font toujours en charge système ; seul l’affichage est en lest.':'')+'</span>'+
+    '</div></details>'+spark(i,from8())+estBlock(i)+'</div>';
+  return h;
+}
+function mvOf(i){ var v=(S.velo||[]).filter(function(x){return x.li===i&&x.mouvement;})[0]; return v?v.mouvement:(S.lifts[i].catId==='dip'?'dips':'tractions'); }
+function vitesseDu(i,date,full){ try{
+  var mv=mvOf(i), l=(S.velo||[]).filter(function(v){return v.date===date&&v.mouvement===mv;}).sort(vSortN), work=l.filter(function(v){return !isWarm(v)&&!isFixe(v);});
+  if(!work.length)return '';
+  var h='';
+  if(full){ var P=vsFitPts(vsPts(mv).filter(function(o){ return String(o.v.date)<String(date); })), mx=0.6;
+    l.forEach(function(v){ v.reps.forEach(function(r){ if(r.vitesse_moy_ms!=null&&r.vitesse_moy_ms*1.15>mx)mx=r.vitesse_moy_ms*1.15; }); });
+    h+=work.map(function(v){ return vsRow(v,P,mx)+'<div class="hv">'+veloRepsSvg(v)+veloSvg(v)+'</div>'; }).join(''); }
+  else { var tp=work.slice().sort(function(a,b){ return (+b.charge_systeme_kg||0)-(+a.charge_systeme_kg||0); })[0]; h+='<div class="hv">'+veloRepsSvg(tp)+veloSvg(tp)+'</div>'; }
+  var g=vGrpDay(mv,date); if(g.length)h+=g.map(vCmpCard).join('');
+  return '<div class="vit">'+h+'</div>'; }catch(err){ return '<p class="note">Graphique de vitesse indisponible : '+esc(err.message)+'</p>'; } }
+function lastDay(){ var ms=mains(), d=null; (S.log||[]).forEach(function(e){ if(ms.indexOf(e.li)>=0&&e.state!=='skip'&&e.sets&&e.sets.length&&e.role!=='deload'&&(!d||e.date>d))d=e.date; }); return d; }
+function seanceCard(){
+  var d=lastDay(); if(!d)return '<p class="note">Aucune séance.</p>';
+  var ms=mains(), bas=0, haut=0, det='', vus=0;
+  ms.forEach(function(i){
+    var es=(S.log||[]).filter(function(e){ return e.li===i&&e.date===d&&e.state!=='skip'&&e.sets&&e.sets.length; }); if(!es.length)return;
+    var J=jaugeDu(i,d);
+    det+='<p style="margin:8px 0 2px"><b>'+esc(S.lifts[i].name)+'</b></p>';
+    if(J&&J.m!=null){ var k=Math.abs(J.d)<0.05?'habituelle':(J.d<0?'<b class="warn">en dessous d’habitude</b>':'<b class="ok">au-dessus d’habitude</b>'); if(Math.abs(J.d)>=0.05){ if(J.d<0)bas++; else haut++; } vus++;
+      det+='<p class="cmp">Jauge d’échauffement : '+v2(J.x)+' m/s, '+k+' (moyenne '+v2(J.m)+')</p>'; }
+    es.forEach(function(e){ var c=compare(e); bas+=c.bas; haut+=c.haut; if(vOfE(e))vus++;
+      det+='<p style="margin:4px 0 0">'+esc(serieTxt(e))+esc(resTxt(e))+'</p><div class="cmp">'+c.lignes.join('<br>')+'</div>'; });
+  });
+  var vd=!vus?'<span class="chip gr">non lue</span>rien de filmé':(bas&&!haut?'<span class="chip warn">en dessous d’habitude</span>'+bas+' signe'+(bas>1?'s':'')+' de vitesse plus basse':(haut&&!bas?'<span class="chip ok">au-dessus d’habitude</span>vitesse plus haute':(bas&&haut?'<span class="chip gr">mitigée</span>des signes dans les deux sens':'<span class="chip ok">normale</span>vitesses habituelles')));
+  var FJ=formeJour(d); vd='<span class="chip '+FJ.v.c+'">'+FJ.v.t+'</span>'+(FJ.flag?' ⚑ <span class="gr">noté : '+esc(FJ.flag)+'</span>':'');
+  var gr='<div style="margin:6px 0 4px">'+sigList(FJ)+'</div>'+ms.map(function(i){ var x=vitesseDu(i,d,false); return x?'<p style="margin:10px 0 0"><b>'+esc(S.lifts[i].name)+'</b></p>'+x:''; }).join('');
+  return '<div class="row2"><b>'+dJour(d)+'</b></div><p class="vd" style="font-size:17px">'+vd+'</p>'+gr+'<p class="note">La forme du jour ne change pas votre référence : un mauvais jour se lit ici, pas dans la force.</p><details><summary>Pourquoi ›</summary>'+det+'<p class="leg">Vitesse : un écart de moins de '+v2(MARGE_V)+' m/s sur la 1re rep (0,05 pour la jauge) est dans la marge de mesure.</p></details>';
+}
+function pdcSeries(){ var by={}; (S.log||[]).forEach(function(e){ if(hasBw(e)&&e.date)by[e.date]=+e.bw; }); Object.keys(S.pesees||{}).forEach(function(k){ var v=S.pesees[k]; if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&+v>0&&by[k]==null)by[k]=+v; });
+  return Object.keys(by).sort().map(function(k){ return {d:k,v:by[k]}; }); }
+function trend(a){ var t=null,p=null,o=[]; a.forEach(function(x){ if(t==null)t=x.v; else { var n=Math.max(1,Math.round((new Date(x.d)-new Date(p))/DAY)); t+= (1-Math.pow(0.9,n))*(x.v-t); } p=x.d; o.push({d:x.d,v:x.v,t:t}); }); return o; }
+function pdcCard(full){
+  var a=trend(pdcSeries()); if(!a.length)return '<p class="note">Aucune pesée.</p>';
+  var z=a[a.length-1], d0=from8(), b=a.filter(function(x){return x.d<=d0;}).pop()||a[0], d=z.t-b.t;
+  var h='<div class="big">'+F(Math.round(z.t*10)/10)+' kg <span style="font-size:15px;font-weight:600">'+signe(Math.round(d*10)/10)+' kg en 8 semaines</span></div><p class="note">Tendance (dernière pesée : '+F(z.v)+' kg le '+dCourt(z.d)+'). C’est le PdC qui entre dans les calculs de charge.</p>';
+  if(full){ var P=a.filter(function(x){return x.d>=d0;}); if(P.length>1){ var W=320,H=110,mx=30,T=function(s){return new Date(s+'T12:00:00').getTime();},x0=T(P[0].d),x1=T(P[P.length-1].d)||x0+1,
+      ys=P.map(function(x){return x.v;}),y0=Math.min.apply(null,ys)-.3,y1=Math.max.apply(null,ys)+.3,X=function(t){return mx+(t-x0)/((x1-x0)||1)*(W-mx-6);},Y=function(v){return H-14-(v-y0)/(y1-y0)*(H-22);};
+      var s='<svg viewBox="0 0 '+W+' '+H+'">', dd=''; P.forEach(function(x,j){ s+='<circle cx="'+X(T(x.d)).toFixed(1)+'" cy="'+Y(x.v).toFixed(1)+'" r="2.5" fill="currentColor" opacity=".4"/>'; dd+=(j?'L':'M')+X(T(x.d)).toFixed(1)+' '+Y(x.t).toFixed(1)+' '; });
+      s+='<path d="'+dd+'" fill="none" stroke="var(--a1)" stroke-width="2"/><text x="2" y="12" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y1*10)/10)+'</text><text x="2" y="'+(H-14)+'" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y0*10)/10)+'</text></svg><p class="leg">points : pesées · trait : tendance</p>';
+      h+=s; }
+    if(full==='court')return h;
+    h+='<details><summary>Toutes les pesées des 8 semaines ›</summary>'+a.filter(function(x){return x.d>=d0;}).reverse().map(function(x){ return '<div class="row2"><span>'+dJour(x.d)+'</span><span>'+F(x.v)+' kg</span></div>'; }).join('')+'</details>';
+    h+='<p class="note">Ajouter une pesée hors séance : touchez Essai NON, rubrique Pesées (inchangé dans l’essai).</p>'; }
+  return h;
+}
+function resume(){
+  var n=Math.ceil((new Date(PIC0+'T12:00:00')-new Date(today()+'T12:00:00'))/(7*DAY));
+  var h='<div class="card"><p class="q">Suis-je plus fort ?</p>'+mains().map(forceCard).join('')+'</div>';
+  h+='<div class="card"><p class="q">Où j’en suis avant le pic ?</p><div class="big">'+(n>0?'Dans '+n+' semaine'+(n>1?'s':''):'Cette semaine')+'</div>'+(function(){ var d0=S.start||today(), tot=Math.max(1,Math.ceil((new Date(PIC0+'T12:00:00')-new Date(d0+'T12:00:00'))/(7*DAY))), f=Math.min(tot,Math.max(0,tot-n)), z=''; for(var k=0;k<tot;k++)z+='<span class="'+(k<f?'f':(k===f?'p':''))+'"></span>'; return '<div class="wk" aria-hidden="true">'+z+'</div><p class="leg">une case par semaine, du début du bloc ('+dCourt(d0)+') au test</p>'; })()+'<p class="note">Test du 1RM entre le '+frDate(PIC0)+' et le '+frDate(PIC1)+'. Pour le battre, la référence à dépasser est indiquée sous chaque mouvement ci-dessus.</p></div>';
+  h+='<div class="card"><p class="q">Ma dernière séance était-elle normale ?</p>'+seanceCard()+'</div>';
+  h+='<div class="card"><p class="q">Où en est mon poids ?</p>'+pdcCard('court')+'</div>';
+  return h;
+}
+/* ---------- 2. Progrès ---------- */
+function records(i){ var L=S.lifts[i], best={};
+  (S.log||[]).forEach(function(e){ if(e.li!==i||e.state==='skip'||e.load==null||!e.sets||serieTrichee(e)||tpOutE(e)||e.role==='deload')return; var bw=bwOf(e);
+    e.sets.forEach(function(r){ r=+r; if(!(r>0)||r>12)return; var sys=bw+(+e.load); if(!best[r]||sys>best[r].sys+1e-9)best[r]={sys:sys,e:e,bw:bw}; }); });
+  var ks=Object.keys(best).map(Number).sort(function(a,b){return a-b;}); ks=ks.filter(function(r){ return !ks.some(function(q){ return q>r&&best[q].sys>=best[r].sys-1e-9; }); }); if(!ks.length)return '';
+  return '<details><summary>Records par nombre de reps ›</summary>'+ks.map(function(r){ var b=best[r], eq=b.sys-S.bw;
+    return '<div class="row2"><span>'+r+' rep'+(r>1?'s':'')+'</span><span><b>'+F(b.e.load)+' kg</b> <span class="gr">'+dCourt(b.e.date)+(Math.abs(b.bw-S.bw)>=0.5?' · PdC '+F(Math.round(b.bw*10)/10)+' (≈ '+F(Math.round(eq*4)/4)+' kg aujourd’hui)':'')+'</span></span></div>'; }).join('')+
+    '<p class="leg">Lest réellement soulevé. Un nombre de reps n’apparaît pas quand une série plus longue a été faite plus lourd. Entre parenthèses, le lest équivalent à votre PdC d’aujourd’hui ('+F(S.bw)+' kg) quand le PdC du jour différait d’un demi-kilo ou plus.</p></details>'; }
+var PER='8';
+function progres(){
+  var d0=PER==='8'?from8():(PER==='26'?addD(today(),-182):null);
+  var h='<div class="card"><div class="tabs">'+[['8','8 semaines'],['26','6 mois'],['all','Tout']].map(function(p){ return '<button type="button" class="pill" data-essper="'+p[0]+'" aria-pressed="'+(PER===p[0])+'">'+p[1]+'</button>'; }).join('')+'</div></div>';
+  mains().forEach(function(i){ var L=S.lifts[i], R=refL(i), P=pts(i,d0), M=P.filter(function(p){return p.mes;}), best=M.slice().sort(function(a,b){return b.l-a.l;})[0];
+    h+='<div class="card"><h2>'+esc(L.name)+'</h2>'+spark(i,d0||(P[0]&&P[0].date))+pdcStrip(d0||(P[0]&&P[0].date))+
+      '<div class="kv"><span>Référence</span><span><b>'+F(Math.round(R*4)/4)+' kg</b></span>'+
+      (best?'<span>Meilleure mesure</span><span><b>'+F(Math.round(best.l*4)/4)+' kg</b> ('+dCourt(best.date)+', '+esc(serieTxt(best.e))+esc(resTxt(best.e))+')</span>':'')+
+      '<span>Séries mesurables</span><span>'+M.length+' sur '+P.length+'</span></div>'+calibCard(i,d0||'0000')+records(i)+'</div>'; });
+  h+='<div class="card">'+volCard()+jaugeMoy()+'</div>';
+  return h;
+}
+/* ---------- 3. Séances ---------- */
+var NS=10;
+function seances(){
+  var d0=from8(), by={}; (S.log||[]).forEach(function(e){ if(e.date>=d0&&e.state!=='skip'&&e.sets&&e.sets.length&&e.load!=null)(by[e.date]=by[e.date]||[]).push(e); });
+  var ds=Object.keys(by).sort().reverse(), ms=mains();
+  var h='<div class="card"><p class="note" style="margin-top:0">Vos séances des 8 dernières semaines. Touchez-en une : chaque série est comparée d’elle-même à la dernière fois à la même charge.</p>'+calendrier();
+  ds.slice(0,NS).forEach(function(d,k){ var es=by[d].slice().sort(function(a,b){ return (ms.indexOf(a.li)<0)-(ms.indexOf(b.li)<0); }), e0=es[0];
+    var top=es.filter(function(e){ return ms.indexOf(e.li)>=0&&e.role!=='back'; }).map(function(e){ return esc(S.lifts[e.li].name.split(' ')[0])+' '+F(e.load)+'×'+(e.sets.length>1?e.sets[0]+'×'+e.sets.length:e.sets[0])+' '+fleche(compare(e)); }).join(' · ')+(flagDay(d)?' ⚑':'');
+    h+='<details class="sess"'+(k===0?' open':'')+'><summary><span class="row2" style="display:inline-flex;width:calc(100% - 20px)"><span><b>'+dJour(d)+'</b> <span class="gr">'+(e0.week?'S'+e0.week+' ':'')+(e0.day||'')+'</span></span><span>'+top+'</span></span></summary>';
+    es.forEach(function(e){ var mm=ms.indexOf(e.li)>=0;
+      h+='<p style="margin:6px 0 0"><b>'+esc(S.lifts[e.li].name)+'</b> '+esc(serieTxt(e))+esc(resTxt(e))+(e.state==='miss'?' <span class="warn">raté</span>':'')+'</p>';
+      if(mm){ var c=compare(e); h+='<div class="cmp">'+c.lignes.join('<br>')+'</div>'; }
+      if(e.note)h+='<p class="note" style="margin:2px 0">« '+esc(e.note)+' »</p>'; });
+    h+=ms.map(function(i){ var x=vitesseDu(i,d,true); return x?'<p style="margin:10px 0 0"><b>Vitesse · '+esc(S.lifts[i].name)+'</b></p>'+x:''; }).join('');
+    h+='</details>'; });
+  if(ds.length>NS)h+='<button type="button" class="act ghost mini" id="essplus">'+(ds.length-NS)+' séances plus anciennes</button>';
+  h+='</div><div class="card"><h2>Outils de vitesse</h2><p class="note">Profil de vitesse, comparaison libre de séries, réglages et analyses en attente : dans l’onglet actuel.</p><button type="button" class="act ghost mini" id="essvelo">Ouvrir les outils de vitesse</button></div>';
+  return h;
+}
+function render(){
+  var pg=document.getElementById('p-data'); if(!pg)return;
+  var bar=document.getElementById('essbar'); if(!bar){ bar=document.createElement('div'); bar.id='essbar'; pg.insertBefore(bar,pg.firstChild); }
+  bar.innerHTML='<button type="button" class="act ghost mini" id="esstog">Essai Données et séance : '+(ON?'OUI':'NON')+'</button>';
+  var box=document.getElementById('ess'); if(!box){ box=document.createElement('div'); box.id='ess'; bar.after(box); }
+  pg.classList.toggle('ess',ON); if(!ON){ box.innerHTML=''; return; }
+  var T=[['resume','Résumé'],['progres','Progrès'],['seances','Séances'],['corps','Corps']];
+  var h='<div class="tabs">'+T.map(function(t){ return '<button type="button" class="pill" data-esstab="'+t[0]+'" aria-pressed="'+(TAB===t[0])+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  try{ h+=TAB==='resume'?resume():TAB==='progres'?progres():TAB==='seances'?seances():'<div class="card"><p class="q">Poids de corps</p>'+pdcCard(true)+'</div>'; }
+  catch(err){ h+='<p class="note">Erreur de l’essai : '+esc(err.message)+'</p>'; }
+  h+='<div class="card"><p class="note" style="margin:0">Personnes, sauvegarde, GitHub et propositions de Claude iront dans ⚙ (pour l’essai : touchez Essai NON, elles sont en bas de l’onglet actuel).</p></div>';
+  box.innerHTML=h;
+}
+document.addEventListener('click',function(ev){ var t=ev.target.closest&&ev.target.closest('button,[data-p]'); if(!t)return;
+  if(t.id==='esstog'){ ON=!ON; try{ localStorage.setItem('cp-essai-donnees',ON?'1':'0'); }catch(e){} render(); try{ renderToday(); }catch(e){} return; }
+  if(t.dataset.esstab){ TAB=t.dataset.esstab; render(); window.scrollTo(0,0); return; }
+  if(t.dataset.essper){ PER=t.dataset.essper; render(); return; }
+  if(t.id==='essplus'){ NS+=10; render(); return; }
+  if(t.id==='essvelo'){ ON=false; render(); var b=document.querySelector('#dtabs [data-dvg="vitesse"]'); if(b)b.click(); return; }
+  if(t.getAttribute('data-p')==='data')setTimeout(render,0);
+},false);
+/* v215 : la Séance du jour suit le même bouton (flèche après 🎥, ligne de comparaison sous la vidéo) */
+window.ESS={on:function(){ return ON; },
+  fleche:function(key){ try{ var e=entryOf(key); if(!e||e.load==null||mains().indexOf(e.li)<0||!e.date)return ''; var f=fleche(compare(e)); return f?' '+f:''; }catch(err){ return ''; } },
+  vidLine:function(key){ try{ var e=entryOf(key); if(!e||e.load==null||!e.date)return ''; var v=vOfE(e); if(!v||vRep1(v)==null)return ''; var pv=vAvant(e,v);
+    if(!pv)return '<div class="vidsum">Essai · pas d’autre vidéo à cette charge (±1,25 kg), mesurée de la même façon.</div>';
+    var d=vRep1(v)-vRep1(pv), c=Math.abs(d)<MARGE_V?C_GR:(d<0?C_WA:C_OK), t=Math.abs(d)<MARGE_V?'pareil (dans la marge)':(d<0?'plus lent':'plus rapide');
+    return '<div class="vidsum"><b style="color:'+c+'">'+(Math.abs(d)<MARGE_V?'●':(d<0?'▼':'▲'))+' '+t+'</b> que le '+dCourt(pv.date)+' à '+F(+pv.lest_kg)+' kg : 1re rep '+v2(vRep1(v))+' contre '+v2(vRep1(pv))+' m/s <span class="muted">(essai ; marge '+v2(MARGE_V)+')</span></div>'; }catch(err){ return ''; } } };
+setTimeout(render,300);
 })();
 </script>
 </body>
