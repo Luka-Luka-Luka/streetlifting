@@ -15115,7 +15115,7 @@ if(DKQ){
 #ess .gauge .rf{position:absolute;top:6px;width:2px;height:22px;background:currentColor;opacity:.6;transform:translateX(-1px)}
 #ess .gauge .pt{position:absolute;top:9px;width:16px;height:16px;border-radius:50%;transform:translateX(-8px);border:2px solid rgba(0,0,0,.35)}
 #ess .gauge .lb{position:absolute;top:30px;font-size:11px;opacity:.7;transform:translateX(-50%);white-space:nowrap}
-#ess .vit{margin:8px 0}
+#ess .vit{margin:8px 0} #ess .hv svg{margin:4px 0 10px}
 #ess .wk{display:flex;gap:3px;margin:8px 0} #ess .wk span{flex:1;height:10px;border-radius:3px;background:rgba(127,127,127,.25)} #ess .wk span.f{background:var(--a1)} #ess .wk span.p{background:var(--a2)}
 </style>
 <script>
@@ -15211,7 +15211,8 @@ function vitesseDu(i,date,full){ try{
   var h='';
   if(full){ var P=vsFitPts(vsPts(mv).filter(function(o){ return String(o.v.date)<String(date); })), mx=0.6;
     l.forEach(function(v){ v.reps.forEach(function(r){ if(r.vitesse_moy_ms!=null&&r.vitesse_moy_ms*1.15>mx)mx=r.vitesse_moy_ms*1.15; }); });
-    h+=work.map(function(v){ return vsRow(v,P,mx); }).join(''); }
+    h+=work.map(function(v){ return vsRow(v,P,mx)+'<div class="hv">'+veloRepsSvg(v)+veloSvg(v)+'</div>'; }).join(''); }
+  else { var tp=work.slice().sort(function(a,b){ return (+b.charge_systeme_kg||0)-(+a.charge_systeme_kg||0); })[0]; h+='<div class="hv">'+veloRepsSvg(tp)+veloSvg(tp)+'</div>'; }
   var g=vGrpDay(mv,date); if(g.length)h+=g.map(vCmpCard).join('');
   return '<div class="vit">'+h+'</div>'; }catch(err){ return '<p class="note">Graphique de vitesse indisponible : '+esc(err.message)+'</p>'; } }
 function lastDay(){ var ms=mains(), d=null; (S.log||[]).forEach(function(e){ if(ms.indexOf(e.li)>=0&&e.state!=='skip'&&e.sets&&e.sets.length&&e.role!=='deload'&&(!d||e.date>d))d=e.date; }); return d; }
