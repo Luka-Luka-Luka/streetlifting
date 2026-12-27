@@ -1558,7 +1558,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v219';   /* lot 74 */
+var APPV='v220';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -4514,9 +4514,15 @@ function liOrdSort(){
     d.lines=d.lines.map(function(x,k){ return {x:x,k:k}; }).sort(function(a,b){ var ga=sg(a.x), gb=sg(b.x);
       return (ga-gb)||(ga===3?0:liRank(a.x.li)-liRank(b.x.li))||(a.k-b.k); }).map(function(o){ return o.x; }); }); });
 }
+function liOrdDay(){   /* v213 : mouvements de la séance affichée seulement */
+  var a=String(S.tsel||'').split('|'), seen={}, out=[];
+  PLAN.forEach(function(wk){ if(String(wk.w)!==a[0])return; (wk.days||[]).forEach(function(d){ if(d.label!==a[1])return;
+    d.lines.forEach(function(x){ if(x.li!=null&&x.role!=='extra'&&!seen[x.li]){ seen[x.li]=1; out.push(x.li); } }); }); });
+  return liOrdList().filter(function(i){ return seen[i]; });
+}
 function liOrdHTML(){
-  var l=liOrdList();
-  return '<details class="liord"'+(LIORDOPEN?' open':'')+'><summary><b>Ordre des exercices</b> dans les séances</summary><p class="note">Les singles restent en tête. Les séances déjà notées gardent leurs séries.</p>'+
+  var l=liOrdDay(); if(!l.length)return '';
+  return '<details class="liord"'+(LIORDOPEN?' open':'')+'><summary><b>Ordre des exercices</b> de cette séance</summary><p class="note">Les singles restent en tête. L\'ordre choisi vaut aussi pour les autres séances où ces exercices reviennent.</p>'+
     l.map(function(i,k){ return '<div class="lobar"><span>'+esc(S.lifts[i].name)+'</span><button class="act ghost" data-lio="'+i+'|-1" aria-label="Monter"'+(k===0?' disabled':'')+'>\u2191</button>'+
       '<button class="act ghost" data-lio="'+i+'|1" aria-label="Descendre"'+(k===l.length-1?' disabled':'')+'>\u2193</button></div>'; }).join('')+
     '<div class="btnrow"><button class="act ghost" data-lio="reset">Ordre de la liste des mouvements</button></div></details>';
@@ -4525,8 +4531,9 @@ var LIORDOPEN=false;
 function liOrdMove(v){
   LIORDOPEN=true;
   if(v==='reset'){ S.lifts.forEach(function(L){ delete L.ord; }); }
-  else { var a=v.split('|'), li=+a[0], d=+a[1], l=liOrdList(), k=l.indexOf(li), j=k+d; if(k<0||j<0||j>=l.length)return;
-    l[k]=l[j]; l[j]=li; l.forEach(function(x,n){ S.lifts[x].ord=n; }); }
+  else { var a=v.split('|'), li=+a[0], d=+a[1], vis=liOrdDay(), k=vis.indexOf(li), j=k+d; if(k<0||j<0||j>=vis.length)return;
+    var nb=vis[j], l=liOrdList(); l.splice(l.indexOf(li),1); var at=l.indexOf(nb); l.splice(d<0?at:at+1,0,li);   /* v213 : il passe de l'autre côté de son voisin dans la séance */
+    l.forEach(function(x,n){ S.lifts[x].ord=n; }); }
   save(); generate(); renderToday(); reoBanner(); drawBars();
 }
 function reoBanner(){
