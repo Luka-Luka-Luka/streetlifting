@@ -15108,6 +15108,15 @@ if(DKQ){
 #ess .cmp{font-size:14px;margin:2px 0 6px 0;padding-left:10px;border-left:3px solid rgba(127,127,127,.35)}
 #ess svg{width:100%;height:auto;display:block;margin:6px 0}
 #ess .leg{font-size:12px;opacity:.7}
+#ess .chip{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:700;font-size:15px;margin-right:4px}
+#ess .chip.ok{background:rgba(46,160,67,.18);color:#2ea043} #ess .chip.warn{background:rgba(230,120,40,.2);color:#e67828} #ess .chip.gr{background:rgba(127,127,127,.18);opacity:1}
+#ess .gauge{position:relative;height:34px;margin:10px 0 18px}
+#ess .gauge .tr{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:3px;background:linear-gradient(90deg,rgba(230,120,40,.6),rgba(230,120,40,.15) 33%,rgba(127,127,127,.25) 33%,rgba(127,127,127,.25) 67%,rgba(46,160,67,.15) 67%,rgba(46,160,67,.6))}
+#ess .gauge .rf{position:absolute;top:6px;width:2px;height:22px;background:currentColor;opacity:.6;transform:translateX(-1px)}
+#ess .gauge .pt{position:absolute;top:9px;width:16px;height:16px;border-radius:50%;transform:translateX(-8px);border:2px solid rgba(0,0,0,.35)}
+#ess .gauge .lb{position:absolute;top:30px;font-size:11px;opacity:.7;transform:translateX(-50%);white-space:nowrap}
+#ess .vit{margin:8px 0}
+#ess .wk{display:flex;gap:3px;margin:8px 0} #ess .wk span{flex:1;height:10px;border-radius:3px;background:rgba(127,127,127,.25)} #ess .wk span.f{background:var(--a1)} #ess .wk span.p{background:var(--a2)}
 </style>
 <script>
 (function(){
@@ -15174,13 +15183,16 @@ function spark(i,d0,W){
   return s+'</svg><p class="leg">kg de lest à 1 rep (estimé) · point plein : mesurable (moins de 3 en réserve) · point vide : trop loin de l’échec, non mesurable · tirets : votre référence</p>';
 }
 /* ---------- 1. Résumé : quatre réponses ---------- */
+function gauge(d,u){ var x=Math.max(-3,Math.min(3,d/u)), pc=function(z){ return (50+z/3*50).toFixed(1)+'%'; }, col=Math.abs(d)/u<1?'#8a8f98':(d>0?'#2ea043':'#e67828');
+  return '<div class="gauge" aria-hidden="true"><div class="tr"></div><div class="rf" style="left:50%"></div><div class="pt" style="left:'+pc(x)+';background:'+col+'"></div>'+
+    '<span class="lb" style="left:8%">−'+F(Math.round(u*3))+' kg</span><span class="lb" style="left:50%">référence</span><span class="lb" style="left:92%">+'+F(Math.round(u*3))+' kg</span></div>'; }
 function forceCard(i){
   var L=S.lifts[i], R=refL(i), r=refOf(L), u=unRep(i), P=pts(i,from8()), M=P.filter(function(p){return p.mes;}), last=P[P.length-1], lm=M[M.length-1];
   var bid=+S.blockId||1, prev=pts(i).filter(function(p){ return p.mes&&blockOfEntry(p.e)===bid-1; }).sort(function(a,b){return b.l-a.l;})[0];
   var h='<div class="sess"><div class="row2"><b>'+esc(L.name)+'</b><span class="gr">'+(lm?dCourt(lm.date):'')+'</span></div>';
   if(lm){ var d=lm.l-R, V=verdict(d,u);
     h+='<p class="q" style="margin:4px 0 0">1RM estimé, en lest</p><div class="big">'+F(Math.round(lm.l*4)/4)+' kg '+(Math.abs(d)<0.13?'<span style="font-size:15px;font-weight:600" class="gr">= référence</span>':'<span style="font-size:15px;font-weight:600" class="'+V.c+'">'+signe(d)+' kg</span>')+'</div>';
-    if(Math.abs(d)<0.13)h+='<p class="vd">Votre dernière mesure est votre référence actuelle.</p>'; else h+='<p class="vd">Par rapport à la référence ('+F(Math.round(R*4)/4)+' kg) : '+(Math.abs(d)/u<1?'au niveau, l’écart est dans la marge':(d>0?'au-dessus':'en dessous')+', '+V.t)+'.</p>'; }
+    h+=gauge(d,u); if(Math.abs(d)<0.13)h+='<p class="vd"><span class="chip gr">= référence</span>votre dernière mesure est votre référence actuelle.</p>'; else h+='<p class="vd"><span class="chip '+(Math.abs(d)/u<1?'gr':(d>0?'ok':'warn'))+'">'+(Math.abs(d)/u<1?'stable':(d>0?'en hausse':'en baisse'))+'</span>par rapport à la référence ('+F(Math.round(R*4)/4)+' kg) : '+(Math.abs(d)/u<1?'au niveau, l’écart est dans la marge':(d>0?'au-dessus':'en dessous')+', '+V.t)+'.</p>'; }
   else h+='<p class="vd">Aucune série mesurable sur 8 semaines : la force ne peut pas être estimée.</p>';
   if(last&&!last.mes)h+='<p class="note">Dernière séance ('+dCourt(last.date)+', '+esc(serieTxt(last.e))+esc(resTxt(last.e))+') : trop loin de l’échec pour mesurer la force. Elle ne compte pas ici.</p>';
   h+='<details><summary>Pourquoi ›</summary><div class="kv">'+
@@ -15189,9 +15201,19 @@ function forceCard(i){
     (prev?'<span>Bloc précédent</span><span>meilleur '+F(Math.round(prev.l*4)/4)+' kg ('+dCourt(prev.date)+')</span>':'')+
     '<span>Marge</span><span>1 rep de réserve mal estimée ≈ '+F(Math.round(u*10)/10)+' kg : sous cet écart, rien n’a changé ; de 1 à 2 fois, à confirmer ; au-delà, net.</span>'+
     '<span>En kg système</span><span>'+(lm?F(Math.round(lm.rm*10)/10)+' kg (PdC + lest), référence '+F(Math.round(rmOf(L)*10)/10)+' kg. Les calculs se font toujours en charge système ; seul l’affichage est en lest.':'')+'</span>'+
-    '</div>'+spark(i,from8())+'</details></div>';
+    '</div></details>'+spark(i,from8())+'</div>';
   return h;
 }
+function mvOf(i){ var v=(S.velo||[]).filter(function(x){return x.li===i&&x.mouvement;})[0]; return v?v.mouvement:(S.lifts[i].catId==='dip'?'dips':'tractions'); }
+function vitesseDu(i,date,full){ try{
+  var mv=mvOf(i), l=(S.velo||[]).filter(function(v){return v.date===date&&v.mouvement===mv;}).sort(vSortN), work=l.filter(function(v){return !isWarm(v)&&!isFixe(v);});
+  if(!work.length)return '';
+  var h='';
+  if(full){ var P=vsFitPts(vsPts(mv).filter(function(o){ return String(o.v.date)<String(date); })), mx=0.6;
+    l.forEach(function(v){ v.reps.forEach(function(r){ if(r.vitesse_moy_ms!=null&&r.vitesse_moy_ms*1.15>mx)mx=r.vitesse_moy_ms*1.15; }); });
+    h+=work.map(function(v){ return vsRow(v,P,mx); }).join(''); }
+  var g=vGrpDay(mv,date); if(g.length)h+=g.map(vCmpCard).join('');
+  return '<div class="vit">'+h+'</div>'; }catch(err){ return '<p class="note">Graphique de vitesse indisponible : '+esc(err.message)+'</p>'; } }
 function lastDay(){ var ms=mains(), d=null; (S.log||[]).forEach(function(e){ if(ms.indexOf(e.li)>=0&&e.state!=='skip'&&e.sets&&e.sets.length&&e.role!=='deload'&&(!d||e.date>d))d=e.date; }); return d; }
 function seanceCard(){
   var d=lastDay(); if(!d)return '<p class="note">Aucune séance.</p>';
@@ -15205,8 +15227,9 @@ function seanceCard(){
     es.forEach(function(e){ var c=compare(e); bas+=c.bas; haut+=c.haut; if(vOfE(e))vus++;
       det+='<p style="margin:4px 0 0">'+esc(serieTxt(e))+esc(resTxt(e))+'</p><div class="cmp">'+c.lignes.join('<br>')+'</div>'; });
   });
-  var vd=!vus?'Rien de filmé : la forme du jour ne peut pas être lue.':(bas&&!haut?'<span class="warn">En dessous d’habitude</span> : '+bas+' signe'+(bas>1?'s':'')+' de vitesse plus basse.':(haut&&!bas?'<span class="ok">Au-dessus d’habitude</span> : vitesse plus haute.':(bas&&haut?'Mitigée : des signes dans les deux sens.':'Normale : vitesses habituelles.')));
-  return '<div class="row2"><b>'+dJour(d)+'</b></div><div class="big" style="font-size:20px">'+vd+'</div><p class="note">La forme du jour ne change pas votre référence : un mauvais jour se lit ici, pas dans la force.</p><details><summary>Pourquoi ›</summary>'+det+'<p class="leg">Vitesse : un écart de moins de '+v2(MARGE_V)+' m/s sur la 1re rep (0,05 pour la jauge) est dans la marge de mesure.</p></details>';
+  var vd=!vus?'<span class="chip gr">non lue</span>rien de filmé':(bas&&!haut?'<span class="chip warn">en dessous d’habitude</span>'+bas+' signe'+(bas>1?'s':'')+' de vitesse plus basse':(haut&&!bas?'<span class="chip ok">au-dessus d’habitude</span>vitesse plus haute':(bas&&haut?'<span class="chip gr">mitigée</span>des signes dans les deux sens':'<span class="chip ok">normale</span>vitesses habituelles')));
+  var gr=ms.map(function(i){ var x=vitesseDu(i,d,false); return x?'<p style="margin:10px 0 0"><b>'+esc(S.lifts[i].name)+'</b></p>'+x:''; }).join('');
+  return '<div class="row2"><b>'+dJour(d)+'</b></div><p class="vd" style="font-size:17px">'+vd+'</p>'+gr+'<p class="note">La forme du jour ne change pas votre référence : un mauvais jour se lit ici, pas dans la force.</p><details><summary>Pourquoi ›</summary>'+det+'<p class="leg">Vitesse : un écart de moins de '+v2(MARGE_V)+' m/s sur la 1re rep (0,05 pour la jauge) est dans la marge de mesure.</p></details>';
 }
 function pdcSeries(){ var by={}; (S.log||[]).forEach(function(e){ if(hasBw(e)&&e.date)by[e.date]=+e.bw; }); Object.keys(S.pesees||{}).forEach(function(k){ var v=S.pesees[k]; if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&+v>0&&by[k]==null)by[k]=+v; });
   return Object.keys(by).sort().map(function(k){ return {d:k,v:by[k]}; }); }
@@ -15220,6 +15243,7 @@ function pdcCard(full){
       var s='<svg viewBox="0 0 '+W+' '+H+'">', dd=''; P.forEach(function(x,j){ s+='<circle cx="'+X(T(x.d)).toFixed(1)+'" cy="'+Y(x.v).toFixed(1)+'" r="2.5" fill="currentColor" opacity=".4"/>'; dd+=(j?'L':'M')+X(T(x.d)).toFixed(1)+' '+Y(x.t).toFixed(1)+' '; });
       s+='<path d="'+dd+'" fill="none" stroke="var(--a1)" stroke-width="2"/><text x="2" y="12" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y1*10)/10)+'</text><text x="2" y="'+(H-14)+'" font-size="10" fill="currentColor" opacity=".6">'+F(Math.round(y0*10)/10)+'</text></svg><p class="leg">points : pesées · trait : tendance</p>';
       h+=s; }
+    if(full==='court')return h;
     h+='<details><summary>Toutes les pesées des 8 semaines ›</summary>'+a.filter(function(x){return x.d>=d0;}).reverse().map(function(x){ return '<div class="row2"><span>'+dJour(x.d)+'</span><span>'+F(x.v)+' kg</span></div>'; }).join('')+'</details>';
     h+='<p class="note">Ajouter une pesée hors séance : touchez Essai NON, rubrique Pesées (inchangé dans l’essai).</p>'; }
   return h;
@@ -15227,9 +15251,9 @@ function pdcCard(full){
 function resume(){
   var n=Math.ceil((new Date(PIC0+'T12:00:00')-new Date(today()+'T12:00:00'))/(7*DAY));
   var h='<div class="card"><p class="q">Suis-je plus fort ?</p>'+mains().map(forceCard).join('')+'</div>';
-  h+='<div class="card"><p class="q">Où j’en suis avant le pic ?</p><div class="big">'+(n>0?'Dans '+n+' semaine'+(n>1?'s':''):'Cette semaine')+'</div><p class="note">Test du 1RM entre le '+frDate(PIC0)+' et le '+frDate(PIC1)+'. Pour le battre, la référence à dépasser est indiquée sous chaque mouvement ci-dessus.</p></div>';
+  h+='<div class="card"><p class="q">Où j’en suis avant le pic ?</p><div class="big">'+(n>0?'Dans '+n+' semaine'+(n>1?'s':''):'Cette semaine')+'</div>'+(function(){ var d0=S.start||today(), tot=Math.max(1,Math.ceil((new Date(PIC0+'T12:00:00')-new Date(d0+'T12:00:00'))/(7*DAY))), f=Math.min(tot,Math.max(0,tot-n)), z=''; for(var k=0;k<tot;k++)z+='<span class="'+(k<f?'f':(k===f?'p':''))+'"></span>'; return '<div class="wk" aria-hidden="true">'+z+'</div><p class="leg">une case par semaine, du début du bloc ('+dCourt(d0)+') au test</p>'; })()+'<p class="note">Test du 1RM entre le '+frDate(PIC0)+' et le '+frDate(PIC1)+'. Pour le battre, la référence à dépasser est indiquée sous chaque mouvement ci-dessus.</p></div>';
   h+='<div class="card"><p class="q">Ma dernière séance était-elle normale ?</p>'+seanceCard()+'</div>';
-  h+='<div class="card"><p class="q">Où en est mon poids ?</p>'+pdcCard(false)+'</div>';
+  h+='<div class="card"><p class="q">Où en est mon poids ?</p>'+pdcCard('court')+'</div>';
   return h;
 }
 /* ---------- 2. Progrès ---------- */
@@ -15264,6 +15288,7 @@ function seances(){
       h+='<p style="margin:6px 0 0"><b>'+esc(S.lifts[e.li].name)+'</b> '+esc(serieTxt(e))+esc(resTxt(e))+(e.state==='miss'?' <span class="warn">raté</span>':'')+'</p>';
       if(mm){ var c=compare(e); h+='<div class="cmp">'+c.lignes.join('<br>')+'</div>'; }
       if(e.note)h+='<p class="note" style="margin:2px 0">« '+esc(e.note)+' »</p>'; });
+    h+=ms.map(function(i){ var x=vitesseDu(i,d,true); return x?'<p style="margin:10px 0 0"><b>Vitesse · '+esc(S.lifts[i].name)+'</b></p>'+x:''; }).join('');
     h+='</details>'; });
   if(ds.length>NS)h+='<button type="button" class="act ghost mini" id="essplus">'+(ds.length-NS)+' séances plus anciennes</button>';
   h+='</div><div class="card"><h2>Outils de vitesse</h2><p class="note">Profil de vitesse, comparaison libre de séries, réglages et analyses en attente : dans l’onglet actuel.</p><button type="button" class="act ghost mini" id="essvelo">Ouvrir les outils de vitesse</button></div>';
