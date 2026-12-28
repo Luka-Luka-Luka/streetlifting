@@ -1558,7 +1558,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v220';   /* lot 74 */
+var APPV='v221';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -15271,6 +15271,7 @@ if(DKQ){
 #ess .acc svg{margin:0} #ess .hl{display:flex;justify-content:space-between;gap:8px;width:100%;padding:10px 2px;border:0;border-top:1px solid rgba(127,127,127,.2);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 #ess .rec{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:2px 8px;align-items:center;margin:5px 0}
 #ess .rec .bar{height:14px;border-radius:4px}
+#ess .bl{border-left:4px solid rgba(127,127,127,.35);padding:4px 0 4px 8px;margin:6px 0} #ess .bl-ok{border-left-color:var(--ok)} #ess .bl-ok .bls{color:var(--ok)} #ess .bl-mod{border-left-color:var(--warn)} #ess .bl-mod .bls{color:var(--warn)} #ess .bl-miss{border-left-color:var(--bad)} #ess .bl-miss .bls{color:var(--bad)} #ess .bl-skip{opacity:.55} #ess .bl-skip .gr{text-decoration:line-through}
 #ess .cmpb{display:flex;flex-wrap:nowrap;gap:4px;margin:8px 0 2px;align-items:center} #ess .cmpb .pill{flex:none;min-width:0;width:auto;padding:3px 7px;font-size:12px;min-height:32px} #ess .cmpb .sep{flex:1}
 </style>
 <script>
@@ -15622,7 +15623,40 @@ function jaugeChart(mv){ var A=(S.velo||[]).filter(function(v){ return v.mouveme
 function formePage(){ var c=mains().map(function(i){ var x=calibCard(i,from8()); return x?'<p style="margin:8px 0 0"><b>'+esc(S.lifts[i].name)+'</b></p>'+x:''; }).join('');
   return '<div class="card"><p class="q">Comment je récupère ?</p>'+(jaugeChart('tractions')+jaugeChart('dips')||'<p class="note">Pas assez de jauges filmées sur 8 semaines.</p>')+'<p class="leg">Un point par séance : vert au-dessus de votre moyenne des 8 semaines (tirets), orange en dessous, gris dans la marge de 0,05 m/s (bande). ⚑ : jour marqué dans les notes. Dips : seulement la façon de mesurer actuelle.</p>'+jaugeMoy()+'</div>'+
     '<div class="card">'+volCard()+'</div><div class="card"><p class="q">Est-ce que je me connais bien ?</p>'+(c||'<p class="note">Pas assez de séries filmées avec réserve notée sur 8 semaines.</p>')+'</div>'; }
-function histPage(){ var J=jours().reverse(), ms=mains();
+/* v221 (Luka, 28/12) : consulter chaque bloc, séance par séance, prévu → fait, même code couleur que la Séance du jour (✓ vert, ! orange, ✗ rouge, sautée grise), notes à cocher */
+var HMODE='recent', HB=null, HNOTES=true; try{ HNOTES=localStorage.getItem('cp-ess-hnotes')!=='0'; }catch(e){}
+function blocsListe(){ var o=(S.blocks||[]).map(function(b){ return {id:+b.id,from:b.from,to:b.to}; }); o.push({id:+S.blockId||1,from:S.start,to:null,cur:1}); return o.sort(function(a,b){ return b.id-a.id; }); }
+function blocSeances(bid){ var cur=(bid===(+S.blockId||1)), b=cur?null:(S.blocks||[]).filter(function(x){return +x.id===bid;})[0]; if(!cur&&!b)return null;
+  var es=(S.log||[]).filter(function(e){return blockOfEntry(e)===bid;}), E={}, used={}; es.forEach(function(e){ if(e.key)E[e.key]=e; });
+  var src=cur?mdPlan():(b.plan||null), plan=(src||[]).map(function(x){ return {w:x.w,d:x.d,done:x.done,skip:x.skip,l:x.l.slice()}; });
+  plan.forEach(function(x){ x.l.forEach(function(y){ if(E[y.k])used[y.k]=1; }); });
+  mdFromLog(es.filter(function(e){return !used[e.key];})).forEach(function(g){ var x=plan.filter(function(y){return y.w===g.w&&y.d===g.d;})[0]; if(x)x.l=x.l.concat(g.l); else plan.push(g); });
+  plan.sort(function(x,y){return sessOrd(x.w,x.d)-sessOrd(y.w,y.d);});
+  return {plan:plan,E:E,forms:cur?(S.form||{}):(b.formData||{}),notes:cur?(S.dayNotes||{}):(b.dayNotes||{}),tags:cur?(S.dayTags||{}):(b.dayTags||{}),cur:cur}; }
+function blocPage(){ var B=blocsListe(); if(HB==null){ var c=B.filter(function(x){return !x.cur;})[0]; HB=c?c.id:B[0].id; }
+  var R=blocSeances(HB), h='<div class="card"><div class="snav"><select id="essbloc" aria-label="Choisir un bloc">'+B.map(function(x){ return '<option value="'+x.id+'"'+(x.id===HB?' selected':'')+'>Bloc '+x.id+(x.cur?' (en cours)':'')+(x.from?' · '+dCourt(x.from)+(x.to?' → '+dCourt(x.to):''):'')+'</option>'; }).join('')+'</select></div>'+
+    '<label style="display:flex;gap:8px;align-items:center;min-height:40px"><input type="checkbox" id="esshn"'+(HNOTES?' checked':'')+' style="width:20px;height:20px"> Voir les notes</label>'+
+    '<p class="leg" style="margin:0"><span style="color:var(--ok)">✓</span> fait comme prévu ou plus lourd · <span style="color:var(--warn)">!</span> écart au prévu · <span style="color:var(--bad)">✗</span> plus léger ou cible manquée · gris : sautée ou non saisie. Touchez une séance pour ses courbes de vitesse.</p></div>';
+  if(!R)return h+'<div class="card"><p class="note">Bloc introuvable.</p></div>';
+  var nf=0;
+  R.plan.forEach(function(x){ var sk=x.w+'|'+x.d, ent=x.l.map(function(y){return R.E[y.k];}).filter(Boolean), dt=ent.map(function(e){return e.date||'';}).filter(Boolean).sort()[0];
+    var fait=ent.some(function(e){ return e.state!=='skip'&&(e.sets||[]).some(function(v){return v!=null;}); });
+    if(!fait&&x.done!==true){ if(R.cur&&!x.skip)return; nf++; }
+    var tt=(x.w<0?'Deload':'S'+(x.w+1)+' '+x.d), etat=x.skip?'sautée':(fait||x.done===true?'':'non faite');
+    h+='<div class="card bseance"'+(fait?'':' style="opacity:.6"')+'>'+(dt&&fait?'<button type="button" class="hl" data-essday="'+dt+'" style="border-top:0;padding-top:0">':'<div class="row2">')+'<span><b style="font-size:17px">'+tt+'</b>'+(dt?' <span class="gr">'+dJour(dt)+'</span>':'')+(etat?' <span class="gr">· '+etat+'</span>':'')+(dt&&flagDay(dt)?' ⚑':'')+'</span>'+(dt&&fait?'<span class="gr">›</span></button>':'</div>');
+    if(HNOTES){ var fm=mdForm(R.forms[sk]); if(fm)h+='<p class="note" style="margin:2px 0">Forme du jour : '+esc(fm)+'</p>'; var tg=R.tags[sk]; if(tg&&tg.length)h+='<p class="note" style="margin:2px 0">Conditions : '+esc(tg.map(dtagName).join(', '))+'</p>'; var dn=String(R.notes[sk]||'').trim(); if(dn)h+='<p class="note" style="margin:2px 0">« '+esc(dn)+' »</p>'; }
+    x.l.forEach(function(y){ var L=S.lifts[y.li]||null, e=R.E[y.k], st=e?(e.state==='skip'?'skip':stDisp(e)):'none', sy={ok:'✓',mod:'!',miss:'✗',skip:'–',none:'·'}[st]||'·';
+      var done=!e?'<span class="gr">non saisie</span>':(e.state==='skip'?'<span class="gr">sautée</span>':'<b>'+esc(loadKg(L||{},e.load))+' × '+(e.sets||[]).map(function(v){return v==null?'—':v;}).join('/')+esc(uM(L)||'')+'</b>'+esc(resTxt(e))+(mains().indexOf(y.li)>=0?' '+fleche(compare(e)):''));
+      h+='<div class="bl bl-'+st+'"><div class="row2"><span><b class="bls">'+sy+'</b> '+esc(y.n||(L&&L.name)||'')+'</span><span class="gr" style="font-size:12px">'+esc(y.r==='var'?'variante':y.r==='work'?'':roleLab(y.r,y.k))+'</span></div>'+
+        '<div style="font-size:14px"><span class="gr">prévu '+esc(mdPres(L,{c:y.c,p:y.p,s:y.s}).replace(/ (\S+) \1$/,' $1'))+'</span> → '+done+'</div>';
+      if(HNOTES&&e){ var ns=[]; if(e.note)ns.push(String(e.note)); (e.setNotes||[]).forEach(function(n,q){ if(n)ns.push('S'+(q+1)+' : '+n); }); veloOfKey(e.key).forEach(function(v){ if(v.notes)ns.push('vidéo : '+v.notes); }); if(ns.length)h+='<p class="note" style="margin:2px 0 0">« '+esc(ns.join(' / '))+' »</p>'; }
+      h+='</div>'; });
+    h+='</div>'; });
+  return h; }
+function histPage(){ var hb='<div class="card"><div class="tabs">'+[['recent','Séances récentes'],['bloc','Par bloc']].map(function(p){ return '<button type="button" class="pill" data-esshm="'+p[0]+'" aria-pressed="'+(HMODE===p[0])+'">'+p[1]+'</button>'; }).join('')+'</div></div>';
+  if(HMODE==='bloc')return hb+blocPage();
+  return hb+histRecent(); }
+function histRecent(){ var J=jours().reverse(), ms=mains();
   var h='<div class="card"><p class="q">Les 8 dernières semaines</p>'+calendrier()+'</div><div class="card"><p class="q">Toutes les séances</p>';
   J.slice(0,NH).forEach(function(d){ var es=(S.log||[]).filter(function(e){ return e.date===d&&e.state!=='skip'&&e.sets&&e.sets.length; });
     var top=ms.map(function(i){ var m=es.filter(function(e){ return e.li===i&&e.load!=null; }).sort(function(a,b){ return (+b.load||0)-(+a.load||0); })[0]; return m?esc(S.lifts[i].name.split(' ')[0])+' '+F(m.load)+'×'+(m.sets.length>1?m.sets[0]+'×'+m.sets.length:m.sets[0])+' '+fleche(compare(m)):''; }).filter(Boolean).join('<br>');
@@ -15647,13 +15681,14 @@ document.addEventListener('click',function(ev){ var t=ev.target.closest&&ev.targ
   if(t.dataset.essday!=null){ if(!t.dataset.essday)return; SD=t.dataset.essday; TAB='seance'; render(); window.scrollTo(0,0); return; }
   if(t.dataset.esstab){ TAB=t.dataset.esstab; render(); window.scrollTo(0,0); return; }
   if(t.dataset.esscv||t.dataset.esscm){ if(t.dataset.esscv)CMPV=t.dataset.esscv; if(t.dataset.esscm)CMPM=t.dataset.esscm; try{ localStorage.setItem('cp-ess-cmp',CMPV+'|'+CMPM); }catch(e){} var y=window.scrollY; render(); window.scrollTo(0,y); return; }
+  if(t.dataset.esshm){ HMODE=t.dataset.esshm; render(); return; }
   if(t.id==='essacc'){ ACC=!ACC; try{ localStorage.setItem('cp-ess-acc',ACC?'1':'0'); }catch(e){} render(); return; }
   if(t.dataset.essper){ PER=t.dataset.essper; render(); return; }
   if(t.id==='essplus'){ NH+=20; render(); return; }
   if(t.id==='essvelo'){ ON=false; render(); var b=document.querySelector('#dtabs [data-dvg="vitesse"]'); if(b)b.click(); return; }
   if(t.getAttribute('data-p')==='data')setTimeout(render,0);
 },false);
-document.addEventListener('change',function(ev){ if(ev.target&&ev.target.id==='esssel'){ SD=ev.target.value; render(); } },false);
+document.addEventListener('change',function(ev){ var t=ev.target; if(!t)return; if(t.id==='esssel'){ SD=t.value; render(); } if(t.id==='essbloc'){ HB=+t.value; render(); } if(t.id==='esshn'){ HNOTES=t.checked; try{ localStorage.setItem('cp-ess-hnotes',HNOTES?'1':'0'); }catch(e){} var y=window.scrollY; render(); window.scrollTo(0,y); } },false);
 /* v215 : la Séance du jour suit le même bouton (flèche après 🎥, ligne de comparaison sous la vidéo) */
 window.ESS={on:function(){ return ON; },
   fleche:function(key){ try{ var e=entryOf(key); if(!e||e.load==null||mains().indexOf(e.li)<0||!e.date)return ''; var f=fleche(compare(e)); return f?' '+f:''; }catch(err){ return ''; } },
