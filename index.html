@@ -15538,7 +15538,7 @@ function accLine(e){ var L=S.lifts[e.li], z=+e.load>0, mxr=function(x){ return M
     t+=' contre le '+dCourt(p.date)+' ('+esc(serieTxt(p))+')'; }
   var c=f==='▲'?C_OK:f==='▼'?C_WA:C_GR, Z=H.slice(-6), vs=Z.map(sc), m=Math.max.apply(null,vs.concat([1])), g='<svg viewBox="0 0 64 22" aria-hidden="true">';
   Z.forEach(function(x,j){ var hh=Math.max(2,vs[j]/m*20); g+='<rect x="'+(j*11)+'" y="'+(22-hh).toFixed(1)+'" width="8" height="'+hh.toFixed(1)+'" rx="1.5" fill="'+(x===e?'var(--a1)':'rgba(127,127,127,.45)')+'"/>'; }); g+='</svg>';
-  return '<div class="acc"><span><b>'+esc(L.name)+'</b> '+esc(serieTxt(e))+'<br><span style="font-size:13px">'+(p?'<b style="color:'+c+'">'+f+' '+t+'</b>':'<span class="gr">première fois'+(z?' avec charge':'')+'</span>')+'</span></span>'+g+'</div>'; }
+  return '<div class="acc"><span><b class="n'+col(e.li)+'">'+esc(L.name)+'</b> '+esc(serieTxt(e))+'<br><span style="font-size:13px">'+(p?'<b style="color:'+c+'">'+f+' '+t+'</b>':'<span class="gr">première fois'+(z?' avec charge':'')+'</span>')+'</span></span>'+g+'</div>'; }
 function repsDu(i,d){ try{ var mv=mvOf(i), l=(S.velo||[]).filter(function(v){return v.date===d&&v.mouvement===mv;}).sort(vSortN), work=l.filter(function(v){return !isWarm(v)&&!isFixe(v);}); if(!work.length)return '';
   var P=vsFitPts(vsPts(mv).filter(function(o){ return String(o.v.date)<String(d); })), mx=0.6; l.forEach(function(v){ v.reps.forEach(function(r){ if(r.vitesse_moy_ms!=null&&r.vitesse_moy_ms*1.15>mx)mx=r.vitesse_moy_ms*1.15; }); });
   return work.map(function(v){ return vsRow(v,P,mx)+'<div class="hv">'+veloRepsSvg(v)+veloSvg(v)+'</div>'; }).join(''); }catch(err){ return '<p class="note">Graphiques indisponibles : '+esc(err.message)+'</p>'; } }
@@ -15596,7 +15596,7 @@ function seancePage(){
   h+='<p class="q" style="margin:6px 0 2px">Forme '+(nd===0?'d’aujourd’hui':nd===1?'d’hier':'de ce jour-là (il y a '+nd+' jours)')+'</p><p class="vd" style="font-size:17px"><span class="chip '+FJ.v.c+'">'+FJ.v.t+'</span>'+(FJ.flag?' ⚑ <span class="gr">noté : '+esc(FJ.flag)+'</span>':'')+'</p><div style="margin:6px 0 0">'+sigList(FJ)+'</div></div>';
   ms.forEach(function(i){ var mine=es.filter(function(e){ return e.li===i; }); if(!mine.length)return;
     var key=mine.slice().sort(function(a,b){ return (+b.load||0)-(+a.load||0); })[0], c=compare(key), J2=jaugeDu(i,d);
-    h+='<div class="card"><h2 style="margin:0 0 2px">'+esc(S.lifts[i].name)+'</h2>';
+    h+='<div class="card"><h2 class="n'+col(i)+'" style="margin:0 0 2px">'+esc(S.lifts[i].name)+'</h2>';
     if(J2&&J2.m!=null)h+='<div style="font-size:14px">'+dot(Math.abs(J2.d)<0.05?0:(J2.d>0?1:-1))+'Jauge '+v2(J2.x)+' m/s <span class="gr">(habituellement '+v2(J2.m)+')</span></div>';
     h+='<div class="big2">'+esc(serieTxt(key))+' '+fleche(c)+'</div><p class="gr" style="margin:0 0 4px">'+esc(resTxt(key).replace(/^ · /,''))+(key.state==='miss'?' · raté':'')+'</p><div class="cmp">'+c.lignes.join('<br>')+'</div>';
     mine.filter(function(e){ return e!==key; }).forEach(function(e){ h+='<p style="margin:4px 0 0;font-size:14px">'+esc(serieTxt(e))+esc(resTxt(e))+' '+fleche(compare(e))+'</p>'; });
@@ -15647,7 +15647,7 @@ function blocPage(){ var B=blocsListe(); if(HB==null){ var c=B.filter(function(x
     if(HNOTES){ var fm=mdForm(R.forms[sk]); if(fm)h+='<p class="note" style="margin:2px 0">Forme du jour : '+esc(fm)+'</p>'; var tg=R.tags[sk]; if(tg&&tg.length)h+='<p class="note" style="margin:2px 0">Conditions : '+esc(tg.map(dtagName).join(', '))+'</p>'; var dn=String(R.notes[sk]||'').trim(); if(dn)h+='<p class="note" style="margin:2px 0">« '+esc(dn)+' »</p>'; }
     x.l.forEach(function(y){ var L=S.lifts[y.li]||null, e=R.E[y.k], st=e?(e.state==='skip'?'skip':stDisp(e)):'none', sy={ok:'✓',mod:'!',miss:'✗',skip:'–',none:'·'}[st]||'·';
       var done=!e?'<span class="gr">non saisie</span>':(e.state==='skip'?'<span class="gr">sautée</span>':'<b>'+esc(loadKg(L||{},e.load))+' × '+(e.sets||[]).map(function(v){return v==null?'—':v;}).join('/')+esc(uM(L)||'')+'</b>'+esc(resTxt(e))+(mains().indexOf(y.li)>=0?' '+fleche(compare(e)):''));
-      h+='<div class="bl bl-'+st+'"><div class="row2"><span><b class="bls">'+sy+'</b> '+esc(y.n||(L&&L.name)||'')+'</span><span class="gr" style="font-size:12px">'+esc(y.r==='var'?'variante':y.r==='work'?'':roleLab(y.r,y.k))+'</span></div>'+
+      h+='<div class="bl bl-'+st+'"><div class="row2"><span><b class="bls">'+sy+'</b> <b class="tagname n'+col(y.li)+'">'+esc(y.n||(L&&L.name)||'')+'</b></span><span class="gr" style="font-size:12px">'+esc(y.r==='var'?'variante':y.r==='work'?'':roleLab(y.r,y.k))+'</span></div>'+
         '<div style="font-size:14px"><span class="gr">prévu '+esc(mdPres(L,{c:y.c,p:y.p,s:y.s}).replace(/ (\S+) \1$/,' $1'))+'</span> → '+done+'</div>';
       if(HNOTES&&e){ var ns=[]; if(e.note)ns.push(String(e.note)); (e.setNotes||[]).forEach(function(n,q){ if(n)ns.push('S'+(q+1)+' : '+n); }); veloOfKey(e.key).forEach(function(v){ if(v.notes)ns.push('vidéo : '+v.notes); }); if(ns.length)h+='<p class="note" style="margin:2px 0 0">« '+esc(ns.join(' / '))+' »</p>'; }
       h+='</div>'; });
