@@ -415,6 +415,27 @@ table.chfew .chm{display:none}   /* v175 : colonnes repliées marquées en JS (e
 .chlh{text-transform:none;letter-spacing:0;font-weight:400}
 .chqrow{flex-wrap:nowrap;gap:4px}.chcomb .chqrow .pill{flex:1 1 0;min-width:0;min-height:44px;padding:9px 0;font-size:15px}
 .chqrow .pill.half{flex:.8 1 0;margin-left:6px}.chqrow .pill:disabled{opacity:.35;cursor:default}
+#cardch:not(.ess219.r20) .chr20{display:none} #cardch:not(.ess219) .chnew{display:none} #cardch.ess219 .chold{display:none}   /* v219 : essai Charges */
+#chnext button{display:flex;width:100%;justify-content:space-between;gap:8px;align-items:center;text-align:left;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid var(--rule);background:var(--soft);color:var(--ink);font:500 14px/1.35 var(--txt);cursor:pointer;min-height:44px}
+#chnext button b{font:700 15px/1.2 var(--num)} #chnext .gr,#chessbase .gr,#chgrid .gr{color:var(--muted)}
+#chessbase{margin:12px 0 4px;padding:10px 12px;border-radius:12px;border:1px solid var(--rule)}
+#chessbase .kbase{font:600 15px/1.35 var(--txt)} #chessbase .kbase b{font:700 17px/1.2 var(--num)}
+#chessbase .fm{margin:8px 0 2px;font:400 14px/1.4 var(--txt)} #chessbase .fm.w{color:var(--warn)} #chessbase .fm.o{color:var(--ok)}
+#chessbase .fbar{position:relative;height:18px;margin:6px 0 16px;border-radius:9px;background:var(--soft)}
+#chessbase .fbar i{position:absolute;top:0;bottom:0;border-radius:9px;opacity:.45}
+#chessbase .fbar s{position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1px;background:var(--ink);border-radius:2px;text-decoration:none}
+#chessbase .fbar u{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:2px solid var(--bg)}
+#chessbase .fbar em{position:absolute;top:20px;font:400 11px/1 var(--num);color:var(--muted);font-style:normal;transform:translateX(-50%);white-space:nowrap}
+#chessbase .pillrow{margin-top:8px} #chessbase .pill{min-height:36px}
+#chpasrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 4px} #chpasrow .pill{min-height:32px;padding:2px 9px;font-size:13px}
+#chgrid table{width:100%;border-collapse:separate;border-spacing:2px;font:500 14px/1 var(--num);table-layout:fixed}
+#chgrid th{font:600 11px/1.2 var(--txt);color:var(--muted);padding:4px 0;text-align:center}
+#chgrid td{text-align:center;padding:0;height:38px;border-radius:6px;cursor:pointer;position:relative}
+#chgrid td.rp{font-weight:700;color:var(--muted);cursor:default;background:none}
+#chgrid td.on{outline:3px solid var(--ink);outline-offset:-1px;font-weight:800} #chgrid td.hf{outline-style:dashed}
+#chgrid td.nx::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--ink)}
+#chgrid tr.far td:not(.rp){font-style:italic;opacity:.8}
+#chpctd #cardpct{margin:8px 0 0;padding:0;border:0;background:none;box-shadow:none}
 .chxact{font:500 14px/1.3 var(--num);color:var(--muted);margin-top:-2px}
 .chreg .pillrow{margin:2px 0 4px}.chreg .pill{min-height:44px}
 #chtab thead tr:first-child th.chg{text-align:center;font-weight:400;color:var(--muted);border-bottom:1px solid var(--rule)}
@@ -1113,18 +1134,23 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
 <section class="page" id="p-charges">
   <div class="card" id="cardch">
     <h2>Charges <em>combien je mets ?</em><button type="button" class="chi" data-chinfo="ch" aria-label="Explications" aria-pressed="false">i</button></h2>
+    <div class="btnrow" id="chessbar" style="margin:0 0 8px"><button type="button" class="act ghost mini" id="chesstog">Essai Charges : OUI</button></div>   <!-- v219 -->
     <div class="row" style="margin-bottom:8px">
       <div class="field w"><label for="lift">Mouvement</label><select id="lift"></select></div>
     </div>
+    <div id="chnext" class="chnew"></div>
     <div class="chcomb" id="chcomb">
-      <div class="chlab">Reps</div><div class="pillrow"><button type="button" class="pill" data-chr="1">1</button><button type="button" class="pill" data-chr="2">2</button><button type="button" class="pill" data-chr="3">3</button><button type="button" class="pill" data-chr="4">4</button><button type="button" class="pill" data-chr="5">5</button><button type="button" class="pill" data-chr="6">6</button><button type="button" class="pill" data-chr="7">7</button><button type="button" class="pill" data-chr="8">8</button><button type="button" class="pill" data-chr="9">9</button><button type="button" class="pill" data-chr="10">10</button><button type="button" class="pill" data-chr="11">11</button><button type="button" class="pill" data-chr="12">12</button></div>
+      <div class="chlab">Reps</div><div class="pillrow"><button type="button" class="pill" data-chr="1">1</button><button type="button" class="pill" data-chr="2">2</button><button type="button" class="pill" data-chr="3">3</button><button type="button" class="pill" data-chr="4">4</button><button type="button" class="pill" data-chr="5">5</button><button type="button" class="pill" data-chr="6">6</button><button type="button" class="pill" data-chr="7">7</button><button type="button" class="pill" data-chr="8">8</button><button type="button" class="pill" data-chr="9">9</button><button type="button" class="pill" data-chr="10">10</button><button type="button" class="pill" data-chr="11">11</button><button type="button" class="pill" data-chr="12">12</button><button type="button" class="pill chr20" data-chr="13">13</button><button type="button" class="pill chr20" data-chr="14">14</button><button type="button" class="pill chr20" data-chr="15">15</button><button type="button" class="pill chr20" data-chr="16">16</button><button type="button" class="pill chr20" data-chr="17">17</button><button type="button" class="pill chr20" data-chr="18">18</button><button type="button" class="pill chr20" data-chr="19">19</button><button type="button" class="pill chr20" data-chr="20">20</button></div>
       <div class="chlab">Reps en réserve <span class="chlh">· 0 = jusqu’à l’échec</span></div><div class="pillrow chqrow" id="chqrow" role="group" aria-label="Reps en réserve"></div>
       <div class="chbig"><b id="chload">—</b><span id="chunit">kg de lest</span></div>
       <div class="chxact" id="chx" hidden></div>
+      <div class="chnew" id="chpasrow"></div>
       <div class="chsub" id="chtot"></div>
       <div class="chsub" id="chrec"></div>
     </div>
-    <p class="note chex">Le gros chiffre est le lest pour ce nombre de reps avec cette réserve, d'après la base ci-dessous. Même modèle de charge que Séance du jour.
+    <div class="chnew" id="chessbase"></div>
+    <div class="chnew" id="chgrid"></div>
+    <p class="note chex chold">Le gros chiffre est le lest pour ce nombre de reps avec cette réserve, d'après la base ci-dessous. Même modèle de charge que Séance du jour.
     Les projections à un autre PdC supposent une force inchangée. En perte de poids, prenez-les comme un plafond probable.
     Records compte le PdC brut, l'effort le compte × 30/29. À effort égal, un PdC plus bas donne un total un peu plus haut (+0,1 à +0,2 kg pour 4 à 7 kg perdus).</p>
     <details class="chd" data-chd="nreps"><summary>Reps à ce lest, ou lest pour ces reps</summary>   <!-- lot 92 (C1) ; v154 : sens inverse -->
@@ -1135,8 +1161,9 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
       </div>
       <p class="note" id="chnout"></p>
     </details>
+    <details class="chd chnew" data-chd="pct" id="chpctd"><summary>Pourcentages du 1RM</summary></details>
     <details class="chd" data-chd="base"><summary id="chbasesum">Base</summary>
-      <div class="chsrc" role="radiogroup" aria-label="Base du calcul">
+      <div class="chsrc chold" role="radiogroup" aria-label="Base du calcul">
         <label><input type="radio" name="chsrc" value="jour"> 1RM de Séance du jour</label>
         <label><input type="radio" name="chsrc" value="perf"> Une perf que je tape</label>
       </div>
@@ -1157,9 +1184,9 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
           <div class="field sm"><label for="crir">En réserve</label><input class="numin" type="text" inputmode="decimal" id="crir" value="0"></div>
           <div class="field" style="flex:1 1 auto"><label>1RM estimé</label><div class="big" id="cout">—</div></div>
         </div>
-        <div class="chlab" style="margin-top:6px">Perf de départ</div>   <!-- v182 : bloc précédent par défaut ; une perf tapée reste -->
-        <div class="pillrow" id="chpkrow" style="margin:2px 0 6px"><button type="button" class="pill" data-chpk="ref">Fin de bloc</button><button type="button" class="pill" data-chpk="prev">Bloc précédent</button><button type="button" class="pill" data-chpk="cur">Bloc actuel</button><button type="button" class="pill" data-chpk="all">Meilleure de tous</button><button type="button" class="pill" data-chpk="man">Ma perf</button></div>
-        <div class="btnrow" style="margin:0 0 6px"><button class="act ghost mini" id="crecgo">Partir d'un record</button></div>
+        <div class="chlab chold" style="margin-top:6px">Perf de départ</div>   <!-- v182 : bloc précédent par défaut ; une perf tapée reste -->
+        <div class="pillrow chold" id="chpkrow" style="margin:2px 0 6px"><button type="button" class="pill" data-chpk="ref">Fin de bloc</button><button type="button" class="pill" data-chpk="prev">Bloc précédent</button><button type="button" class="pill" data-chpk="cur">Bloc actuel</button><button type="button" class="pill" data-chpk="all">Meilleure de tous</button><button type="button" class="pill" data-chpk="man">Ma perf</button></div>
+        <div class="btnrow chold" style="margin:0 0 6px"><button class="act ghost mini" id="crecgo">Partir d'un record</button></div>
         <p class="note" id="cbestnote" style="margin-top:0"></p>
         <p class="note" id="cnote"></p>
       </div>
@@ -1178,13 +1205,13 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
       <div class="field sm" style="flex:0 0 auto"><label>&nbsp;</label><button class="act ghost mini" id="cbw0">PdC courant</button></div>
     </div>
     <p class="note" id="cbwnote" style="margin-top:0"></p>
-    <div class="chlab" style="margin-top:12px">Toutes les charges</div>
-    <div class="scroll" style="margin-top:6px"><table id="chtab" class="chfew">
+    <div class="chlab chold" style="margin-top:12px">Toutes les charges</div>
+    <div class="scroll chold" style="margin-top:6px"><table id="chtab" class="chfew">
       <thead id="chthead"></thead>
       <tbody id="ladder"></tbody>
     </table></div>
-    <div class="btnrow" style="margin-top:6px"><button type="button" class="act ghost mini" id="chcols">Plus de colonnes</button></div>
-    <p class="note chex">Les colonnes donnent le lest pour ce nombre de reps avec 0, 1, 2… reps en réserve (0 = jusqu’à l’échec). Une demi-réserve tombe entre deux colonnes : son lest est dans le gros chiffre.
+    <div class="btnrow chold" style="margin-top:6px"><button type="button" class="act ghost mini" id="chcols">Plus de colonnes</button></div>
+    <p class="note chex chold">Les colonnes donnent le lest pour ce nombre de reps avec 0, 1, 2… reps en réserve (0 = jusqu’à l’échec). Une demi-réserve tombe entre deux colonnes : son lest est dans le gros chiffre.
     « Total » est la charge système de la ligne à l'échec, poids de corps compris. 🎉 : ce lest battrait votre record à ce nombre de reps.</p>
     <details class="chd" data-chd="tools"><summary>Outils : autre PdC, tester une perf, copier la table</summary>
       <div class="btnrow"><button class="act ghost mini" id="cexp1">Copier la table</button><button class="act ghost mini" id="cexp2">CSV</button></div>
@@ -1193,11 +1220,11 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
         <div class="row"><div class="field sm"><label for="calt">À un autre PdC</label><input id="calt" class="numin" type="text" inputmode="decimal"></div></div>
         <p class="note" id="caltnote"></p>
       </div>
-      <div class="row" style="margin-top:12px">
+      <div class="row chold" style="margin-top:12px">
         <div class="field sm"><label for="tload">Tester : lest</label><input id="tload" class="numin" type="text" inputmode="decimal"></div>
         <div class="field sm"><label for="treps">Reps</label><input id="treps" type="number" step="1" min="1" value="5"></div>
       </div>
-      <p class="note" id="ttout"></p>
+      <p class="note chold" id="ttout"></p>
     </details>
   </div>
 
@@ -1531,7 +1558,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v217';   /* lot 74 */
+var APPV='v219';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -4666,12 +4693,13 @@ function chBase(){ return S.cBase==='ref'?'ref':'cur'; }
 /* lot 75 : réglages d'affichage de l'onglet Charges (reps, réserve, base, colonnes, pourcentages, replis, (i)) */
 function cui(){
   if(!S.cui||typeof S.cui!=='object')S.cui={};
-  var c=S.cui; if(!(c.reps>=1&&c.reps<=12))c.reps=5;
+  var c=S.cui; if(!(c.reps>=1&&c.reps<=20))c.reps=5;   /* v219 : jusqu'à 20 reps */
   if([3,4,5].indexOf(c.rmax)<0)c.rmax=5; if(c.demi!==0&&c.demi!==1)c.demi=1;   /* v175 */
-  if(['r','x','rx'].indexOf(c.wm)<0)c.wm='rx'; if([0.25,0.5,'L'].indexOf(c.wp)<0)c.wp=0.25;
+  if(['r','x','rx'].indexOf(c.wm)<0)c.wm='rx'; if([0.25,0.5,1.25,2.5,'L'].indexOf(c.wp)<0)c.wp=0.25;   /* v219 : 1,25 et 2,5 */
   if(!(c.rir>=0&&c.rir<=c.rmax)||(c.rir%1&&!c.demi))c.rir=Math.min(Math.floor(+c.rir>=0?+c.rir:1),c.rmax);
   if(c.src!=='perf')c.src='jour'; if([90,80,70,60,50,40].indexOf(+c.pmin)<0)c.pmin=70; if([5,2.5,1.25,1].indexOf(+c.pas)<0)c.pas=5;
   ['info','open'].forEach(function(k){ if(!c[k]||typeof c[k]!=='object')c[k]={}; });
+  if(ESSC&&!c.e219){ c.e219=1; c.pk='sea'; c.wp=0.5; c.wm='rx'; }   /* v219 : choix 3 et 10 de Luka, une fois, à la 1re ouverture de l'essai */
   return c;
 }
 /* v175 : poids de l'onglet Charges. chR = arrondi au pas choisi ; chW = ce que montrent la table et le gros chiffre. */
@@ -5237,14 +5265,15 @@ function renderPct0(){
   /* Saisie et affichage en lest ; le calcul se fait sur la charge systeme (lest + PdC),
      exactement comme avant : seul ce qu'on tape et ce qu'on lit a change. */
   var L=cur(), bz=bwZ(L), rm=chRM(L), ef=eff(L);   /* lot 60 (Q1) : 1RM de base de l'onglet */
+  if(ESSC&&CRM)rm=CRM;   /* v219 (choix 7) : même base que le reste de la page */
   var bl=num($('pbase').value,null);
   /* champ vide : on calcule sur le 1RM, affiche en filigrane. On ne le reecrit pas pendant
      la frappe (sinon effacer le dernier chiffre faisait revenir la valeur) ; seulement
      quand on quitte le champ en le laissant vide. */
-  var bdef=rnd(chSysRM(L)-bz,L.step);
+  var bdef=ESSC&&CRM?Math.round((CRM-ef)*100)/100:rnd(chSysRM(L)-bz,L.step);   /* v219 : 1RM non arrondi avant calcul */
   $('pbase').placeholder=F(bdef)+' (1RM)';
   if(bl===null){bl=bdef; if(document.activeElement!==$('pbase'))$('pbase').value=F(bdef);}
-  if(Math.abs(bl-bdef)<1e-9)bl=chSysRM(L)-bz;   /* lot 60 : base = le 1RM exact (affiché arrondi au pas), pour que les % soient ceux de Séance du jour */
+  if(Math.abs(bl-bdef)<1e-9)bl=ESSC&&CRM?CRM-ef:chSysRM(L)-bz;   /* lot 60 : base = le 1RM exact (affiché arrondi au pas), pour que les % soient ceux de Séance du jour */
   var base=bl+bz;
   if(base<=0){$('pnote').innerHTML='<b>Base impossible</b> : avec ce lest, la charge système est nulle ou négative.';$('ptable').innerHTML='';return;}
   var pct,lest;
@@ -5253,11 +5282,11 @@ function renderPct0(){
   if(PLAST!=='ppct')$('ppct').value=F(Math.round(pct*10)/10);
   if(PLAST!=='plest')$('plest').value=F(rnd(lest,L.step));
   function repsAt(le){ var d=ef+le; if(d<=0||!rm)return null; var r=(rm/d-1)/L.k+1; return r>=1?r:null; }
-  var r=repsAt(lest), rml=chSysRM(L)-bz, same=Math.abs(bl-rml)<=L.step/2+0.001;   /* la base affichee est arrondie au pas du lest */
+  var r=repsAt(lest), rml=ESSC&&CRM?CRM-ef:chSysRM(L)-bz, same=ESSC?Math.abs(bl-rml)<0.01:Math.abs(bl-rml)<=L.step/2+0.001;   /* la base affichee est arrondie au pas du lest */
   $('pnote').innerHTML=(lest<0
       ? '<b>Lest n\u00e9gatif</b> : il faut une assistance d\'environ '+F(rnd(-lest,L.step))+' kg, \u00e9lastique ou poulie.'
       : '\u00c0 ce lest, le mod\u00e8le pr\u00e9dit <b>'+(r?F(Math.round(r*10)/10)+' reps':'moins d\'une rep')+'</b> \u00e0 l\'\u00e9chec.')+
-    ' Base <b>'+F(rnd(bl,L.step))+' kg de lest</b>'+(same?' \u2014 votre 1RM ('+F(rnd(rml,0.25))+' kg exactement, arrondi au pas de '+F(L.step)+' kg).':' \u2014 votre 1RM est \u00e0 '+F(rnd(rml,L.step))+' kg de lest.')+
+    ' Base <b>'+(ESSC?F(Math.round(bl*100)/100):F(rnd(bl,L.step)))+' kg de lest</b>'+(ESSC&&same?' \u2014 le 1RM de la page, non arrondi.':same?' \u2014 votre 1RM ('+F(rnd(rml,0.25))+' kg exactement, arrondi au pas de '+F(L.step)+' kg).':' \u2014 votre 1RM est \u00e0 '+F(rnd(rml,L.step))+' kg de lest.')+
     (bz?' Poids de corps pris en compte : '+F(bz)+' kg.':'')+
     (PBASESRC?' <b>Base = '+PBASESRC+'.</b>':'');
   var rows='', c=cui(), pas=c.pas, nx=0;   /* lot 75 (C2) */
@@ -5265,7 +5294,7 @@ function renderPct0(){
   for(var k=0;100-k*pas>=c.pmin-1e-9;k++){
     var q=Math.round((100-k*pas)*100)/100, le=base*q/100-bz, rr=repsAt(le);
     if(le<0){ nx++; continue; }   /* lest négatif : il faudrait une assistance, la ligne n'a pas de sens ici */
-    rows+='<tr><td>'+F(q)+' %</td><td>'+F(rnd(le,L.step))+'</td><td>'+
+    rows+='<tr><td>'+F(q)+' %</td><td>'+F(ESSC?chW(L,le):rnd(le,L.step))+'</td><td>'+
       (rr?(rr>15?'> 15':F(Math.round(rr*10)/10)):'—')+'</td></tr>';   /* au-delà de 15 reps, le modèle ne prédit plus rien de sûr */
   }
   $('ptable').innerHTML=rows;
@@ -5277,7 +5306,7 @@ function renderPct0(){
 });
 $('pbase').addEventListener('input',function(){PBASESRC='';renderPct();});
 $('pbase').addEventListener('blur',function(){ if(this.value.trim()==='')renderPct(); });
-$('pbase1').addEventListener('click',function(){PBASESRC='';var L=cur(); $('pbase').value=F(withBw(chBw(),function(){return rnd(chSysRM(L)-bwZ(L),L.step);}));PLAST='ppct';renderPct();});   /* lot 60 */
+$('pbase1').addEventListener('click',function(){PBASESRC='';var L=cur(); $('pbase').value=F(withBw(chBw(),function(){return ESSC&&CRM?Math.round((CRM-eff(L))*100)/100:rnd(chSysRM(L)-bwZ(L),L.step);}));   /* v219 */PLAST='ppct';renderPct();});   /* lot 60 */
 /* Prochaine seance non faite qui contient un top set de ce mouvement, dans l'ordre du bloc.
    A defaut (gabarit sans top set, ou bloc termine), la ligne la plus lourde de la prochaine
    seance ou il apparait. */
@@ -5312,7 +5341,7 @@ $('pbaset').addEventListener('click',function(){
    sont ecartees : sans reserve, l'equivalence n'est pas calculable. Faute de serie
    exploitable, on retombe sur la reference saisie a la main dans la fiche du mouvement. */
 function bestPerf(L,q01){   /* v182 : q01 = séries à 0-1 en réserve d'abord (choix de Luka, 05/12) */   /* Q8 : la référence saisie concourt avec le journal, étiquetée comme telle ; une référence estimée, non */
-  var e=q01?(lastExploitable(L,true,null,1)||lastExploitable(L,true)):lastExploitable(L,true), q=L.ref||{}, qb=refBw(q);
+  var mx=ESSC?2.5:null, e=q01?(lastExploitable(L,true,null,1)||lastExploitable(L,true,null,mx)):lastExploitable(L,true,null,mx), q=L.ref||{}, qb=refBw(q);   /* v219 */
   var r={load:+q.load||0,reps:+q.reps||1,rir:+q.rir||0,bw:qb,bwe:!hasBw(q),date:q.date||null,src:'reference saisie',
          rm:e1rm(L,+q.load||0,+q.reps||1,+q.rir||0,qb)};
   if(!e)return r;
@@ -5327,10 +5356,10 @@ var CB=null;   /* B8 : perf chargée par fillCharges ; son PdC sert au calcul ta
 var CTOUCH=false;   /* une saisie manuelle a eu lieu : ne pas la remplacer sous les doigts */
 /* v182 (demande de Luka, 05/12) : la perf de départ se choisit : bloc précédent (défaut), bloc actuel, meilleure de tous,
    ou « Ma perf » = la dernière perf tapée pour ce mouvement, gardée dans L.chMan (elle revient à chaque ouverture). */
-var CHPK=['ref','prev','cur','all','man'], CHPKLAB={ref:'fin de bloc',prev:'bloc précédent',cur:'bloc actuel',all:'meilleure de tous',man:'ma perf'};
+var CHPK=['ref','prev','cur','all','man','sea'], CHPKLAB={ref:'fin de bloc',prev:'bloc précédent',cur:'bloc actuel',all:'meilleure de tous',man:'ma perf',sea:'comme la séance'};
 /* v198 (demande de Luka, 22/12) : par défaut, la perf de départ = la référence 1RM confirmée à la clôture du dernier bloc
    (celle du programme, refOf), plus la meilleure série du bloc précédent, souvent prise en début de bloc. */
-function chPk(){ var c=cui(); if(!c.pk198){ c.pk198=1; c.pk='ref'; } return CHPK.indexOf(c.pk)>=0?c.pk:'ref'; }
+function chPk(){ var c=cui(); if(!c.pk198){ c.pk198=1; c.pk='ref'; } if(c.pk==='sea'&&!ESSC)return 'ref'; return CHPK.indexOf(c.pk)>=0?c.pk:'ref'; }
 function chRefPerf(L){   /* référence du programme ; vide (charge et date absentes, ou estimée) → null */
   var r=refOf(L), q=L.ref||{};
   if(!r||(!r.date&&!(+r.load))||((L.refMode||'fixe')==='fixe'&&q.est))return null;
@@ -5340,13 +5369,14 @@ function chRefPerf(L){   /* référence du programme ; vide (charge et date abse
   o.rm=e1rm(L,o.load,o.reps,o.rir,o.bw); return o;
 }
 function chPerfE(L,e,src){ var r=entryToRef(e); r.src=src; r.q01=r.rir<=1; r.rm=e1rm(L,r.load,r.reps,r.rir,r.bw); return r; }
-function chBestE(L,b){ return lastExploitable(L,true,b,1)||lastExploitable(L,true,b); }   /* v182 : réserve 0-1 d'abord, sinon toutes */
+function chBestE(L,b){ return lastExploitable(L,true,b,1)||lastExploitable(L,true,b,ESSC?2.5:null); }   /* v219 : essai = RIR ≥ 3 non mesurable */   /* v182 : réserve 0-1 d'abord, sinon toutes */
 function chPrevPerf(L){   /* meilleure série du bloc d'avant le bloc en cours ; vide → le bloc d'avant, etc. */
   for(var b=(+S.blockId||1)-1;b>=0;b--){ var e=chBestE(L,b); if(e){ var r=chPerfE(L,e,'bloc'); r.bid=b; return r; } }
   return null;
 }
 function perfFor(L,k){   /* → perf au format de bestPerf, + why = pourquoi on a dû prendre autre chose */
   var r=null, why='';
+  if(k==='sea'){ r=chRefPerf(L)||chPrevPerf(L)||bestPerf(L,true); r.sea=1; return r; }   /* v219 : champs = la réf. ; le 1RM vient de la séance (chSeaRM) */
   if(k==='ref'){ r=chRefPerf(L); if(r)return r; why='Pas de référence 1RM pour ce mouvement'; k='prev'; }
   if(k==='man'){ var m=L.chMan; if(m&&m.load!=null){ r={load:+m.load||0,reps:+m.reps||1,rir:+m.rir||0,bw:+m.bw||chBw(),bwe:false,date:m.date||null,src:'man'};
       r.rm=e1rm(L,r.load,r.reps,r.rir,r.bw); return r; }
@@ -5393,7 +5423,7 @@ function chRec(L,n){ var li=S.lifts.indexOf(L); return li>=0?recBest(li,n,false)
 function chRecEq(L,s,P){ return L.useBw?s.load+(s.bw-P)*RC:s.load; }
 function chRecHTML(){
   var L=cur(), c=cui(), P=chBw(), h='';
-  if(c.src==='perf'&&L.useBw){ var pb=cpbOf(L); if(Math.abs(pb-P)>0.001)h+='<span class="chproj">Projection à force égale : PdC '+F(pb)+' → '+F(P)+' kg</span>'; }
+  if((ESSC||c.src==='perf')&&L.useBw){ var pb=cpbOf(L); if(Math.abs(pb-P)>(ESSC?0.999:0.001))h+='<span class="chproj">Projection à force égale : PdC '+F(pb)+' → '+F(P)+' kg</span>'; }
   var s=chRec(L,c.reps);
   if(s&&lisOn()){ var sy=F(Math.round(s.sys*100)/100), dt=s.date?frDate(s.date).replace(/\/\d{4}$/,''):'';   /* v204 : fiche */
     h+=kvH('Record '+c.reps+' rep'+(c.reps>1?'s':''),'<b>'+sy+' kg</b>'+(L.useBw?' système':''),L.useBw?F(s.load)+' kg de lest à '+(s.est?'≈':'')+F(s.bw)+' kg'+(dt?', le '+dt:''):(dt?'le '+dt:''));
@@ -5418,7 +5448,7 @@ function bestNote(){
       :b.src==='bloc'?'Champs remplis avec la meilleure perf du <b>bloc '+b.bid+'</b>'+(b.bid===(+S.blockId||1)?' (en cours)':'')+' : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve dans ce bloc : la plus forte au modèle')
       :b.src==='journal'?'Champs remplis avec la meilleure perf de tous les blocs : '+pf+(b.q01?', la plus forte à 0-1 en réserve':', aucune série à 0-1 en réserve : la plus forte au modèle')
       :'Champs remplis avec la référence saisie dans la fiche : '+pf)+(b.src==='man'?'.':'. Une perf que vous tapez reste en « Ma perf ».');
-    if(lisOn()){ var org=b.src==='ref'?'référence 1RM'+(b.bid?' confirmée à la clôture du bloc '+b.bid:''):b.src==='man'?'votre perf tapée':b.src==='bloc'?'meilleure perf du bloc '+b.bid:b.src==='journal'?'meilleure perf de tous les blocs':'référence de la fiche';   /* v204 */
+    if(lisOn()){ var org=b.sea?'champs = réf. de clôture ; la base vient de la séance':b.src==='ref'?'référence 1RM'+(b.bid?' confirmée à la clôture du bloc '+b.bid:''):b.src==='man'?'votre perf tapée':b.src==='bloc'?'meilleure perf du bloc '+b.bid:b.src==='journal'?'meilleure perf de tous les blocs':'référence de la fiche';   /* v204 */
       $('cbestnote').innerHTML='<div class="lisf">'+kvH('Perf de départ','<b>'+F(b.load)+' kg × '+F(b.reps)+'</b> '+(b.rir?F(b.rir)+' en réserve':'à l’échec'),org+(b.date?' · '+frDate(b.date):'')+(L.useBw?' · PdC '+F(b.bw)+' kg'+(b.bwe?' estimé':''):''))+
         '<details class="lisx"><summary>Détails</summary><p class="note">'+full+'</p></details></div>'; }
     else $('cbestnote').innerHTML=full;
@@ -5443,14 +5473,17 @@ function renderCharges(){   /* lot 44 (I-2) : tout l'onglet au PdC de calcul */
     ? 'PdC visé <b>'+F(CBW)+' kg</b> au lieu de '+F(db)+' kg : même effort, '+(cur().useBw?'chaque lest '+(dz>0?'<b>+':'<b>−')+F(Math.abs(dz))+' kg</b> (PdC compté × 30/29)':'charges inchangées pour ce mouvement, qui ne compte pas le PdC')+'. Rien n\'est enregistré : il ne vaut que pour cet onglet.'
     : (Math.abs(db-S.bw)>0.001?'PdC du jour tapé en séance':'PdC courant, '+bwSrcOf(S.bw))+(lisOn()?'. Un autre PdC donne les lests à même effort.':'. Tapez un autre PdC pour voir les lests à même effort avec ce poids de corps.');
   withBw(chBw(),renderCharges0); renderAlt(); renderTest();
+  if(ESSC){ chEssRender(); renderPct(); }   /* v219 */
 }
 function renderCharges0(){
   var L=cur(), lo=num($('cload').value,0), reps=Math.max(1,num($('creps').value,1)), rir=num($('crir').value,0);
   var pb=L.useBw?cpbOf(L):undefined;   /* lot 107 (B) : une perf tapée est toujours lue à son PdC ; le PdC visé ne sert qu'à loadAt */
   var rm=e1rm(L,lo,reps,rir,pb);
-  if(cui().src==='jour'){ rm=chRM(L); pb=undefined; }   /* lot 75 (G3) : même 1RM que Séance du jour */
+  var rmP=rm;   /* v219 : le 1RM de la perf des champs, même quand la base vient de la séance */
+  if(ESSC){ if(chPk()==='sea')rm=chSeaRM(L).rm; }   /* v219 : l'essai ignore la bascule « Séance du jour / perf » : la pastille décide */
+  else if(cui().src==='jour'){ rm=chRM(L); pb=undefined; }   /* lot 75 (G3) : même 1RM que Séance du jour */
   CRM=rm; CLAD=[];   /* lot 44 */
-  $('cout').innerHTML=F(rnd(rm-eff(L),0.25))+'<small>kg de lest</small>';
+  $('cout').innerHTML=F(rnd((ESSC?rmP:rm)-eff(L),0.25))+'<small>kg de lest</small>';
   $('cnote').innerHTML='Série de '+reps+' reps'+(rir?' à '+F(rir)+' en réserve, équivalente à une série de '+F(reps+rir)+' menée à l\'échec':' menée à l\'échec')+
     (L.useBw?'. Charge système '+F(rnd(bwZ(L,pb)+lo,0.25))+' kg au PdC de la perf, '+F(pb)+' kg'+(CPBE?' (estimé)':'')+(Math.abs(pb-S.bw)>0.001?' ; lests de la table au PdC visé, '+F(S.bw)+' kg, à force égale':'')+'.':'.');
   var rows='', lv=chLv(), cu=cui(), mo=function(q){ return q>=4?' class="chm"':''; };   /* v175 : colonnes = réserves réglées ; repliées au-delà de 3 */
@@ -5496,7 +5529,7 @@ function chComb0(){
   var lo=num($('cload').value,0), rp=Math.max(1,num($('creps').value,1)), ri=num($('crir').value,0);
   chReps();   /* lot 92 */
   $('chbasesum').innerHTML='Base : 1RM <b>'+(L.useBw?F(rt)+' kg</b> ('+F(rl)+' de lest)':F(rl)+' kg</b>')+
-    ' <span style="font-weight:400">· '+(c.src==='jour'?'Séance du jour':F(lo)+' × '+rp+(ri?', '+F(ri)+' en réserve':''))+'</span> · <u>changer</u>';
+    ' <span style="font-weight:400">· '+(ESSC?(chPk()==='sea'?'comme la séance':CHPKLAB[chPk()]):c.src==='jour'?'Séance du jour':F(lo)+' × '+rp+(ri?', '+F(ri)+' en réserve':''))+'</span> · <u>changer</u>';
 }
 /* lot 92 (C1) : l'inverse du gros chiffre : à ce lest, combien de reps ? Même 1RM système (CRM), même modèle.
    v154 : et le sens inverse (PdC + reps → lest). CNIN = le dernier des deux champs tapé (Reps ou Lest) ; l'autre est calculé. */
@@ -5589,6 +5622,108 @@ $('crecgo').addEventListener('click',function(){
 Array.prototype.forEach.call(document.querySelectorAll('[data-chpk]'),function(x){   /* v182 */
   x.addEventListener('click',function(){ cui().pk=this.dataset.chpk; save(); fillCharges(); bestNote(); });
 });
+/* ================= v219 : essai Charges (choix de Luka, 28/12) =================
+   Bouton « Essai Charges : OUI/NON » (localStorage cp-essai-charges, OUI par défaut). Essai OUI :
+   - pastille « Comme la séance » par défaut = le 1RM que Séance du jour utilise pour la prochaine séance
+     (programme à singles : moyenne des derniers singles, sglPlan ; sinon le 1RM de Séance du jour, chRM) ;
+   - sous le gros chiffre : la base, la force du moment (séries mesurables des 8 dernières semaines, réserve < 3,
+     même règle que Données ; vitesse si filmée), en couleur au-delà de 2,5 kg d'écart avec la base ;
+   - 3 pastilles en vue + « Autres » ; séries à 3 en réserve ou plus exclues du choix de la base ;
+   - ligne « Prochaine séance » qui règle reps et réserve ; grille reps × réserve en couleurs (jusqu'à 20 reps) ;
+   - 🎉 seulement sur la case choisie ; pas d'arrondi 0,25 / 0,5 / 1,25 / 2,5 ; Pourcentages replié, même base ;
+     « Tester une perf » retiré (doublon de « Reps à ce lest »). */
+var ESSC=true; try{ ESSC=localStorage.getItem('cp-essai-charges')!=='0'; }catch(_){}
+var CHPCTPH=null, CHOTHER=false;
+function chSeaRM(L){
+  var li=S.lifts.indexOf(L), n=null; try{ n=nextTop(li); }catch(_){}
+  var P=L.prog, t=P&&P.tpl!=='off'&&tplOf(P.tpl);
+  if(n&&t&&t.sgl){ try{ var sp=sglPlan(L,li).s[n.w+'|'+n.lab]; if(sp&&sp.ref>0)return {rm:sp.ref,lab:'e1RM du programme pour S'+(n.w+1)+' '+n.lab,why:'moyenne des '+sglNOf(P)+' derniers singles, comme le calcule le programme (l’e1RM de départ du bloc remplace ceux qui manquent)'}; }catch(_){} }
+  return {rm:chRM(L),lab:'1RM de Séance du jour',why:chBase()==='ref'?'votre référence 1RM, comme les % de Séance du jour':'e1RM du moment, comme les % de Séance du jour'};
+}
+function chNext(L){   /* prochaine ligne lourde de ce mouvement dans le programme */
+  var li=S.lifts.indexOf(L), n=null; try{ n=nextTop(li); }catch(_){} if(!n||!n.line)return null;
+  var x=n.line, r=parseInt(String(x.reps),10), q=x.rir!=null?+x.rir:(x.rpe!=null?10-x.rpe:null);
+  if(!(r>=1))return null; return {w:n.w,lab:n.lab,load:x.load,reps:r,rir:q,sets:x.sets||1,top:n.top};
+}
+function chForce(L){   /* séries mesurables (réserve < 3) des 8 dernières semaines, en lest au PdC de la page */
+  var li=S.lifts.indexOf(L), d0=(function(){ var d=new Date(todayISO()+'T12:00:00'); d.setDate(d.getDate()-56); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); })(), E=eff(L);
+  var A=rmSeries(li).filter(function(p){ return p.date>=d0&&(+p.e.rir||0)<3; }).map(function(p){ return {d:p.date,l:p.rm-E,e:p.e}; });
+  var V=null; try{ var R=window.essEstVit?window.essEstVit(li):null; if(R&&!R.non&&R.bl)V={l:R.bl-E,d:R.date}; }catch(_){}
+  if(!A.length)return {n:0,V:V};
+  var ls=A.map(function(a){return a.l;}), m=ls.reduce(function(a,b){return a+b;},0)/ls.length;
+  return {n:A.length,lo:Math.min.apply(null,ls),hi:Math.max.apply(null,ls),m:m,last:A[A.length-1],V:V,A:A};
+}
+function chEssRender(){ withBw(chBw(),chEssRender0); }
+function chEssRender0(){
+  var L=cur(), c=cui(), k=chPk(), E=eff(L), base=CRM-E, q2=function(v){ return F(Math.round(v*4)/4); };
+  var kg=function(v){ return L.useBw?(v<0?F(chR(L,-v))+' kg d’assistance':F(chR(L,v))+' kg'):F(chR(L,v))+' kg'; };
+  /* prochaine séance */
+  var nx=chNext(L);
+  $('chnext').innerHTML=nx?'<button type="button" data-chnext="'+nx.reps+'|'+(nx.rir==null?'':nx.rir)+'"><span><span class="gr">Prochaine séance · S'+(nx.w+1)+' '+nx.lab+'</span><br>'+(nx.sets>1?nx.sets+' × ':'')+(nx.reps===1?'single':nx.reps+' reps')+(nx.load!=null?' à <b>'+F(nx.load)+' kg</b>':'')+(nx.rir!=null?', '+chQ(nx.rir)+' en réserve':'')+'</span><span class="gr">régler ›</span></button>':'';
+  /* pas d'arrondi */
+  $('chpasrow').innerHTML='<span class="gr" style="font-size:12px">Arrondi</span>'+[0.25,0.5,1.25,2.5].map(function(v){ return '<button type="button" class="pill" data-chset="wp" data-v="'+v+'" aria-pressed="'+(c.wp===v)+'">'+F(v)+'</button>'; }).join('');
+  /* 🎉 sur la case choisie */
+  var v=loadAt(L,CRM,c.reps,c.rir), rs=chRec(L,c.reps), req=rs?chRecEq(L,rs,chBw()):null;
+  if(rs&&v>=0&&chR(L,v)>chR(L,req)+1e-9)$('chrec').innerHTML+='<p class="note" style="margin:6px 0 0">🎉 <b>Battrait votre record à '+c.reps+' rep'+(c.reps>1?'s':'')+'</b> : '+F(rs.load)+' kg'+(rs.date?' le '+frDate(rs.date):'')+(L.useBw?', soit '+F(chR(L,req))+' kg à votre PdC':'')+'.</p>';
+  /* base + force du moment */
+  var sea=k==='sea'?chSeaRM(L):null, lab=sea?'Comme la séance':CHPKLAB[k].replace(/^./,function(x){return x.toUpperCase();});
+  var h='<div class="kbase">Base : <b>'+q2(base)+' kg</b>'+(L.useBw?' de lest':'')+' <span class="gr">· 1RM · '+lab+'</span></div>'+
+    '<p class="note" style="margin:2px 0 0">'+(sea?esc(sea.lab)+' : '+esc(sea.why)+'.':'Perf de départ : voir « Base » plus bas.')+'</p>';
+  var R=refOf(L), rl=R?e1rm(L,+R.load||0,+R.reps||1,+R.rir||0,R.bw)-E:null, Fo=chForce(L);
+  if(Fo.n||Fo.V){
+    var pts=[base]; if(rl!=null)pts.push(rl); if(Fo.n)pts.push(Fo.lo,Fo.hi); if(Fo.V)pts.push(Fo.V.l);
+    var a=Math.floor(Math.min.apply(null,pts)-2), b=Math.ceil(Math.max.apply(null,pts)+2), X=function(x){ return ((x-a)/((b-a)||1)*100).toFixed(1)+'%'; };
+    var d=Fo.n?Fo.last.l-base:null, cl=d==null||Math.abs(d)<=2.5?'':(d<0?'w':'o');
+    h+='<p class="fm '+cl+'"><b>Force du moment</b> : '+(Fo.n?'dernière série mesurable <b>'+q2(Fo.last.l)+' kg</b> ('+F(Fo.last.e.load)+' × '+Fo.last.e.sets[Fo.last.e.sets.length-1]+(+Fo.last.e.rir?' à '+chQ(+Fo.last.e.rir):' à l’échec')+', '+frDate(Fo.last.d).replace(/\/\d{4}$/,'')+')'+
+      (cl?' · <b>'+(d>0?'+':'−')+F(Math.round(Math.abs(d)*4)/4)+' kg</b> contre la base':' · proche de la base')+'<br><span class="gr">8 semaines : '+Fo.n+' série'+(Fo.n>1?'s':'')+' mesurable'+(Fo.n>1?'s':'')+', de '+q2(Fo.lo)+' à '+q2(Fo.hi)+' kg, moyenne '+q2(Fo.m)+' kg</span>':'aucune série mesurable (réserve < 3) en 8 semaines')+
+      (Fo.V?'<br><span class="gr">Vitesse ('+frDate(Fo.V.d).replace(/\/\d{4}$/,'')+') : ≈ '+q2(Fo.V.l)+' kg ± 3</span>':'')+'</p>';
+    h+='<div class="fbar" aria-hidden="true">'+(Fo.n?'<i style="left:'+X(Fo.lo)+';width:calc('+X(Fo.hi)+' - '+X(Fo.lo)+' + 4px);background:'+(cl==='w'?'var(--warn)':cl==='o'?'var(--ok)':'var(--muted)')+'"></i>':'')+
+      (rl!=null&&Math.abs(rl-base)>0.2?'<u style="left:'+X(rl)+';background:var(--muted)"></u><em style="left:'+X(rl)+'">réf.</em>':'')+
+      (Fo.V?'<u style="left:'+X(Fo.V.l)+';background:var(--a2)"></u>':'')+(Fo.n?'<u style="left:'+X(Fo.last.l)+';background:'+(cl==='w'?'var(--warn)':cl==='o'?'var(--ok)':'var(--ink)')+'"></u>':'')+
+      '<s style="left:'+X(base)+'"></s><em style="left:'+X(base)+'">base '+q2(base)+'</em></div>'+
+      '<p class="note gr" style="margin:-4px 0 0;font-size:12px">Bande : vos séries mesurables des 8 semaines · trait : la base · point plein : la dernière série'+(Fo.V?' · point bleu : la vitesse':'')+(rl!=null&&Math.abs(rl-base)>0.2?' · point gris : la réf. de clôture':'')+'. Même règle que Données : à 3 en réserve ou plus, non mesurable.</p>';
+  }
+  var pk=function(x,t){ return '<button type="button" class="pill" data-chpk2="'+x+'" aria-pressed="'+(k===x)+'">'+t+'</button>'; };
+  var oth=['prev','cur','all'].indexOf(k)>=0;
+  h+='<div class="pillrow">'+pk('sea','Comme la séance')+pk('ref','Fin de bloc')+pk('man','Ma perf')+
+    '<button type="button" class="pill" data-chother="1" aria-pressed="'+(CHOTHER||oth)+'">Autres '+(CHOTHER||oth?'▴':'▾')+'</button></div>'+
+    ((CHOTHER||oth)?'<div class="pillrow">'+pk('prev','Bloc précédent')+pk('cur','Bloc actuel')+pk('all','Meilleure de tous')+'<button type="button" class="pill" data-chrecgo="1">Partir d’un record</button></div>':'');
+  $('chessbase').innerHTML=h;
+  /* grille reps × réserve */
+  var lv=chLv(), mxr=c.r20?20:12, g='<table><thead><tr><th style="width:2.4em">Reps</th>'+lv.map(function(q){ return '<th>'+(q?q:'échec')+'</th>'; }).join('')+'</tr></thead><tbody>';
+  var nk=nx?nx.reps+'|'+nx.rir:'';
+  for(var r=1;r<=mxr;r++){
+    g+='<tr'+(r>12?' class="far"':'')+'><td class="rp">'+r+'</td>';
+    lv.forEach(function(q){ var w=loadAt(L,CRM,r,q), pc=Math.max(0,Math.min(1,(w+E)/CRM)), t=Math.pow(Math.max(0,(pc-0.55)/0.45),1.3);
+      var bg='color-mix(in srgb, var(--a1) '+Math.round(12+t*78)+'%, var(--bg))', fg=t>0.55?'var(--bg)':'var(--ink)', on=r===c.reps&&q===Math.floor(c.rir), hf=on&&c.rir%1;
+      g+='<td data-chcell="'+r+'|'+q+'" class="'+(on?(hf?'on hf':'on'):'')+(nx&&nx.reps===r&&nx.rir!=null&&q===Math.floor(nx.rir)?' nx':'')+'" style="background:'+bg+';color:'+fg+'">'+(w>=0?F(chW(L,w)):'—')+'</td>'; });
+    g+='</tr>';
+  }
+  g+='</tbody></table><div class="btnrow" style="margin-top:6px"><button type="button" class="act ghost mini" data-chr20="1">'+(c.r20?'Jusqu’à 12 reps':'Jusqu’à 20 reps')+'</button></div>'+
+    '<p class="note gr" style="font-size:12px;margin-top:4px">Lest pour ce nombre de reps (lignes) avec cette réserve (colonnes). Plus foncé = plus près de votre 1RM. Touchez une case : elle passe dans le gros chiffre (cadre en tirets : votre choix a une demi-réserve en plus, la case montre l’entier).'+(nx?' Point : la prochaine séance.':'')+(c.r20?' Au-delà de 12 reps (en italique), le modèle est moins sûr : prenez-le comme un ordre de grandeur.':'')+'</p>';
+  $('chgrid').innerHTML=g;
+  if(!(c.reps<=12)&&!c.r20){ c.reps=12; save(); }
+  $('cardch').classList.toggle('r20',!!c.r20);
+}
+function chEssApply(){
+  var cd=$('cardch'), pc=$('cardpct'), d=$('chpctd'); if(!cd)return;
+  cd.classList.toggle('ess219',!!ESSC);
+  $('chesstog').textContent='Essai Charges : '+(ESSC?'OUI':'NON');
+  if(pc&&d){ if(!CHPCTPH){ CHPCTPH=document.createElement('span'); CHPCTPH.hidden=true; pc.parentNode.insertBefore(CHPCTPH,pc); }
+    if(ESSC){ if(pc.parentNode!==d)d.appendChild(pc); } else if(pc.parentNode===d)CHPCTPH.parentNode.insertBefore(pc,CHPCTPH); }
+  fillCharges(); bestNote(); renderPct();
+}
+$('chesstog').addEventListener('click',function(){ ESSC=!ESSC; try{ localStorage.setItem('cp-essai-charges',ESSC?'1':'0'); }catch(_){} chEssApply(); });
+document.addEventListener('click',function(ev){
+  var t=ev.target; if(!t||!t.closest||!ESSC)return; var b;
+  if((b=t.closest('[data-chcell]'))){ var a=b.dataset.chcell.split('|'), c=cui(); c.reps=+a[0]; c.rir=+a[1]; save(); renderCharges(); return; }
+  if((b=t.closest('[data-chnext]'))){ var a2=b.dataset.chnext.split('|'), c2=cui(); c2.reps=+a2[0]; if(a2[1]!==''){ var q=+a2[1]; if(q>c2.rmax)c2.rmax=Math.min(5,Math.ceil(q)); if(q%1)c2.demi=1; c2.rir=q; } save(); renderCharges(); return; }
+  if((b=t.closest('[data-chpk2]'))){ cui().pk=b.dataset.chpk2; save(); fillCharges(); bestNote(); return; }
+  if(t.closest('[data-chother]')){ CHOTHER=!CHOTHER; chEssRender(); return; }
+  if(t.closest('[data-chrecgo]')){ $('crecgo').click(); return; }
+  if(t.closest('[data-chr20]')){ var c3=cui(); c3.r20=c3.r20?0:1; if(!c3.r20&&c3.reps>12)c3.reps=12; save(); renderCharges(); return; }
+});
+chEssApply();
 $('cbw').addEventListener('input',function(){ var v=num(this.value,null); CBW=(v!==null&&v>=30&&v<=250)?Math.round(v*100)/100:null; renderHead(); renderCharges(); renderPct(); });   /* lot 44 */
 $('cbw0').addEventListener('click',function(){ CBW=null; $('cbw').value=F(chBw()); renderHead(); renderCharges(); renderPct(); });
 $('cbase').addEventListener('change',function(){ S.cBase=this.value; save(); $('pbase').value=''; PBASESRC=''; renderHead(); renderPct(); renderCharges(); });   /* lot 75 : la table suit aussi */   /* lot 60 (Q1) */
@@ -15209,6 +15344,7 @@ function vModel(i,date){ var P=vSets(i).filter(function(p){ return p.date<date&&
   var xs=P.map(function(p){return p.reps+p.rir-1;}), ys=P.map(function(p){return p.x;}), mx=vMoyA(xs), my=vMoyA(ys), sxx=0, sxy=0;
   xs.forEach(function(x,j){ sxx+=(x-mx)*(x-mx); sxy+=(x-mx)*(ys[j]-my); }); if(!sxx)return null; var b=sxy/sxx; return b>0?{a:my-b*mx,b:b,n:P.length}:null; }
 function kVit(p,M){ return (p.x-M.a)/M.b; }
+window.essEstVit=function(i){ return estVit(i); };   /* v219 : la force du jour par la vitesse sert aussi à Charges */
 function estVit(i){ var L=S.lifts[i], d0=from8(), A=vSets(i).filter(function(p){ return p.date>=d0; }); if(!A.length)return null;
   var ds=A.map(function(p){return p.date;}).filter(function(x,j,z){return z.indexOf(x)===j;}).sort().reverse(), first=null;
   for(var j=0;j<ds.length;j++){ var dl=ds[j], p=A.filter(function(q){return q.date===dl;}).sort(function(a,b){return b.sys-a.sys;})[0], M=vModel(i,dl);
