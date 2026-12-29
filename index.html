@@ -319,6 +319,9 @@ html,body{overflow-x:clip}
 .lpd b{font-weight:600;color:inherit}
 .dt .line .nm{font-size:13.5px}
 .dt .line .pr{font-size:19px}
+.line:has(.sdjsum){flex-wrap:wrap}.line .sdjsum{flex:1 0 100%;white-space:normal;font:500 13.5px/1.35 var(--txt);color:var(--muted);margin-top:2px}.line .sdjsum b{color:var(--fg,inherit)}   /* v224 */
+.sdjvh{margin:8px 0 2px;font-weight:700}.sdjv{margin:0 0 6px}.sdjvr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.25)}
+.sdjvk{min-width:5.5em;color:var(--muted)}.sdjvv{font:600 17px/1.2 var(--num)}.sdjvt{flex:1 1 auto;font-size:14px}.sdjvd summary{margin-top:2px}   /* v224 */
 .line .pr .tq{display:block;margin-top:4px;font:600 11.5px/1.15 var(--txt);color:var(--muted);text-align:right;white-space:nowrap}   /* v200 */
 .line .pr .tq.tqc{color:var(--warn)}
 .line .pr{text-align:right}
@@ -1558,7 +1561,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v225';   /* lot 74 */
+var APPV='v226';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -3602,27 +3605,38 @@ function sdjPalVu(mv,date,ld){   /* v208 : palier déjà analysé ce jour-là : 
 /* v223 (Luka, 29/12) : toutes les vidéos d'échauffement analysées du jour, chacune comparée aux vidéos d'avant à la même charge
    (même mouvement, même méthode de mesure, 1 par jour, les 3 dernières), pour juger soi-même. */
 function sdjJourV(mv,date){
-  var meth=function(v){ return String(v.methode_vitesse||'')+'|'+String(v.repere||''); }, sp=function(v){ return vMoyA(vOk(v).slice(0,3).map(function(r){ return +r.vitesse_moy_ms; })); };
-  var J=jgMv(mv), out=[], seenL={};
+  /* v224 : même mesure que la jauge (vJaugeVal : 2 premières reps, rep mal lue écartée) et même seuil (S.sdjSet.jSeuil) ;
+     la jauge reprend exactement le calcul du verdict (sdjJaugeT) : une seule référence, un seul verdict. */
+  var meth=function(v){ return String(v.methode_vitesse||'')+'|'+String(v.repere||''); }, sp=function(v){ var o=vOk(v); return o.length>=2?vJaugeVal(v):+o[0].vitesse_moy_ms; };
+  var J=jgMv(mv), out=[], seenL={}, JT=sdjJaugeT(date,mv);
   (S.velo||[]).filter(function(v){ return v.mouvement===mv&&v.date===date&&isWarm(v)&&vOk(v).length; }).reverse().forEach(function(t){
     var ld=+t.lest_kg||0, kk=String(ld); if(seenL[kk])return; seenL[kk]=1;
+    var jg=J!=null&&Math.abs(ld-J)<0.01;
+    if(jg&&JT.t!=null){ out.push({ld:ld,v:JT.t,n:vOk(t).length,ref:JT.n?JT.ref:null,nr:JT.n,dates:JT.dates,jg:1,dt:JT.dt}); return; }
     var pv=(S.velo||[]).filter(function(v){ return v.mouvement===mv&&isWarm(v)&&String(v.date)<String(date)&&Math.abs((+v.lest_kg||0)-ld)<0.01&&vOk(v).length&&meth(v)===meth(t); })
       .sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); }), sd={};
-    pv=pv.filter(function(v){ if(sd[v.date])return false; sd[v.date]=1; return true; }).slice(0,3);
-    out.push({ld:ld,v:sp(t),n:vOk(t).length,ref:pv.length?vMoyA(pv.map(sp)):null,nr:pv.length,dates:pv.map(function(v){return v.date;}),jg:J!=null&&Math.abs(ld-J)<0.01});
+    pv=pv.filter(function(v){ if(sd[v.date])return false; sd[v.date]=1; return true; }).slice(0,Math.max(1,Math.round(+sdjSet().jN)||3));
+    out.push({ld:ld,v:sp(t),n:vOk(t).length,ref:pv.length?vMoyA(pv.map(sp)):null,nr:pv.length,dates:pv.map(function(v){return v.date;}),jg:jg?1:0});
   });
-  return out.sort(function(a,b){ return a.ld-b.ld; });
+  return out.sort(function(a,b){ return (b.jg-a.jg)||(a.ld-b.ld); });
 }
+function sdjTag(o){ if(o.ref==null)return null; var d=o.v-o.ref, sj=+sdjSet().jSeuil;
+  return d<-sj?{c:'vswarn',t:'plus lente'}:d>sj?{c:'vsok',t:'plus rapide'}:{c:'',t:'comme d\'habitude'}; }
 function sdjJourH(mv,date,court){
   var l=sdjJourV(mv,date); if(!l.length)return '';
-  return l.map(function(o){ var d=o.ref!=null?o.v-o.ref:null, tag=d==null?'':Math.abs(d)<0.03?'comme d\'habitude':d>0?'<b class="vsok">plus rapide</b>':'<b class="vswarn">plus lente</b>';
-    return (court?'':'<div class="note" style="margin:1px 0">')+(o.jg?'<b>Jauge</b> ':'')+F(o.ld)+' kg : <b>'+v2(o.v)+' m/s</b>'+(court?'':' ('+o.n+' rep'+(o.n>1?'s':'')+')')+
-      (o.ref!=null?(court?' vs '+v2(o.ref)+' · ':' · habituel '+v2(o.ref)+' ('+o.nr+' séance'+(o.nr>1?'s':'')+(court?'':', '+o.dates.map(frDate).join(', '))+') : ')+tag:' · pas de vidéo d\'avant à '+F(o.ld)+' kg')+(court?'':'</div>'); }).join(court?' · ':'');
+  if(court)return l.map(function(o){ var g=sdjTag(o);
+    return (o.jg?'Jauge ':'')+F(o.ld)+' kg <b>'+v2(o.v)+'</b>'+(g?' ('+v2(o.ref)+') <b class="'+g.c+'">'+g.t+'</b>':''); }).join(' · ');
+  return '<div class="sdjv">'+l.map(function(o){ var g=sdjTag(o);
+    return '<div class="sdjvr"><span class="sdjvk">'+(o.jg?'Jauge ':'')+F(o.ld)+' kg</span><span class="sdjvv"><b>'+v2(o.v)+'</b> m/s</span>'+
+      '<span class="sdjvt">'+(g?'habituel '+v2(o.ref)+' · <b class="'+g.c+'">'+g.t+'</b>':'pas de vidéo d\'avant')+'</span></div>'; }).join('')+
+    '<details class="sdjvd"><summary class="note">Détails</summary><p class="note">'+l.map(function(o){ return F(o.ld)+' kg : '+o.n+' rep'+(o.n>1?'s':'')+' filmée'+(o.n>1?'s':'')+(o.dt?' ('+o.dt+')':'')+
+      (o.nr?', comparée à '+o.nr+' séance'+(o.nr>1?'s':'')+' ('+o.dates.map(frDate).join(', ')+')':''); }).join(' ; ')+
+    '. Vitesse moyenne des 2 premières reps, seuil ± '+F(+sdjSet().jSeuil)+' m/s. Seule la jauge propose de changer la charge ; le reste est là pour que vous jugiez.</p></details></div>';
 }
 function sdjLineSum(x){   /* résumé sur la ligne du single, sans ouvrir le panneau */
   if(!sdjOn()||x.tg!=='single')return ''; var L=S.lifts[x.li]; if(!L)return '';
   var e=entryOf(x.key), date=(e&&e.date)||todayISO();
-  var h=sdjJourH(sglDip(L)?'dips':'tractions',date,1); return h?'<span class="tq sdjsum" style="display:block">🎥 '+h+'</span>':'';
+  var h=sdjJourH(sglDip(L)?'dips':'tractions',date,1); return h?'<span class="sdjsum">🎥 '+h+'</span>':'';
 }
 function sdjDipJauge(date,J,lien){
   if(J==null)return '';
@@ -3715,7 +3729,7 @@ function sdjPanel(x,k){
         [[1,'plus lourde'],[0,'normale'],[-1,'plus légère']].map(function(o){ return '<button class="act'+(st.dip===o[0]?'':' ghost')+' mini" data-sdjd="'+x.li+'|'+o[0]+'">'+o[1]+'</button>'; }).join(' ')+
         (known&&dep!==x.load?' → on commence '+(dep<x.load?'un peu plus léger':'un peu plus lourd'):'')+'</p>'+sdjDipJauge(date,J,lien);
     }
-    var jv=sdjJourH(dip?'dips':'tractions',date,0); if(jv)h+='<div style="margin:4px 0 2px"><span class="note"><b>Vidéos d\'échauffement analysées aujourd\'hui</b> (vitesse moyenne, comparée aux séances d\'avant à la même charge) :</span>'+jv+'<span class="note muted">À vous de juger : ces chiffres ne changent rien tout seuls, sauf la jauge.</span></div>';
+    var jv=sdjJourH(dip?'dips':'tractions',date,0); if(jv)h+='<p class="sdjvh">Vidéos du jour</p>'+jv;
     h+=rows.join('');
     if(cur!=null){
       var opts='<option value="">RPE ?</option>'+[3,3.5,4,4.5,5,5.5,6,6.5,7,7.5,8,8.5,9,9.5,10].map(function(r){return '<option value="'+r+'">RPE '+F(r)+'</option>';}).join('')+'<option value="x">raté</option>';
@@ -7172,7 +7186,7 @@ function renderPlan(into,weeks,pfx,scope){
         var e80=SIM?null:entryOf(x.key);   /* lot 80 : à compléter, douteuse */
         html+='<div class="line '+(st?'s-'+st:'')+(e80&&e80.doubt?' dbt':(aComp(e80)?' acp':''))+'" data-key="'+x.key+'">'+
           '<span class="nm n'+col(x.li)+'">'+x.name+(pfx==='t'?prIcon(x,day.label):'')+(pfx==='p'?roleShort(x)+prTag(PRF[x.key]):(x.tg?' <em>— '+x.tg+(pfx==='t'&&x.tg==='single'&&sdjOn()?' · guidé ›':'')+'</em>':x.role==='top'?' <em>— top set</em>':x.role==='back'?' <em>— back-off</em>':x.role==='amrap'?' <em>— série maximale</em>':x.role==='acc'?' <em>— accessoire</em>':x.role==='extra'?' <em>— ajout ponctuel</em>':x.role==='deload'?' <em>— deload</em>':x.role==='test'?' <em>— test 7-8RM</em>':''))+lineMarks(x.key)+(!SIM&&DRAFTS[x.key]?' <b class="draftmk" title="saisie non enregistrée">\u270e</b>':'')+'</span>'+
-          '<span class="pr">'+((pfx==='t'&&doneH(x,sep))||prescH(x,sep))+(pfx==='p'&&S.planPctOff?'':pctHTML(x))+(pfx==='t'?tqH(x)+sdjLineSum(x):'')+'</span>'+
+          '<span class="pr">'+((pfx==='t'&&doneH(x,sep))||prescH(x,sep))+(pfx==='p'&&S.planPctOff?'':pctHTML(x))+(pfx==='t'?tqH(x):'')+'</span>'+(pfx==='t'?sdjLineSum(x):'')+
           (pfx==='t'?'':infoHTML(x.info))+'</div>'+(pfx==='t'?'<div class="tdet" data-det="'+x.key+'">'+(lisOn()?lisDetH(x,day):(x.info?'<p class="note tdin">'+x.info+'</p>':'')+
           prevuH(x)+descLine(x,day)+(x.tempo?'<div class="lastp descp">⏱ Tempo : '+tpTxt(S.lifts[x.li],x.tempo)+'</div>':'')+lastPerfHTML(x)+recordHTML(x,day.label))+zbsHTML(x)+'</div>'+zConfHTML(x):'');   /* lot 128 */   /* v183 */   /* lot 118 bis : tempo dans le détail, au clic */   /* lot 46 (R5) ; lot R3 : le détail s'ouvre avec la ligne */
         txt+='  '+x.name+' '+(x.rx?rxOf(x):planLoad(x)+sep+x.reps+(x.sets>1?sep+x.sets:''))+(x.tempo?' tempo '+tpTxt(S.lifts[x.li],x.tempo):'')+' ('+x.info+')\n';
