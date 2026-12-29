@@ -1561,7 +1561,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v227';   /* lot 74 */
+var APPV='v228';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1777,6 +1777,11 @@ function load(){
     if(!S.m205){ S.m205=1; try{ msp3V205(); }catch(_){} }   /* v205 */
     try{ fix211Bench(); }catch(_){}
     if(!S.m222w){ S.m222w=1; try{ (S.lifts||[]).forEach(function(L,i){ var t=L.prog&&tplOf(L.prog.tpl); if(t&&t.sgl)sglWarmFixInit(L,i); }); }catch(_){} }   /* v223 : échauffements du single fixes */
+    if(!S.m228p){ S.m228p=1; try{   /* v228 : demande de Luka (29/12), pompes aux anneaux à la place des écartés aux anneaux, mêmes réglages (programme et séance du jour) */
+      var ei=S.lifts.findIndex(function(L){ return /^écartés aux anneaux$/i.test(String(L.name).trim())&&L.prog&&L.prog.tpl!=='off'; }), pi=S.lifts.findIndex(function(L){ return /^pompes anneaux$/i.test(String(L.name).trim())&&L.prog; });
+      if(ei>=0&&pi>=0&&S.lifts[pi].prog.tpl==='off'){ var E=S.lifts[ei], Pp=S.lifts[pi], ep=E.prog;
+        ['tpl','accDay','accDays','accSets','accLo','accHi','accMode','accEvery','accRir','desc'].forEach(function(k){ if(ep[k]!==undefined)Pp.prog[k]=JSON.parse(JSON.stringify(ep[k])); });
+        Pp.prog.accLoad=0; if(typeof E.ord==='number')Pp.ord=E.ord; ep.tpl='off'; } }catch(_){} }
     if(!S.m212o){ S.m212o=1; try{ var bi=S.lifts.findIndex(function(L){ return L.name===BSS&&L.prog&&L.prog.tpl!=='off'; }), ri=S.lifts.findIndex(function(L){ return /^rowing buste pench/i.test(L.name)&&L.prog&&L.prog.tpl!=='off'; });
       if(bi>=0&&ri>=0&&bi>ri&&!S.lifts.some(function(L){ return typeof L.ord==='number'; })){ var l=S.lifts.map(function(L,i){ return i; }).filter(function(i){ return S.lifts[i].prog&&S.lifts[i].prog.tpl!=='off'; });
         l.splice(l.indexOf(bi),1); l.splice(l.indexOf(ri),0,bi); l.forEach(function(x,n){ S.lifts[x].ord=n; }); } }catch(_){} }   /* v212 : demande de Luka, développé couché sous les singles, au-dessus du rowing */   /* v211 : un seul mouvement « Développé couché prise serrée (banc sac de sable) », à chaque chargement (fusions comprises) */
