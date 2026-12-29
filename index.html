@@ -1558,7 +1558,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v223';   /* lot 74 */
+var APPV='v225';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -3509,7 +3509,7 @@ function sglPlan(L,idx){
       vNote='';
       var e2=entryOf(key2);
       if(e2&&e2.state!=='skip'&&e2.load!=null&&e2.sets&&e2.sets.length&&e2.sets[0]!=null&&!rw.dl){
-        var s1=+e2.sets[0], q2=(e2.rirs&&e2.rirs[0]!=null)?+e2.rirs[0]:(e2.rir!=null?+e2.rir:null), sysE=+e2.load+eff(L,bwOf(e2));
+        var s1=+e2.sets[0], q2=(e2.rirs&&e2.rirs[0]!=null)?+e2.rirs[0]:(e2.rir!=null?+e2.rir:null), sysE=+ldAt(e2,0)+eff(L,bwOf(e2));   /* v225 */
         vs=sysE;
         if(s1>=V.hi&&(q2==null||q2>=V.rlo)){ vs=sysE+dpi; vNote=' · haut de la plage atteint ('+s1+' reps'+(q2!=null?' à '+F(q2)+' en réserve':'')+') : +'+F(dpi)+' kg'; }
         else if(s1<V.lo){ var mq=V.lo-s1; vs=hPct(L,sysE,1-0.04*mq,bw2); vNote=' · 1re série sous la plage ('+s1+' reps) : −'+(4*mq)+' % (helms-359)'; }
@@ -3940,11 +3940,11 @@ function accPlan(L,i){
         sv=(e.sets||[]).filter(function(v){return v!=null;});
         if(!sv.length)return;                            /* D1 : tout vide = comme saut\u00e9e */
         if(e.load!=null&&e.load>load+0.01){   /* lot 43 (R8) : charge montee = nouveau depart a cette charge, +1 rep sur ce qui est fait ; jamais un echec */
-          var g=Math.min.apply(null,sv), full=sv.length>=(e.sets||[]).length; load=+e.load; miss=0;
+          var g=Math.min.apply(null,(e.sets||[]).filter(function(v,q){ return v!=null&&Math.abs((+ldAt(e,q))-(+e.load))<0.001; })), full=sv.length>=(e.sets||[]).length; load=+e.load; miss=0;   /* v225 : reps des séries faites à la dernière charge */
           if(g>=hi&&full){reps=lo;load+=inc;} else reps=Math.min(hi,Math.max(1,g+ast));
           return;
         }
-        if(sv.some(function(v){return v<reps;})||(e.load!=null&&e.load<load-0.01))ok=false;   /* D1 : \u00e9chec prioritaire */
+        if(sv.some(function(v){return v<reps;})||(e.load!=null&&ldMin(e)<load-0.01))ok=false;   /* v225 : une série plus légère que prévu */   /* D1 : \u00e9chec prioritaire */
         else if(sv.length<(e.sets||[]).length)return;    /* D1 : s\u00e9rie vide = ni progression ni \u00e9chec */
       }
       if(ok){miss=0;
@@ -3985,7 +3985,7 @@ function accAuto(L,i,lo,hi,inc,days,load,G){
       out.push({w:w,lab:lab,load:load,reps:lo,rs:lo+'-'+hi,wide:false,an:note}); note='';
       var e=S.log.filter(function(x){return x.key==='c|'+i+'|'+w+'|'+lab+'|0'+BK();})[0];
       if(!e||e.state==='skip'||!e.sets||e.sets[0]==null)return;
-      var s1=+e.sets[0], q=(e.rirs&&e.rirs[0]!=null)?+e.rirs[0]:(e.rir!=null?+e.rir:null), b=e.load!=null?+e.load:load;
+      var s1=+e.sets[0], q=(e.rirs&&e.rirs[0]!=null)?+e.rirs[0]:(e.rir!=null?+e.rir:null), b=e.load!=null?+ldAt(e,0):load;   /* v225 : charge de la 1re série */
       if(s1>=hi&&(q==null||rlo==null||!isFinite(rlo)||q>=rlo)){ var up=Math.max(inc,rnd((bw+b)*0.04*(s1-hi),st)); load=b+up; note='1re série à '+s1+' reps (haut de la plage) : +'+F(up)+' kg'; }
       else if(s1<lo){ var dn=rnd((bw+b)*0.04*(lo-s1),st); load=Math.max(0,b-dn); note='1re série à '+s1+' reps, sous la plage : −'+F(dn)+' kg (environ 4 % par rep)'; }
       else { load=b; }
@@ -4986,7 +4986,7 @@ function srchHTML(q){
   return '<p class="note" style="margin:6px 0 4px">'+lab+'. Tout le journal, sans les filtres.</p>'+hits.slice(0,60).map(function(h){ var e=h.e, L=S.lifts[e.li];
     var s=(e.sets||[]).map(function(v){return v==null?'—':v;}).join('/');
     return '<div class="logrow'+(h.same?' srchhit':'')+'"><span class="d">'+frDate(e.date)+'</span><span class="t"><b class="n'+col(e.li||0)+'">'+esc(e.lift||(L&&L.name)||'')+'</b> '+
-      (L?loadLab(L,e.load):F(e.load))+' '+S.sep+' '+s+(L&&fmtOf(L)?'':'')+
+      (L&&ldMulti(e)?ldTxt(L,e,S.sep,loadLab):(L?loadLab(L,e.load):F(e.load))+' '+S.sep+' '+s)+
       '<br><i>bloc '+blockOfEntry(e)+(e.week?' · S'+e.week+' '+e.day:e.day==='DL'?' · Deload':'')+(roleLab(e.role,e.key)?' · '+roleLab(e.role,e.key):'')+(e.rir!=null?' · réserve '+F(e.rir):'')+'</i></span></div>';
   }).join('')+(hits.length>60?'<p class="note">… et '+(hits.length-60)+' de plus : précisez la recherche.</p>':'');
 }
@@ -7033,7 +7033,7 @@ function lastPerfHTML(x){
     ' \u00b7 '+(d>0?'+':'\u2212')+F(Math.abs(d))+' kg');
   var rs=(e.rir==null)?' \u00b7 r\u00e9serve inconnue':(+e.rir?' \u00b7 r\u00e9serve '+F(e.rir):' \u00b7 \u00e0 l\u2019\u00e9chec');
   return '<div class="lastp lpd">derni\u00e8re : '+(e.date?frDate(e.date):'sans date')+' \u00b7 <b>'+
-    ldH(loadLab(L,e.load))+' '+S.sep+' '+reps+uM(L)+'</b>'+tr+(e.fin?' <i>('+finCourt(e)+')</i>':'')+rs+dl+'</div>';
+    (ldMulti(e)?ldTxt(L,e,S.sep,loadLab,ldH,uM(L)):ldH(loadLab(L,e.load))+' '+S.sep+' '+reps+uM(L))+'</b>'+tr+(e.fin?' <i>('+finCourt(e)+')</i>':'')+rs+dl+'</div>';
 }
 function lineState(key,date){
   if(SIM)return '';
@@ -7246,6 +7246,7 @@ function doneH(x,sep){
   var e=entryOf(x.key); if(!e||!e.state||e.state==='skip'||!e.sets)return null;
   var sv=e.sets, f=sv.filter(function(v){return v!=null;}); if(!f.length)return null;
   var L=S.lifts[x.li], same=sv.every(function(v){return v===sv[0];}), u=uM(L);
+  if(ldMulti(e))return ldTxt(L,e,sep.trim(),loadLab,ldH,u)+(isUp(e)?' <b class="upmk" title="plus que prévu">↑</b>':'');   /* v225 */
   var t=ldH(e.load==null?planLoad(x):loadLab(L,e.load))+sep+(same?sv[0]+u+(sv.length>1?sep+sv.length:''):sv.map(function(v){return v==null?'—':v;}).join('/')+u);
   return t+(isUp(e)?' <b class="upmk" title="plus que prévu">↑</b>':'');
 }
@@ -7261,7 +7262,7 @@ function lisLastH(x){
   var d=(x.load!=null&&e.load!=null)?(+x.load)-(+e.load):null;
   var dl=d===null?'':(Math.abs(d)<0.01?'même lest qu’aujourd’hui':'aujourd’hui '+F(Math.abs(d))+' kg '+(d>0?'de plus':'de moins'));
   var sub=[e.date?'le '+lisDt(e.date):'',e.tries?'tentées '+e.tries.map(function(v){return v==null?'—':v;}).join('/'):'',e.fin?finCourt(e):'',dl].filter(Boolean).join(' · ');
-  return kvH('Dernière fois','<b>'+ldH(loadLab(L,e.load))+' '+S.sep+' '+reps+uM(L)+'</b> '+rs,sub);
+  return kvH('Dernière fois','<b>'+(ldMulti(e)?ldTxt(L,e,S.sep,loadLab,ldH,uM(L)):ldH(loadLab(L,e.load))+' '+S.sep+' '+reps+uM(L))+'</b> '+rs,sub);
 }
 function lisRecH(x,lab){
   if(SIM)return '';
@@ -8080,16 +8081,36 @@ function koCount(e,st,n){
   for(var r=0;r<a.length&&r<n;r++)if(nonCompte(a[r]))k++;
   return k;
 }
+/* ===== v225 : charge série par série (Luka, 29/12) =====
+   e.loads[i] = charge de la série i, écrit seulement quand les séries faites n'ont pas toutes la même charge.
+   e.load = charge de la DERNIÈRE série faite (celle dont la réserve est notée) : le 1RM estimé, la force du moment
+   et Charges, qui lisent la dernière série avec e.load et e.rir, restent justes. Sans e.loads : rien ne change. */
+function ldAt(e,i){ return e&&Array.isArray(e.loads)&&e.loads[i]!=null?e.loads[i]:(e?e.load:null); }
+function ldMulti(e){ return !!(e&&Array.isArray(e.loads)&&(e.sets||[]).some(function(v,i){ return v!=null&&e.loads[i]!=null&&Math.abs((+e.loads[i])-(+e.load))>0.001; })); }
+function ldMax(e){ var m=null; (e.sets||[]).forEach(function(v,i){ if(v==null)return; var l=ldAt(e,i); if(l!=null&&(m==null||+l>m))m=+l; }); return m==null?(e.load==null?null:+e.load):m; }
+function ldMin(e){ var m=null; (e.sets||[]).forEach(function(v,i){ if(v==null)return; var l=ldAt(e,i); if(l!=null&&(m==null||+l<m))m=+l; }); return m==null?(e.load==null?null:+e.load):m; }
+function ldGroups(e){   /* séries consécutives à la même charge : [{l, r:[reps…]}] */
+  var g=[]; (e.sets||[]).forEach(function(v,i){ var l=ldAt(e,i), q=g[g.length-1];
+    if(q&&(v==null||Math.abs((+q.l)-(+l))<0.001))q.r.push(v); else g.push({l:l,r:[v]}); }); return g; }
+/* « 40 × 12 · 42,5 × 10/10 » ; lab = loadLab ou loadKg ; wrap = ldH pour le HTML */
+function ldTxt(L,e,sep,lab,wrap,u){
+  return ldGroups(e).map(function(q){ var t=(lab||loadLab)(L,q.l); return (wrap?wrap(t):t)+' '+sep+' '+q.r.map(function(v){return v==null?'—':v;}).join('/')+(u||''); }).join(' · ');
+}
 function stateOf(e){
   if(e.presReps==null||e.presLoad==null)return e.state||null;
   var min=repMin(e.presReps), sets=e.sets||[];
   var fill=sets.filter(function(v){return v!=null;});
   if(!fill.length)return 'mod';                                       /* D1 : rien de saisi = rien de fait */
   if(!fill.every(function(v){return v>=min;})){
+    if(ldMulti(e)){   /* v225 : une série sous la cible faite plus lourd que prévu n'est pas un échec (règle v179, série par série) */
+      var Lm=S.lifts[e.li];
+      if(Lm&&!isU(Lm)&&sets.every(function(v,i){ return v==null||v>=min||(+ldAt(e,i))>(+e.presLoad)+0.01; }))return 'ok';
+      return 'miss';
+    }
     var up=upOf(e); if(up)return up;   /* v178 : plus lourd que prévu, au moins autant qu'au prévu = pas un échec */
     return 'miss';          /* D1 : une s\u00e9rie sous la cible prime */
   }
-  return ((+e.load)>=e.presLoad-0.01&&fill.length===sets.length)?'ok':'mod';
+  return ((+ldMin(e))>=e.presLoad-0.01&&fill.length===sets.length)?'ok':'mod';   /* v225 : la plus légère des séries */
 }
 /* v178-v179 (Luka, 03/12 et 04/12) : charge plus lourde que prévu = pas un échec, même avec moins de reps que la cible : ✓.
    Mouvements en secondes ou en mètres : inchangé. */
@@ -8101,7 +8122,7 @@ function upOf(e){
 function isUp(e){
   if(!e||e.state!=='ok'||e.presLoad==null)return false;
   var sv=(e.sets||[]).filter(function(v){return v!=null;});
-  return (+e.load)>(+e.presLoad)+0.01||(e.presReps!=null&&String(e.presReps)!=='max'&&sv.some(function(v){return +v>repMax(e.presReps);}))||
+  return (+ldMax(e))>(+e.presLoad)+0.01||(e.presReps!=null&&String(e.presReps)!=='max'&&sv.some(function(v){return +v>repMax(e.presReps);}))||
     (e.presSets!=null&&+e.presSets>0&&sv.length>+e.presSets);
 }
 function recount(e){
@@ -8179,7 +8200,8 @@ function panelHTML(key){
   var sets=[]; for(var i=0;i<x.sets;i++){
     var tr=saisieOf(e), done=tr&&tr[i]!=null?tr[i]:(!e&&x.tgt?tgtAt(x,i):null);   /* lot 96 : tour pré-rempli */
     var cls=done==null?'':(done>=tgtAt(x,i)?'done':'short');
-    sets.push('<button class="pill set '+cls+'" data-set="'+i+'"'+atAttr(e,i)+'>'+(done==null?'S'+(i+1):done+uRepN(L,done))+'</button>');   /* lot 64 : 1 rep */
+    var ld0=done==null||!e?null:ldAt(e,i);   /* v225 : charge de la série */
+    sets.push('<button class="pill set '+cls+'" data-set="'+i+'"'+atAttr(e,i)+(ld0!=null?' data-ld="'+(+ld0)+'"':'')+'>'+(done==null?'S'+(i+1):done+uRepN(L,done))+'</button>');   /* lot 64 : 1 rep */
   }
   var nxt='';
   if(x.role==='acc'){
@@ -8223,7 +8245,7 @@ function panelHTML(key){
     '<h4 class="n'+col(x.li)+'" data-ptit="1" role="button" tabindex="0" title="refermer">'+x.name+' — prescrit '+(x.rx?rxOf(x):(x.load==null?'lest à saisir':F(x.load))+' '+S.sep+' '+x.reps+(x.sets>1?' '+S.sep+' '+x.sets:''))+'</h4>'+(sdjp?sdjPanel(x,f.w+'|'+f.day)+'<details class="chd"><summary class="note">Saisie détaillée (note, réserve, vidéo, sauté)</summary>':'')+descHTML(L)+tpPanel(x,L)+   /* lot 46 (R5) ; lot 118 */
     '<div class="row">'+
       '<div class="field sm"><label>'+(L.useBw?'Lest fait (kg)':'Charge faite (kg)')+'</label><input data-fld="load" class="numin" type="text" inputmode="decimal" value="'+((e&&e.load!=null?e.load:x.load)==null?'':F(e&&e.load!=null?e.load:x.load))+'"></div>'+
-      (x.sets>1?'<div class="field" style="flex:1 1 auto"><label>'+uW(L,'Mètres par série','Secondes par série','Reps réussies par série').replace(' série',fmtOf(L)?' tour':' série')+' — touchez pour valider</label><div class="pillrow">'+sets.join('')+'</div></div>'
+      (x.sets>1?'<div class="field" style="flex:1 1 auto"><label>'+uW(L,'Mètres par série','Secondes par série','Reps réussies par série').replace(' série',fmtOf(L)?' tour':' série')+' — touchez pour valider</label><div class="pillrow">'+sets.join('')+'</div>'+(isU(L)||fmtOf(L)||x.efmt?'':'<div data-ldcap></div>')+'</div>'
         :'<div class="field sm"><label>'+uW(L,'Mètres faits','Secondes tenues','Reps réussies')+'</label><input data-fld="reps" class="numin"'+atAttr(e,0)+' type="text" inputmode="numeric" value="'+(e&&saisieOf(e)[0]!=null?saisieOf(e)[0]:(repDflt(x.reps)==null?'':repDflt(x.reps)))+'"></div>')+
     '</div>'+
     '<div data-presc>'+prescHTML(x,e&&e.load!=null?e.load:x.load)+'</div>'+   /* lot 64 (réponse 9) */
@@ -8264,6 +8286,7 @@ function draftRead(p){
   el=p.querySelector('[data-fld=load]'); if(el)o.load=el.value;
   el=p.querySelector('[data-fld=reps]'); if(el)o.reps=el.value;
   o.sets=Array.prototype.map.call(p.querySelectorAll('[data-set]'),function(b){return b.textContent;});
+  o.lds=Array.prototype.map.call(p.querySelectorAll('[data-set]'),function(b){return b.dataset.ld==null?null:b.dataset.ld;});   /* v225 */
   o.at=atRead(p);   /* lot 43 (C2) */
   el=p.querySelector('[data-rireach]'); o.each=el?el.checked:null;
   o.rir={}; Array.prototype.forEach.call(p.querySelectorAll('[data-rirrow]'),function(r){
@@ -8290,6 +8313,8 @@ function draftApply(p,o){
     b.textContent=t; var m=/^(\d+) reps?$/.exec(t);
     b.className='pill set'+(m?(+m[1]>=mn?' done':' short'):'');
   });
+  if(o.lds)Array.prototype.forEach.call(p.querySelectorAll('[data-set]'),function(b,i){ var v=o.lds[i]; if(v!=null&&v!=='')b.dataset.ld=v; else delete b.dataset.ld; });   /* v225 */
+  ldCap(p);
   el=p.querySelector('[data-rireach]');
   if(el&&o.each!=null){ el.checked=o.each;
     p.querySelector('[data-rirlast]').style.display=o.each?'none':'';
@@ -8350,6 +8375,7 @@ function openPanel(el,key){
   LASTOPEN={key:key,where:el.closest('#todayout')?'today':'out'}; histPanel();   /* lot 64 */
   p.dataset.pristine=JSON.stringify(draftRead(p));
   if(DRAFTS[key])draftApply(p,DRAFTS[key]);
+  ldCap(p);   /* v225 */
   var pd=p.querySelector('[data-pdet]'); if(pd&&p.querySelector('[data-frm][aria-pressed="true"],[data-ech]:checked,[data-failfold][open]'))pd.open=true;   /* lot 73 */
 }
 function closePanel(){
@@ -8400,12 +8426,13 @@ function panelClick(e){
     if(e.target.closest('h4[data-ptit]')){LASTOPEN=null;closePanel();e.stopPropagation();return;}   /* lot 58 : le nom du mouvement referme */
     var b=e.target.closest('button'); if(!b)return;
     if(b.dataset.dropadd!=null){ dropAdd(p); e.stopPropagation(); return; }   /* v168 */
+    if(b.dataset.ldall!=null){ ldAll(p); e.stopPropagation(); return; }   /* v225 */
     if(b.dataset.drm!=null){ var drw=b.closest('[data-drow]'); if(drw)drw.remove(); e.stopPropagation(); return; }
     if(b.dataset.set!=null){
       var f=findLine(p.dataset.panel), min=tgtAt(f.line,+b.dataset.set), dft=f.line.tgt?min:repDflt(f.line.reps);   /* lot 96 */   /* D2 : borne haute */
       if(b.classList.contains('done')||b.classList.contains('short')||dft==null)showPick(p,b,f.line);
-      else { b.textContent=dft+uRepN(S.lifts[f.line.li],dft); b.className='pill set '+(dft>=min?'done':'short'); atStamp(b); hidePick(p); }   /* lot 43 (C2) */
-      refreshV(p); e.stopPropagation(); return;
+      else { b.textContent=dft+uRepN(S.lifts[f.line.li],dft); b.className='pill set '+(dft>=min?'done':'short'); atStamp(b); ldStamp(p,b); hidePick(p); }   /* lot 43 (C2) ; v225 */
+      ldCap(p); refreshV(p); e.stopPropagation(); return;
     }
     if(b.dataset.pickok!=null){   /* lot 89 : nombre saisi */
       var iv=p.querySelector('[data-pickin]'), nv=parseInt(iv&&iv.value,10);
@@ -8416,10 +8443,10 @@ function panelClick(e){
       var sel=p.querySelector('[data-set][data-sel]');
       if(sel){
         var pv=b.dataset.pick, fl=findLine(p.dataset.panel), mn=tgtAt(fl.line,+sel.dataset.set);
-        if(pv===''){ sel.textContent='S'+(+sel.dataset.set+1); sel.className='pill set'; sel.removeAttribute('data-at'); }
-        else { sel.textContent=(+pv)+uRepN(S.lifts[fl.line.li],+pv); sel.className='pill set '+((+pv)>=mn?'done':'short'); atStamp(sel); }   /* lot 43 (C2) */
+        if(pv===''){ sel.textContent='S'+(+sel.dataset.set+1); sel.className='pill set'; sel.removeAttribute('data-at'); sel.removeAttribute('data-ld'); }
+        else { sel.textContent=(+pv)+uRepN(S.lifts[fl.line.li],+pv); sel.className='pill set '+((+pv)>=mn?'done':'short'); atStamp(sel); ldStamp(p,sel); }   /* lot 43 (C2) ; v225 */
       }
-      hidePick(p); refreshV(p); e.stopPropagation(); return;
+      hidePick(p); ldCap(p); refreshV(p); e.stopPropagation(); return;
     }
     if(b.dataset.lim!=null){   /* lot 52 (3x6) : à la limite */
       var lon=b.getAttribute('aria-pressed')!=='true'; b.setAttribute('aria-pressed',lon); b.textContent=lon?b.dataset.on:b.dataset.off;
@@ -8497,6 +8524,28 @@ function toggleFail(key){
   P.adj.sort(function(a,b){return a-b;});
   save(); closePanel(); renderAssign(); refreshPlans();
 }
+/* v225 : une série prend la charge écrite dans le champ au moment où elle est validée ; changer la charge ensuite
+   ne touche que les séries pas encore validées. La légende sous les séries le dit, avec « Toutes à … » pour tout aligner. */
+function ldField(p){ var el=p.querySelector('[data-fld=load]'); return el?num(String(el.value).replace(',','.'),null):null; }
+function ldStamp(p,b){ if(!b||!b.dataset||b.dataset.ld!=null)return; var v=ldField(p); if(v!=null)b.dataset.ld=String(v); }
+function ldRead(p,sets,load){
+  var ps=p.querySelectorAll('[data-set]'); if(!ps.length)return null;
+  var a=Array.prototype.map.call(ps,function(b){ var v=b.dataset.ld; return v!=null&&v!==''&&isFinite(+v)?+v:load; });
+  return a.some(function(v){ return v==null; })?null:a;
+}
+function ldCap(p){
+  var c=p.querySelector('[data-ldcap]'); if(!c)return;
+  var f=findLine(p.dataset.panel), L=f?S.lifts[f.line.li]:null, cur=ldField(p), ps=Array.prototype.slice.call(p.querySelectorAll('[data-set]'));
+  var v=ps.map(function(b){ var t=b.textContent.replace(/ (reps?|m|s)$/,''); return /^\d+$/.test(t)?(b.dataset.ld!=null&&b.dataset.ld!==''?+b.dataset.ld:cur):undefined; });
+  var diff=v.some(function(x){ return x!==undefined&&x!=null&&cur!=null&&Math.abs(x-cur)>0.001; });
+  var nV=v.filter(function(x){ return x!==undefined; }).length;
+  if(!diff){ c.innerHTML=nV&&nV<v.length&&cur!=null?'<p class="note ldnote">Plus lourd ou plus léger pour la suite ? Changez la charge : les séries déjà validées gardent la leur.</p>':''; return; }
+  var lab=function(x){ return loadKg(L,x); };
+  c.innerHTML='<p class="note ldnote"><b>Charge par série</b> : '+v.map(function(x,i){ return 'S'+(i+1)+' '+(x===undefined?'<span class="gr">'+(cur==null?'—':lab(cur))+'</span>':lab(x)); }).join(' · ')+
+    '. <button class="linkbtn" data-ldall="1">Toutes à '+lab(cur)+'</button></p>';
+}
+function ldAll(p){ var cur=ldField(p); if(cur==null)return;
+  Array.prototype.forEach.call(p.querySelectorAll('[data-set]'),function(b){ if(b.dataset.ld!=null)b.dataset.ld=String(cur); }); ldCap(p); }
 function saveLine(p,key){
   var f=findLine(key); if(!f)return;
   if(!entryOf(key)&&futBloc(f.w,f.day))return;   /* v164 */
@@ -8530,11 +8579,15 @@ function saveLine(p,key){
   var setNotes=[];
   Array.prototype.forEach.call(p.querySelectorAll('[data-setnote]'),function(el){setNotes[+el.dataset.setnote]=el.value.trim();});
   var load=(x.load==null&&(lr===''||lr==='null'))?null:+lr, state=null;
+  var lds=ldRead(p,sets,load), ldL=null;   /* v225 : charge de chaque série */
+  if(lds){ ldL=lds; for(var li2=sets.length-1;li2>=0;li2--)if(sets[li2]!=null){ load=lds[li2]; break; }
+    if(!sets.some(function(v,i){ return v!=null&&Math.abs(lds[i]-load)>0.001; }))ldL=null; }
   var o0=entryOf(key), kp=!!(o0&&o0.state!=='skip');   /* B5 : corriger une série faite garde sa date, son PdC et sa prescription */
   var e={v:SCHEMA,id:key,key:key,date:kp?o0.date:todayISO(),li:x.li,lift:L.name,tpl:L.prog.tpl,week:f.w+1,day:f.day,
     role:x.role,presLoad:kp?o0.presLoad:x.load,presReps:kp?o0.presReps:x.reps,presSets:kp?o0.presSets:x.sets,load:load,sets:sets,rir:rir,
     bw:kp?o0.bw:num($('tbw').value,(S.tbw!=null?S.tbw:S.bw)),note:noteEl.value.trim(),setNotes:setNotes,state:state};
   if(rirs)e.rirs=rirs;
+  if(ldL)e.loads=sets.map(function(v,i){ return v==null?null:ldL[i]; });   /* v225 */
   if(kp&&o0.sgx)e.sgx=o0.sgx;   /* v202 : singles d'avant (single du jour) gardés */
   if(drp.d)e.drops=drp.d;   /* v168 */
   if(x.tempo)e.tempo=x.tempo;   /* lot 118 : tempo prévu = tempo fait */
@@ -8694,14 +8747,14 @@ function dropRead(p,sets){   /* {d} ou {err, el} ; rien d'écrit = {d:null} */
 }
 function entryStats(e){
   var L=S.lifts[e.li]; if(!L||e.state==='skip'||e.doubt||!e.sets)return null;   /* lot 80 (A8) */
-  var sys=(L.useBw?bwOf(e):0)+(+e.load||0), reps=0, sets=0, dr=0, dton=0;
-  e.sets.forEach(function(r){ if(r!=null&&r>0){reps+=r; sets++;} });
-  reps+=finPlus(e);   /* lot R3 : la fin d'une série ratée (fractionné, EMOM) compte aussi */
+  var sys=(L.useBw?bwOf(e):0)+(+e.load||0), reps=0, sets=0, dr=0, dton=0, ston=0;
+  e.sets.forEach(function(r,i){ if(r!=null&&r>0){reps+=r; sets++; ston+=r*((L.useBw?bwOf(e):0)+(+ldAt(e,i)||0));} });   /* v225 : chaque série à sa charge */
+  var fp=finPlus(e); reps+=fp; ston+=fp*sys;   /* lot R3 : la fin d'une série ratée (fractionné, EMOM) compte aussi */
   dropsOf(e).forEach(function(a,st){ if(!a||e.sets[st]==null)return;   /* v168 : paliers du drop set, tonnage et reps seulement */
     a.forEach(function(d){ if(d&&d.reps>0){ dr+=d.reps; dton+=d.reps*((L.useBw?bwOf(e):0)+(+d.load||0)); } }); });
   var rm=null; try{ var p=predRM(L,e); if(p!=null)rm=p-eff(L,bwOf(e)); }catch(x){}
-  if(L.noRef&&!isU(L)&&!fmtOf(L))return {sets:sets,reps:reps+dr,ton:reps*sys+dton,rm:null};   /* v210 : un mouvement sans référence (accessoire installé) a ses reps et son tonnage */
-  return isM(L)?{sets:sets,reps:0,ton:0,rm:null}:{sets:sets,reps:reps+dr,ton:reps*sys+dton,rm:rm,rs:rm==null?null:rm+(L.useBw?bwOf(e):0)};   /* lot 46 */   /* lot 66 (Q20) : rs = système */
+  if(L.noRef&&!isU(L)&&!fmtOf(L))return {sets:sets,reps:reps+dr,ton:ston+dton,rm:null};   /* v210 : un mouvement sans référence (accessoire installé) a ses reps et son tonnage */
+  return isM(L)?{sets:sets,reps:0,ton:0,rm:null}:{sets:sets,reps:reps+dr,ton:ston+dton,rm:rm,rs:rm==null?null:rm+(L.useBw?bwOf(e):0)};   /* lot 46 */   /* lot 66 (Q20) : rs = système */
 }
 function sessStats(w,lab){
   var wk=PLAN.filter(function(x){return x.w===w;})[0]; if(!wk)return null;
@@ -9655,7 +9708,7 @@ function panelChange(ev){
     S.rirEach=t.checked; save();
   }
   if(t.dataset&&t.dataset.fld==='reps')refreshV(p);
-  if(t.dataset&&t.dataset.fld==='load')prescSync(p);   /* lot 64 */
+  if(t.dataset&&t.dataset.fld==='load'){ prescSync(p); ldCap(p); }   /* lot 64 ; v225 */
   if(t.dataset&&(t.dataset.ech!=null||t.dataset.ecm!=null||t.dataset.ecs!=null||t.dataset.ecr!=null||t.dataset.ecn!=null||t.dataset.ecw!=null))finSync(p);   /* lot 57 bis ; lot 58 */
   if(t.dataset&&t.dataset.frs){   /* B2 : depart du nouveau run, modifiable */
     var fk=t.dataset.frs, ff=findLine(fk), fq=fk.split('|'), fL=ff&&S.lifts[ff.line.li], fv=fL&&flAt(fL,+fq[2],fq[3],+fq[4]), nv=num(t.value,null);
@@ -11092,7 +11145,7 @@ function recUnitHTML(rli){
   return idx.map(function(i){
     var L=S.lifts[i], b=null;
     (S.log||[]).forEach(function(e){ if(e.li!==i||e.state==='skip'||e.doubt||tpOutE(e))return;
-      (e.sets||[]).forEach(function(v){ v=+v; if(v>0&&(!b||v>b.v||(v===b.v&&String(e.date)<String(b.d))))b={v:v,d:e.date,lo:+e.load||0}; }); });
+      (e.sets||[]).forEach(function(v,st){ v=+v; if(v>0&&(!b||v>b.v||(v===b.v&&String(e.date)<String(b.d))))b={v:v,d:e.date,lo:+ldAt(e,st)||0}; }); });   /* v225 */
     return '<hr style="border:0;border-top:1px solid var(--rule);margin:12px 0"><p class="note" style="margin-top:0"><b class="n'+col(i)+'">'+esc(L.name)+'</b></p>'+
       (b?'<p class="note">'+(L.unit==='s'?'Meilleur temps : ':'Plus longue distance : ')+'<b>'+F(b.v)+' '+L.unit+'</b>'+(b.lo?' à '+F(b.lo)+' kg':'')+', le '+frDate(b.d)+'.</p>'
         :'<p class="note">Aucune série enregistrée pour ce mouvement.</p>');
@@ -11123,9 +11176,9 @@ function rkSets(li){
   var out=[];
   (S.log||[]).forEach(function(e,ix){
     if(e.li!==li||e.state==='skip'||e.doubt||tpOutE(e)||finCh(e))return;   /* lot 118 ; lot 80 (A8) : douteuse hors records ; lot 58 : EMOM / fractionné par choix hors records par reps */
-    var bw=bwOf(e), lo=+e.load||0, n=(e.sets||[]).length;
+    var bw=bwOf(e), n=(e.sets||[]).length;
     (e.sets||[]).forEach(function(r,st){
-      r=+r; if(!(r>0))return;
+      r=+r; if(!(r>0))return; var lo=+ldAt(e,st)||0;   /* v225 */
       var q=e.rirs?e.rirs[st]:(st===n-1?e.rir:null);
       out.push({e:e,ix:ix,st:st,reps:r,load:lo,bw:bw,est:recEst(e),role:roleGroup(e),fd:fdeg(e,st),
                 rir:(q==null?null:+q),date:String(e.date||''),sys:(L.useBw?bw:0)+lo});
@@ -11677,7 +11730,7 @@ function mdDone(L,e){
   var s=e.sets||[], m=isU(L);
   if(!s.some(function(v){return v!=null;}))return 'rien de saisi';
   var j=function(a){return a.map(function(v){return v==null?'—':v;}).join('/');};
-  var t=loadKg(L||{},e.load)+', '+j(s)+(m?uM(L):' reps');
+  var t=ldMulti(e)?ldTxt(L||{},e,'×',loadKg,null,m?uM(L):' reps'):loadKg(L||{},e.load)+', '+j(s)+(m?uM(L):' reps');   /* v225 */
   if(e.tries&&j(e.tries)!==j(s))t+=' (tentées '+j(e.tries)+')';
   t+=e.rirs?', réserve '+e.rirs.map(function(v){return v==null?'?':F(v);}).join('/'):(e.rir!=null?', réserve '+F(e.rir):e.rirq?', réserve « ? » (non estimable)':', réserve inconnue');   /* lot 59 */
   if(hasBw(e))t+=', PdC '+F(e.bw)+' kg';
@@ -12903,7 +12956,7 @@ function boffTxt(o){
 }
 function progSet(L,e,rir){
   var s=e.sets.map(function(v){return v==null?'—':v;}).join('/');
-  return loadLab(L,e.load)+' '+S.sep+' '+s+' <span class="note">('+(rir==null?'?':F(rir))+')</span>';
+  return (ldMulti(e)?ldTxt(L,e,S.sep,loadLab):loadLab(L,e.load)+' '+S.sep+' '+s)+' <span class="note">('+(rir==null?'?':F(rir))+')</span>';
 }
 /* lot 63 : une couleur par jour de la semaine (J1, J2, J3) */
 /* lot 69 (Q29) : séries de deload (clés d|) et de test, absentes de la courbe, listées à part */
@@ -13087,7 +13140,7 @@ function logRowHTML(e){   /* lot 100 : une série, dans sa séance */
       if(e.state!=='skip')lk.push('<button class="linkbtn" data-doubtk="'+esc(e.key)+'">'+(e.doubt?'n’est plus douteuse':'saisie douteuse')+'</button>');   /* lot 80 (A8) */
       veloOfKey(e.key).forEach(function(v){lk.push('<button class="linkbtn" data-vgo="'+esc(v.id)+'">\ud83c\udfa5 vidéo S'+(v.lien.set+1)+'</button>');});
       return '<div class="logrow'+(LGOPEN[e.key]||DCOM===e.key?' lgopen':'')+'" data-lk="'+esc(e.key)+'"><span class="d">'+(e.date||'')+'</span>'+
-        '<span class="t"><b class="n'+col(e.li||0)+'">'+(e.lift||'')+'</b>'+rkMark(e)+' '+ldH(loadLab(S.lifts[e.li],e.load))+' '+S.sep+' '+reps+uM(S.lifts[e.li])+(dropAny(e)?' <span class="drp">'+esc(dropLine(e))+'</span>':'')+   /* R12 ; v168 */
+        '<span class="t"><b class="n'+col(e.li||0)+'">'+(e.lift||'')+'</b>'+rkMark(e)+' '+(ldMulti(e)?ldTxt(S.lifts[e.li],e,S.sep,loadLab,ldH,uM(S.lifts[e.li])):ldH(loadLab(S.lifts[e.li],e.load))+' '+S.sep+' '+reps+uM(S.lifts[e.li]))+(dropAny(e)?' <span class="drp">'+esc(dropLine(e))+'</span>':'')+   /* R12 ; v168 */
         (e.rirs?' · réserve '+e.rirs.map(function(v){return v==null?'?':F(v);}).join('/'):(e.rir!=null?' · '+F(e.rir)+' en réserve':' · réserve inconnue'))+
         ((e.rir!=null||e.rirs)&&learnE(e)?' <span class="lrn">(apprentissage)</span>':'')+   /* lot 81 (A9) */
         (e.doubt?' <span class="dout">⚠ douteuse</span>':'')+(aComp(e)?' <span class="acomp">à compléter</span>':'')+   /* lot 80 */
@@ -14962,7 +15015,7 @@ $('exportj').addEventListener('click',function(){
   renderBackup();
 });
 function seriesCSV(list){   /* lot 60 (Q5) : commun a la sauvegarde CSV et a l'export de ce qui est affiche ; colonne bloc en plus */
-  var cols=['date','lift','tpl','week','day','role','bw','presLoad','presReps','presSets','load','sets','tries','rir','rirs','valid','state','heures','note','bloc','drops'];
+  var cols=['date','lift','tpl','week','day','role','bw','presLoad','presReps','presSets','load','sets','tries','rir','rirs','valid','state','heures','note','bloc','drops','loads'];   /* v225 : loads = charge de chaque série, vide si toutes pareilles */
   var VL={ko:'R',dt:'D',ok:'V',franc:'F'};
   var rows=[cols.join(';')].concat(list.map(function(e){
     return cols.map(function(c){
@@ -15338,6 +15391,7 @@ function refL(i){ var L=S.lifts[i]; return rmOf(L)-eff(L); }
 function unRep(i){ var L=S.lifts[i]; return rmOf(L)*L.k; }   /* ce que vaut 1 rep de réserve mal estimée, en kg */
 function verdict(d,u){ var a=Math.abs(d)/u; return a<1?{t:'dans la marge',c:'gr'}:(a<2?{t:'à confirmer',c:''}:{t:'net',c:d>0?'ok':'warn'}); }
 function serieTxt(e){ var s=e.sets||[]; var same=s.length>1&&s.every(function(x){return x===s[0];});
+  if(ldMulti(e))return ldTxt(S.lifts[e.li],e,'×',loadKg);   /* v225 */
   return loadLab(S.lifts[e.li],e.load)+' kg × '+(same?s[0]+' × '+s.length+' séries':s.join('/')); }
 function resTxt(e){ return e.rir==null?'':(+e.rir?' · '+F(e.rir)+' en réserve':' · à l’échec'); }
 function vRep1(v){ var o=vOk(v); return o.length?+o[0].vitesse_moy_ms:null; }
@@ -15565,7 +15619,7 @@ function jLab(d){ var e=(S.log||[]).filter(function(x){ return x.date===d&&x.wee
 /* records : toutes les reps de 1 à 10, barre = lest, la meilleure en vert */
 function records(i){ var L=S.lifts[i], best={};
   (S.log||[]).forEach(function(e){ if(e.li!==i||e.state==='skip'||e.load==null||!e.sets||serieTrichee(e)||tpOutE(e)||e.role==='deload')return; var bw=bwOf(e);
-    e.sets.forEach(function(r,k){ r=+r; if(!(r>0)||r>10)return; var sys=bw*RC+(+e.load), rr=e.rirs&&e.rirs[k]!=null?+e.rirs[k]:(k===e.sets.length-1&&e.rir!=null?+e.rir:null);
+    e.sets.forEach(function(r,k){ r=+r; if(!(r>0)||r>10)return; var sys=bw*RC+(+ldAt(e,k)), rr=e.rirs&&e.rirs[k]!=null?+e.rirs[k]:(k===e.sets.length-1&&e.rir!=null?+e.rir:null);
       if(!best[r]||sys>best[r].sys+1e-9)best[r]={sys:sys,e:e,bw:bw,rir:rr}; }); });
   var ks=Object.keys(best).map(Number).sort(function(a,b){return a-b;}); if(!ks.length)return '';
   var E=eff(L), top=null; ks.forEach(function(r){ var b=best[r]; b.e1=b.sys*(1+L.k*(r-1)); if(!top||b.e1>best[top].e1)top=r; });
@@ -15577,7 +15631,7 @@ function records(i){ var L=S.lifts[i], best={};
       '<div class="bar" style="width:'+Math.max(8,eq/mx*100).toFixed(0)+'%;background:'+col+'"></div></span></div>'; }
   return '<details><summary>Records par nombre de reps ›</summary>'+h+'<p class="leg">Barre : lest équivalent à votre PdC d’aujourd’hui ('+F(S.bw)+' kg) ; le chiffre est le lest réellement soulevé, et « ≈ … auj. » apparaît quand le PdC du jour différait d’un demi-kilo ou plus. <span style="color:'+C_OK+'">Vert</span> : le record qui vaut le plus à 1 rep (≈ '+F(Math.round((best[top].e1-E)*4)/4)+' kg) ; en couleur : des 8 dernières semaines ; gris : plus ancien. « PdC non noté » : le PdC de ce jour-là est estimé, la barre est donc moins sûre. « Battu par » : une série plus longue a été faite au moins aussi lourd.</p></details>'; }
 /* accessoires : une ligne, comparée à la dernière fois, mini-barres des 6 dernières fois */
-function accLine(e){ var L=S.lifts[e.li], z=+e.load>0, mxr=function(x){ return Math.max.apply(null,(x.sets||[0]).map(function(y){return +y||0;})); }, sc=function(x){ return z?(+x.load)*(1+0.025*(mxr(x)-1)):mxr(x); };
+function accLine(e){ var L=S.lifts[e.li], z=+e.load>0, mxr=function(x){ return Math.max.apply(null,(x.sets||[0]).map(function(y){return +y||0;})); }, sc=function(x){ return z?Math.max.apply(null,(x.sets||[0]).map(function(y,q){ return (+ldAt(x,q)||0)*(1+0.025*((+y||0)-1)); })):mxr(x); };   /* v225 : chaque série à sa charge */
   var H=(S.log||[]).filter(function(x){ return x.li===e.li&&x.state!=='skip'&&x.sets&&x.sets.length&&x.date&&x.date<=e.date&&((+x.load>0)===z); }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
   var p=H.filter(function(x){ return x.date<e.date; }).pop(), f='', t='';
   if(p){ var ld=(+e.load||0)-(+p.load||0), same=p.sets.length===e.sets.length, dr=same?sumR(e)-sumR(p):mxr(e)-mxr(p);
@@ -15693,7 +15747,7 @@ function blocPage(){ var B=blocsListe(); if(HB==null){ var c=B.filter(function(x
     h+='<div class="card bseance"'+(fait?'':' style="opacity:.6"')+'>'+(dt&&fait?'<button type="button" class="hl" data-essday="'+dt+'" style="border-top:0;padding-top:0">':'<div class="row2">')+'<span><b style="font-size:17px">'+tt+'</b>'+(dt?' <span class="gr">'+dJour(dt)+'</span>':'')+(etat?' <span class="gr">· '+etat+'</span>':'')+(dt&&flagDay(dt)?' ⚑':'')+'</span>'+(dt&&fait?'<span class="gr">›</span></button>':'</div>');
     if(HNOTES){ var fm=mdForm(R.forms[sk]); if(fm)h+='<p class="note" style="margin:2px 0">Forme du jour : '+esc(fm)+'</p>'; var tg=R.tags[sk]; if(tg&&tg.length)h+='<p class="note" style="margin:2px 0">Conditions : '+esc(tg.map(dtagName).join(', '))+'</p>'; var dn=String(R.notes[sk]||'').trim(); if(dn)h+='<p class="note" style="margin:2px 0">« '+esc(dn)+' »</p>'; }
     x.l.forEach(function(y){ var L=S.lifts[y.li]||null, e=R.E[y.k], st=e?(e.state==='skip'?'skip':stDisp(e)):'none', sy={ok:'✓',mod:'!',miss:'✗',skip:'–',none:'·'}[st]||'·';
-      var done=!e?'<span class="gr">non saisie</span>':(e.state==='skip'?'<span class="gr">sautée</span>':'<b>'+esc(loadKg(L||{},e.load))+' × '+(e.sets||[]).map(function(v){return v==null?'—':v;}).join('/')+esc(uM(L)||'')+'</b>'+esc(resTxt(e))+(mains().indexOf(y.li)>=0?' '+fleche(compare(e)):''));
+      var done=!e?'<span class="gr">non saisie</span>':(e.state==='skip'?'<span class="gr">sautée</span>':'<b>'+esc(ldMulti(e)?ldTxt(L||{},e,'×',loadKg,null,uM(L)||''):loadKg(L||{},e.load)+' × '+(e.sets||[]).map(function(v){return v==null?'—':v;}).join('/')+(uM(L)||''))+'</b>'+esc(resTxt(e))+(mains().indexOf(y.li)>=0?' '+fleche(compare(e)):''));
       h+='<div class="bl bl-'+st+'"><div class="row2"><span><b class="bls">'+sy+'</b> <b class="tagname n'+col(y.li)+'">'+esc(y.n||(L&&L.name)||'')+'</b></span><span class="gr" style="font-size:12px">'+esc(y.r==='var'?'variante':y.r==='work'?'':roleLab(y.r,y.k))+'</span></div>'+
         '<div style="font-size:14px"><span class="gr">prévu '+esc(mdPres(L,{c:y.c,p:y.p,s:y.s}).replace(/ (\S+) \1$/,' $1'))+'</span> → '+done+'</div>';
       if(HNOTES&&e){ var ns=[]; if(e.note)ns.push(String(e.note)); (e.setNotes||[]).forEach(function(n,q){ if(n)ns.push('S'+(q+1)+' : '+n); }); veloOfKey(e.key).forEach(function(v){ if(v.notes)ns.push('vidéo : '+v.notes); }); if(ns.length)h+='<p class="note" style="margin:2px 0 0">« '+esc(ns.join(' / '))+' »</p>'; }
