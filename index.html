@@ -1561,7 +1561,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v228';   /* lot 74 */
+var APPV='v229';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -7265,7 +7265,7 @@ function doneH(x,sep){
   var e=entryOf(x.key); if(!e||!e.state||e.state==='skip'||!e.sets)return null;
   var sv=e.sets, f=sv.filter(function(v){return v!=null;}); if(!f.length)return null;
   var L=S.lifts[x.li], same=sv.every(function(v){return v===sv[0];}), u=uM(L);
-  if(ldMulti(e))return ldTxt(L,e,sep.trim(),loadLab,ldH,u)+(isUp(e)?' <b class="upmk" title="plus que prévu">↑</b>':'');   /* v225 */
+  if(ldMulti(e)||rpAny(e))return ldTxt(L,e,sep.trim(),loadLab,ldH,u)+(isUp(e)?' <b class="upmk" title="plus que prévu">↑</b>':'');   /* v225 */
   var t=ldH(e.load==null?planLoad(x):loadLab(L,e.load))+sep+(same?sv[0]+u+(sv.length>1?sep+sv.length:''):sv.map(function(v){return v==null?'—':v;}).join('/')+u);
   return t+(isUp(e)?' <b class="upmk" title="plus que prévu">↑</b>':'');
 }
@@ -7882,7 +7882,8 @@ function lineMarks(key){
   if(e&&e.valid)e.valid.forEach(function(a){(a||[]).forEach(function(c){if(c==='ko')ko++; if(c==='ec')ec++; if(c==='dt')dt++;});});
   if(veloOfKey(key).length)h+=' \ud83c\udfa5';
   if(window.ESS&&ESS.on())h+=ESS.fleche(key);   /* v215 : essai Données */
-  if(e&&dropAny(e))h+=' <span class="drp" title="'+esc('drop set : '+dropLine(e))+'">↘'+dropsOf(e).reduce(function(n,a){ return n+(a?a.length:0); },0)+'</span>';   /* v168 : court sur la ligne ; le détail dans la saisie et dans Données */
+  if(e&&dropAny(e)){ var nD=0,nR=0; dropsOf(e).forEach(function(a){ (a||[]).forEach(function(d){ if(d.rp)nR++; else nD++; }); });   /* v229 : rest-pause à part */
+    h+=' <span class="drp" title="'+esc((nD?'drop set':'rest-pause')+' : '+dropLine(e))+'">'+(nD?'↘'+nD:'')+(nR?(nD?' ':'')+'⏸'+nR:'')+'</span>'; }   /* v168 : court sur la ligne ; le détail dans la saisie et dans Données */
   if(failPend(key))h+=' <b title="décision d\'échec à confirmer" style="color:var(--warn)">\u26a0</b>';
   if(dt)h+=' '+VJ.dt.e+dt; if(ko)h+=' '+VJ.ko.e+ko; if(ec)h+=' '+VJ.ec.e+ec;
   return h?'<span class="mk">'+h+'</span>':'';
@@ -8110,10 +8111,12 @@ function ldMax(e){ var m=null; (e.sets||[]).forEach(function(v,i){ if(v==null)re
 function ldMin(e){ var m=null; (e.sets||[]).forEach(function(v,i){ if(v==null)return; var l=ldAt(e,i); if(l!=null&&(m==null||+l<m))m=+l; }); return m==null?(e.load==null?null:+e.load):m; }
 function ldGroups(e){   /* séries consécutives à la même charge : [{l, r:[reps…]}] */
   var g=[]; (e.sets||[]).forEach(function(v,i){ var l=ldAt(e,i), q=g[g.length-1];
-    if(q&&(v==null||Math.abs((+q.l)-(+l))<0.001))q.r.push(v); else g.push({l:l,r:[v]}); }); return g; }
+    if(q&&(v==null||Math.abs((+q.l)-(+l))<0.001))q.r.push(v); else g.push({l:l,r:[v],i:i}); }); return g; }
 /* « 40 × 12 · 42,5 × 10/10 » ; lab = loadLab ou loadKg ; wrap = ldH pour le HTML */
+function rpS(e,i){ var a=(e&&Array.isArray(e.drops)&&e.drops[i])||[], n=0; a.forEach(function(d){ if(d&&d.rp)n+=+d.reps||0; }); return n?'+'+n:''; }   /* v229 : « 11+4 » */
+function rpAny(e){ return !!(e&&Array.isArray(e.drops)&&e.drops.some(function(a){ return (a||[]).some(function(d){ return d&&d.rp; }); })); }
 function ldTxt(L,e,sep,lab,wrap,u){
-  return ldGroups(e).map(function(q){ var t=(lab||loadLab)(L,q.l); return (wrap?wrap(t):t)+' '+sep+' '+q.r.map(function(v){return v==null?'—':v;}).join('/')+(u||''); }).join(' · ');
+  return ldGroups(e).map(function(q){ var t=(lab||loadLab)(L,q.l); return (wrap?wrap(t):t)+' '+sep+' '+q.r.map(function(v,j){return v==null?'—':v+rpS(e,q.i+j);}).join('/')+(u||''); }).join(' · ');
 }
 function stateOf(e){
   if(e.presReps==null||e.presLoad==null)return e.state||null;
@@ -8319,7 +8322,7 @@ function draftRead(p){
     r:p.querySelector('[data-ecr]').value,n:p.querySelector('[data-ecn]').value,w:p.querySelector('[data-ecw]').value,tx:p.querySelector('[data-ecnote]').value};   /* lot 57 bis ; lot 58 */
   el=p.querySelector('[data-lim]'); o.lim=el?el.getAttribute('aria-pressed')==='true':null;   /* lot 52 */
   o.drops=Array.prototype.map.call(p.querySelectorAll('[data-drow]'),function(r){ var se=r.querySelector('[data-dset]');   /* v168 */
-    return [se?+se.value:0,r.querySelector('[data-dload]').value,r.querySelector('[data-dreps]').value]; });
+    var dl=r.querySelector('[data-dload]'); return [se?+se.value:0,dl?dl.value:'',r.querySelector('[data-dreps]').value,r.dataset.drp?1:0]; });   /* v229 : 4e = rest-pause */
   return o;
 }
 function draftApply(p,o){
@@ -8353,7 +8356,7 @@ function draftApply(p,o){
     if(o.ech.w)p.querySelector('[data-ecw]').value=o.ech.w; if(o.ech.tx!=null)p.querySelector('[data-ecnote]').value=o.ech.tx; finShow(p); }   /* lot 58 */
   var dw=p.querySelector('[data-dropwrap]');   /* v168 */
   if(dw&&o.drops){ var dfl=findLine(p.dataset.panel), dL=dfl?S.lifts[dfl.line.li]:null, dn=+dw.dataset.dn||1;
-    dw.querySelector('[data-drows]').innerHTML=o.drops.map(function(q){ return dropRowHTML(dn,Math.min(+q[0]||0,dn-1),q[1],q[2],dL); }).join(''); }
+    dw.querySelector('[data-drows]').innerHTML=o.drops.map(function(q){ return dropRowHTML(dn,Math.min(+q[0]||0,dn-1),q[1],q[2],dL,q[3]); }).join(''); }
   PV=o.pv||[]; refreshV(p);
   var h=p.querySelector('h4');
   if(h)h.insertAdjacentHTML('afterend','<p class="note draftnote">Saisie non enregistrée, reprise telle que vous l\'aviez laissée. '+
@@ -8445,7 +8448,7 @@ function panelClick(e){
   if(p){
     if(e.target.closest('h4[data-ptit]')){LASTOPEN=null;closePanel();e.stopPropagation();return;}   /* lot 58 : le nom du mouvement referme */
     var b=e.target.closest('button'); if(!b)return;
-    if(b.dataset.dropadd!=null){ dropAdd(p); e.stopPropagation(); return; }   /* v168 */
+    if(b.dataset.dropadd!=null){ dropAdd(p,b.dataset.dropadd==='rp'); e.stopPropagation(); return; }   /* v229 */   /* v168 */
     if(b.dataset.ldall!=null){ ldAll(p); e.stopPropagation(); return; }   /* v225 */
     if(b.dataset.drm!=null){ var drw=b.closest('[data-drow]'); if(drw)drw.remove(); e.stopPropagation(); return; }
     if(b.dataset.set!=null){
@@ -8700,10 +8703,10 @@ function skipLine(p,key){
    la série de départ seule (e.load, e.sets inchangés). Réserve : celle de la série de départ, au moment de baisser. */
 function dropsOf(e){ return e&&Array.isArray(e.drops)?e.drops:[]; }
 function dropAny(e){ return dropsOf(e).some(function(a){ return a&&a.length; }); }
-function dropTxt(L,a){ return (a||[]).map(function(d){ return '↘ '+loadLab(L,d.load)+' '+S.sep+' '+d.reps; }).join(' '); }
+function dropTxt(L,a){ return (a||[]).map(function(d){ return d.rp?'+'+d.reps+' (rest-pause)':'↘ '+loadLab(L,d.load)+' '+S.sep+' '+d.reps; }).join(' '); }
 function dropLine(e){ var L=S.lifts[e.li], n=(e.sets||[]).length;
   return dropsOf(e).map(function(a,st){ return a&&a.length?(n>1?'S'+(st+1)+' ':'')+dropTxt(L,a):''; }).filter(Boolean).join(' · '); }
-function dropCSV(e){ return dropsOf(e).map(function(a,st){ return a&&a.length?'S'+(st+1)+':'+a.map(function(d){ return d.load+'x'+d.reps; }).join('>'):''; }).filter(Boolean).join(' '); }
+function dropCSV(e){ return dropsOf(e).map(function(a,st){ return a&&a.length?'S'+(st+1)+':'+a.map(function(d){ return d.rp?'rp'+d.reps:d.load+'x'+d.reps; }).join('>'):''; }).filter(Boolean).join(' '); }
 /* un palier écrit en texte libre : « 15 kg 6 », « 15 x 6 », « +10 x 6 », « pdc x 5 », « 15 kg 6 reps » */
 function dropSeg(t){
   var s=' '+xlNorm(t)+' ', r={load:null,reps:null,err:null};
@@ -8723,8 +8726,11 @@ function dropSeg(t){
   return r;
 }
 /* panneau de saisie : une ligne par palier ; le menu S1…Sn dit après quelle série */
-function dropRowHTML(n,st,lv,rv,L){
-  var o=''; for(var i=0;i<n;i++)o+='<option value="'+i+'"'+(i===st?' selected':'')+'>après S'+(i+1)+'</option>';
+function dropRowHTML(n,st,lv,rv,L,rp){
+  var o=''; for(var i=0;i<n;i++)o+='<option value="'+i+'"'+(i===st?' selected':'')+'>'+(rp?'S':'après S')+(i+1)+'</option>';
+  if(rp)return '<div class="drow" data-drow data-drp="1">'+(n>1?'<select data-dset aria-label="Quelle série">'+o+'</select>':'')+   /* v229 : rest-pause, même charge que la série */
+    '<span class="dar" title="rest-pause : reps en plus après une courte pause, même charge">⏸ +</span><input data-dreps class="numin" type="text" inputmode="numeric" aria-label="Reps après la pause" placeholder="reps" value="'+esc(rv==null?'':rv)+'">'+
+    '<span class="note" style="margin:0 6px">après pause</span><button class="act ghost mini" data-drm="1" aria-label="Retirer">×</button></div>';
   return '<div class="drow" data-drow>'+(n>1?'<select data-dset aria-label="Après quelle série">'+o+'</select>':'')+
     '<span class="dar" aria-hidden="true">↘</span><input data-dload class="numin" type="text" inputmode="decimal" aria-label="'+(L&&L.useBw?'Lest du palier (0 = PdC)':'Charge du palier')+'" placeholder="'+(L&&L.useBw?'lest':'kg')+'" value="'+esc(lv==null?'':lv)+'">'+
     '<span class="dx">'+S.sep+'</span><input data-dreps class="numin" type="text" inputmode="numeric" aria-label="Reps du palier" placeholder="reps" value="'+esc(rv==null?'':rv)+'">'+
@@ -8733,24 +8739,33 @@ function dropRowHTML(n,st,lv,rv,L){
 function dropHTML(x,L,e){
   if(!L||fmtOf(L)||isU(L))return '';
   var n=Math.max(1,x.sets||1), rows='';
-  dropsOf(e).forEach(function(a,st){ (a||[]).forEach(function(d){ rows+=dropRowHTML(n,Math.min(st,n-1),F(d.load),d.reps,L); }); });
+  dropsOf(e).forEach(function(a,st){ (a||[]).forEach(function(d){ rows+=dropRowHTML(n,Math.min(st,n-1),F(d.load),d.reps,L,d.rp); }); });
   return '<div class="row" style="margin-top:8px"><div class="field w" data-dropwrap data-dn="'+n+'"><div data-drows>'+rows+'</div>'+
-    '<div class="btnrow" style="margin-top:4px"><button class="act ghost mini" data-dropadd="1">↘ Drop</button> '+
+    '<div class="btnrow" style="margin-top:4px"><button class="act ghost mini" data-dropadd="1">↘ Drop</button> <button class="act ghost mini" data-dropadd="rp">⏸ Rest-pause</button> '+
     whyHTML('Drop set : vous enlevez du poids et continuez sans repos. Notez la charge qui reste'+(L.useBw?' (lest ; 0 = PdC)':'')+' et les reps de chaque palier. '+
-      'Les paliers comptent dans le tonnage et les reps du bilan, pas dans le 1RM, les records ni la réussite de la ligne : seule la série de départ compte, avec sa réserve au moment de baisser.','c\'est quoi ?')+'</div></div></div>';
+      'Les paliers comptent dans le tonnage et les reps du bilan, pas dans le 1RM, les records ni la réussite de la ligne : seule la série de départ compte, avec sa réserve au moment de baisser. '+
+      'Rest-pause : même charge, courte pause, puis des reps en plus. Notez la série avant la pause (11), puis « ⏸ + 4 ». Même règle que le drop : les reps après la pause comptent dans le tonnage et les reps du bilan seulement.','c\'est quoi ?')+'</div></div></div>';
 }
-function dropAdd(p){
+function dropAdd(p,rp){
   var w=p.querySelector('[data-dropwrap]'); if(!w)return;
   var n=+w.dataset.dn||1, rs=w.querySelectorAll('[data-drow]'), last=rs.length?rs[rs.length-1]:null, st=n-1;
   if(last&&last.querySelector('[data-dset]'))st=+last.querySelector('[data-dset]').value;
-  w.querySelector('[data-drows]').insertAdjacentHTML('beforeend',dropRowHTML(n,st,'','',S.lifts[(findLine(p.dataset.panel)||{line:{}}).line.li]));
-  var r=w.querySelectorAll('[data-drow]'), inp=r[r.length-1].querySelector('[data-dload]'); if(inp&&inp.focus)inp.focus();
+  if(rp){ var pr=panelReps(p), lv=-1; pr.forEach(function(v,i){ if(v!=null)lv=i; }); if(lv>=0)st=lv; }   /* v229 : rest-pause sur la dernière série validée */
+  w.querySelector('[data-drows]').insertAdjacentHTML('beforeend',dropRowHTML(n,st,'','',S.lifts[(findLine(p.dataset.panel)||{line:{}}).line.li],rp));
+  var r=w.querySelectorAll('[data-drow]'), inp=r[r.length-1].querySelector(rp?'[data-dreps]':'[data-dload]'); if(inp&&inp.focus)inp.focus();
 }
 function dropRead(p,sets){   /* {d} ou {err, el} ; rien d'écrit = {d:null} */
   var out=[], any=false, bad=null;
   Array.prototype.forEach.call(p.querySelectorAll('[data-drow]'),function(r){
     if(bad)return;
     var le=r.querySelector('[data-dload]'), re=r.querySelector('[data-dreps]'), se=r.querySelector('[data-dset]');
+    if(r.dataset.drp){   /* v229 : rest-pause, charge de la série */
+      var rt0=String(re.value||'').trim(), st0=se?+se.value:0; if(rt0==='')return;
+      if(!/^\d+$/.test(rt0)||+rt0<1){ bad={el:re,err:'Reps après la pause : un nombre entier, 1 ou plus. Rien n\'est enregistré.'}; return; }
+      if(sets[st0]==null){ bad={el:re,err:'S'+(st0+1)+' n\'est pas notée : notez d\'abord les reps avant la pause. Rien n\'est enregistré.'}; return; }
+      var pl=p.querySelectorAll('[data-set]')[st0], lv=pl&&pl.dataset.ld!=null&&pl.dataset.ld!==''?+pl.dataset.ld:ldField(p);
+      (out[st0]=out[st0]||[]).push({load:lv==null?0:lv,reps:+rt0,rp:1}); any=true; return;
+    }
     var lt=String(le.value||'').trim().replace(',','.'), rt=String(re.value||'').trim();
     if(lt===''&&rt==='')return;
     if(/^pdc$/i.test(lt))lt='0';
