@@ -1777,6 +1777,7 @@ function load(){
       if(e&&e.load!=null&&Math.abs(+e.load-(+v.lest_kg))>1.25){ delete v.lien; S.m90n=(S.m90n||0)+1; } }); }
     if(!S.m205){ S.m205=1; try{ msp3V205(); }catch(_){} }   /* v205 */
     if(!S.m232){ S.m232=1; try{ msp3V232(); }catch(_){} }   /* v232 */
+    (S.log||[]).forEach(function(e){ if(e&&e.state==null&&e.presLoad==null&&e.presReps!=null&&e.sets)try{ e.state=stateOf(e); }catch(_){} });   /* v233 : séries « lest à saisir » enregistrées sans état */
     try{ fix211Bench(); }catch(_){}
     if(!S.m222w){ S.m222w=1; try{ (S.lifts||[]).forEach(function(L,i){ var t=L.prog&&tplOf(L.prog.tpl); if(t&&t.sgl)sglWarmFixInit(L,i); }); }catch(_){} }   /* v223 : échauffements du single fixes */
     if(!S.m228p){ S.m228p=1; try{   /* v228 : demande de Luka (29/12), pompes aux anneaux à la place des écartés aux anneaux, mêmes réglages (programme et séance du jour) */
@@ -8128,7 +8129,13 @@ function ldTxt(L,e,sep,lab,wrap,u){
   return ldGroups(e).map(function(q){ var t=(lab||loadLab)(L,q.l); return (wrap?wrap(t):t)+' '+sep+' '+q.r.map(function(v,j){return v==null?'—':v+rpS(e,q.i+j);}).join('/')+(u||''); }).join(' · ');
 }
 function stateOf(e){
-  if(e.presReps==null||e.presLoad==null)return e.state||null;
+  if(e.presReps==null)return e.state||null;
+  if(e.presLoad==null){   /* v233 (31/12) : « lest à saisir » (variantes en S1) : jugé sur les reps seules ; avant, état vide → ligne restée « lest à saisir » */
+    var mn=repMin(e.presReps), sv=e.sets||[], fl=sv.filter(function(v){return v!=null;});
+    if(!fl.length)return e.state||null;
+    if(!fl.every(function(v){return v>=mn;}))return 'miss';
+    return fl.length===sv.length?'ok':'mod';
+  }
   var min=repMin(e.presReps), sets=e.sets||[];
   var fill=sets.filter(function(v){return v!=null;});
   if(!fill.length)return 'mod';                                       /* D1 : rien de saisi = rien de fait */
