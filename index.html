@@ -166,6 +166,7 @@ button.act.mini{padding:5px 8px;font-size:12px}
 .btnrow{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
 button:disabled{opacity:.35;pointer-events:none}
 .pill[data-sel]{box-shadow:0 0 0 2px var(--ink)}
+.pill[data-cur]{outline:2px solid var(--ink);outline-offset:2px}   /* v233 : série dont la charge est dans le champ */
 .pill.sub{color:var(--muted)}
 .tpc{color:var(--muted);font-size:12px}.tped .tplab{display:block;font-size:12px;margin-bottom:4px}.tpf[hidden]{display:none}   /* lot 118 */
 .iconbtn.sq{flex:0 0 auto;width:34px;height:32px;padding:0;font-size:15px;line-height:1;
@@ -1561,7 +1562,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v232';   /* lot 74 */
+var APPV='v233';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -8441,7 +8442,7 @@ function showPick(p,b,line){
     return '<button class="pill'+(q>=mn?'':' sub')+'" data-pick="'+q+'">'+q+'</button>';
   }).join('')+'<button class="pill sub" data-pick="">effacer</button>'+
     '<span class="pickother"><input class="numin" data-pickin type="text" inputmode="numeric" placeholder="autre" aria-label="autre nombre" style="width:4.5em"><button class="pill" data-pickok="1">OK</button></span>'+   /* lot 89 : n'importe quel nombre */
-    pickLd(p,b);   /* v231 : charge de la série touchée, modifiable */
+    '';   /* v233 : la charge de la série se lit et se corrige dans le champ Charge du haut (curSet) ; v231 pickLd retiré */
   p.querySelector('[data-picklab]').textContent=(Lp&&(Lp.unit==='s'||fmtOf(Lp)==='tabata')?'Secondes tenues':isU(Lp)?'M\u00e8tres faits':'Reps r\u00e9ussies')+' sur la s\u00e9rie '+(+b.dataset.set+1)+
     ' \u2014 prescrit '+line.reps;
   p.querySelector('[data-pickwrap]').style.display='';
@@ -8458,6 +8459,18 @@ function pickLdApply(p){
   var r=String(i.value).trim().replace(',','.'); if(r==='')return true;
   if(!/^(\d+(\.\d*)?|\.\d+)$/.test(r)){ fieldMsg(i,'Charge illisible : « '+i.value+' » ; un nombre en kg, par exemple 42,5.'); return false; }
   sel.dataset.ld=String(+r); return true;
+}
+/* v233 (Luka, 31/12) : le champ Charge suit la série touchée (encadrée) : toucher une série validée y affiche SA charge ;
+   changer le champ change la charge de cette série ; une série pas encore validée prend la charge du champ. */
+function curSet(p,b,wasV){
+  Array.prototype.forEach.call(p.querySelectorAll('[data-set][data-cur]'),function(x){ if(x!==b)x.removeAttribute('data-cur'); });
+  b.setAttribute('data-cur','1');
+  var el=p.querySelector('[data-fld=load]');
+  if(wasV&&el&&b.dataset.ld!=null&&b.dataset.ld!==''){ el.value=String(+b.dataset.ld).replace('.',','); if(typeof prescSync==='function')prescSync(p); }
+}
+function curLd(p){
+  var c=p.querySelector('[data-set][data-cur]'); if(!c||!/^\d+ /.test(c.textContent))return;
+  var v=ldField(p); if(v!=null&&isFinite(v))c.dataset.ld=String(v);
 }
 function hidePick(p){
   var w=p.querySelector('[data-pickwrap]'); if(w)w.style.display='none';
@@ -8480,10 +8493,11 @@ function panelClick(e){
     }
     if(b.dataset.drm!=null){ var drw=b.closest('[data-drow]'); if(drw)drw.remove(); e.stopPropagation(); return; }
     if(b.dataset.set!=null){
+      var wasV=b.classList.contains('done')||b.classList.contains('short');   /* v233 */
       var f=findLine(p.dataset.panel), min=tgtAt(f.line,+b.dataset.set), dft=f.line.tgt?min:repDflt(f.line.reps);   /* lot 96 */   /* D2 : borne haute */
       if(b.classList.contains('done')||b.classList.contains('short')||dft==null)showPick(p,b,f.line);
       else { b.textContent=dft+uRepN(S.lifts[f.line.li],dft); b.className='pill set '+(dft>=min?'done':'short'); atStamp(b); ldStamp(p,b); hidePick(p); }   /* lot 43 (C2) ; v225 */
-      ldCap(p); refreshV(p); e.stopPropagation(); return;
+      curSet(p,b,wasV); ldCap(p); refreshV(p); e.stopPropagation(); return;
     }
     if(b.dataset.pickok!=null){   /* lot 89 : nombre saisi */
       var iv=p.querySelector('[data-pickin]'), nv=parseInt(iv&&iv.value,10);
@@ -8592,7 +8606,7 @@ function ldCap(p){
   var v=ps.map(function(b){ var t=b.textContent.replace(/ (reps?|m|s)$/,''); return /^\d+$/.test(t)?(b.dataset.ld!=null&&b.dataset.ld!==''?+b.dataset.ld:cur):undefined; });
   var diff=v.some(function(x){ return x!==undefined&&x!=null&&cur!=null&&Math.abs(x-cur)>0.001; });
   var nV=v.filter(function(x){ return x!==undefined; }).length;
-  if(!diff){ c.innerHTML=nV&&nV<v.length&&cur!=null?'<p class="note ldnote">Plus lourd ou plus léger pour la suite ? Changez la charge : les séries déjà validées gardent la leur.</p>':''; return; }
+  if(!diff){ c.innerHTML=nV&&nV<v.length&&cur!=null?'<p class="note ldnote">La charge du haut est celle de la série encadrée. Touchez une série pour voir ou corriger sa charge.</p>':''; return; }
   var lab=function(x){ return loadKg(L,x); };
   c.innerHTML='<p class="note ldnote"><b>Charge par série</b> : '+v.map(function(x,i){ return 'S'+(i+1)+' '+(x===undefined?'<span class="gr">'+(cur==null?'—':lab(cur))+'</span>':lab(x)); }).join(' · ')+
     '. <button class="linkbtn" data-ldall="1">Toutes à '+lab(cur)+'</button></p>';
@@ -9773,7 +9787,7 @@ function panelChange(ev){
     S.rirEach=t.checked; save();
   }
   if(t.dataset&&t.dataset.fld==='reps')refreshV(p);
-  if(t.dataset&&t.dataset.fld==='load'){ prescSync(p); ldCap(p); }   /* lot 64 ; v225 */
+  if(t.dataset&&t.dataset.fld==='load'){ prescSync(p); curLd(p); ldCap(p); }   /* lot 64 ; v225 ; v233 : charge de la série touchée */
   if(t.dataset&&(t.dataset.ech!=null||t.dataset.ecm!=null||t.dataset.ecs!=null||t.dataset.ecr!=null||t.dataset.ecn!=null||t.dataset.ecw!=null))finSync(p);   /* lot 57 bis ; lot 58 */
   if(t.dataset&&t.dataset.frs){   /* B2 : depart du nouveau run, modifiable */
     var fk=t.dataset.frs, ff=findLine(fk), fq=fk.split('|'), fL=ff&&S.lifts[ff.line.li], fv=fL&&flAt(fL,+fq[2],fq[3],+fq[4]), nv=num(t.value,null);
