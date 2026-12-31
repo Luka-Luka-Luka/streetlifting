@@ -8431,10 +8431,24 @@ function showPick(p,b,line){
   p.querySelector('[data-pickrow]').innerHTML=list.map(function(q){
     return '<button class="pill'+(q>=mn?'':' sub')+'" data-pick="'+q+'">'+q+'</button>';
   }).join('')+'<button class="pill sub" data-pick="">effacer</button>'+
-    '<span class="pickother"><input class="numin" data-pickin type="text" inputmode="numeric" placeholder="autre" aria-label="autre nombre" style="width:4.5em"><button class="pill" data-pickok="1">OK</button></span>';   /* lot 89 : n'importe quel nombre */
+    '<span class="pickother"><input class="numin" data-pickin type="text" inputmode="numeric" placeholder="autre" aria-label="autre nombre" style="width:4.5em"><button class="pill" data-pickok="1">OK</button></span>'+   /* lot 89 : n'importe quel nombre */
+    pickLd(p,b);   /* v231 : charge de la série touchée, modifiable */
   p.querySelector('[data-picklab]').textContent=(Lp&&(Lp.unit==='s'||fmtOf(Lp)==='tabata')?'Secondes tenues':isU(Lp)?'M\u00e8tres faits':'Reps r\u00e9ussies')+' sur la s\u00e9rie '+(+b.dataset.set+1)+
     ' \u2014 prescrit '+line.reps;
   p.querySelector('[data-pickwrap]').style.display='';
+}
+/* v231 (Luka, 31/12) : toucher une série montre SA charge et permet de la corriger (série enregistrée au mauvais poids) ;
+   la charge du champ du haut ne change pas et reste celle des séries suivantes */
+function pickLd(p,b){
+  if(!p.querySelector('[data-fld=load]'))return '';
+  var v=b.dataset.ld!=null&&b.dataset.ld!==''?+b.dataset.ld:ldField(p), t=v==null||!isFinite(v)?'':String(v).replace('.',',');
+  return '<div class="pickld" style="margin-top:6px">Charge de la série '+(+b.dataset.set+1)+' : <input class="numin" data-pickld type="text" inputmode="decimal" value="'+t+'" aria-label="charge de cette série en kg" style="width:5em"> kg <button class="pill" data-pickldok="1">OK</button></div>';
+}
+function pickLdApply(p){
+  var i=p.querySelector('[data-pickld]'), sel=p.querySelector('[data-set][data-sel]'); if(!i||!sel)return true;
+  var r=String(i.value).trim().replace(',','.'); if(r==='')return true;
+  if(!/^(\d+(\.\d*)?|\.\d+)$/.test(r)){ fieldMsg(i,'Charge illisible : « '+i.value+' » ; un nombre en kg, par exemple 42,5.'); return false; }
+  sel.dataset.ld=String(+r); return true;
 }
 function hidePick(p){
   var w=p.querySelector('[data-pickwrap]'); if(w)w.style.display='none';
@@ -8462,7 +8476,9 @@ function panelClick(e){
       if(!(nv>=0&&nv<1000)){ if(iv&&iv.focus)iv.focus(); e.stopPropagation(); return; }
       b.dataset.pick=String(nv);
     }
+    if(b.dataset.pickldok!=null){ if(pickLdApply(p)){ hidePick(p); ldCap(p); refreshV(p); } e.stopPropagation(); return; }   /* v231 */
     if(b.dataset.pick!=null){
+      if(b.dataset.pick!==''&&!pickLdApply(p)){ e.stopPropagation(); return; }   /* v231 : charge corrigée dans le même geste */
       var sel=p.querySelector('[data-set][data-sel]');
       if(sel){
         var pv=b.dataset.pick, fl=findLine(p.dataset.panel), mn=tgtAt(fl.line,+sel.dataset.set);
