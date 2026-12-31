@@ -1561,7 +1561,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v231';   /* lot 74 */
+var APPV='v232';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -1775,6 +1775,7 @@ function load(){
       if(!v.lien||!v.lien.auto||v.lest_kg==null)return; var e=entryOf(v.lien.key);
       if(e&&e.load!=null&&Math.abs(+e.load-(+v.lest_kg))>1.25){ delete v.lien; S.m90n=(S.m90n||0)+1; } }); }
     if(!S.m205){ S.m205=1; try{ msp3V205(); }catch(_){} }   /* v205 */
+    if(!S.m232){ S.m232=1; try{ msp3V232(); }catch(_){} }   /* v232 */
     try{ fix211Bench(); }catch(_){}
     if(!S.m222w){ S.m222w=1; try{ (S.lifts||[]).forEach(function(L,i){ var t=L.prog&&tplOf(L.prog.tpl); if(t&&t.sgl)sglWarmFixInit(L,i); }); }catch(_){} }   /* v223 : échauffements du single fixes */
     if(!S.m228p){ S.m228p=1; try{   /* v228 : demande de Luka (29/12), pompes aux anneaux à la place des écartés aux anneaux, mêmes réglages (programme et séance du jour) */
@@ -3806,8 +3807,7 @@ var MSP3ACC=[
  {n:['rowing buste penché','rowing buste penche'],c:'Rowing buste penché',bw:0,st:2.5,d:'J1',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le développé couché prise serrée'},
  {n:['tractions prise large'],c:'Tractions prise large',bw:1,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'pronation, anneaux, prise large · viser 1 en réserve plutôt que 0 · repos 1,5-2 min · superset avec la poussée verticale'},
  {n:['écartés aux anneaux','ecartes aux anneaux','écartés anneaux'],c:'Écartés aux anneaux',bw:0,st:1.25,d:'J2',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min'},
- {n:['tirage bras tendus aux anneaux','tirage bras tendu aux anneaux','tirage bras tendu'],c:'Tirage bras tendus aux anneaux',bw:0,st:1.25,d:'J3',s:4,s1:2,lo:10,hi:15,x:'0-1 en réserve · au poids du corps · repos 1,5-2 min · essai en S1 : 2 séries, puis 2 de pull-over ; garder ensuite celui qui fait le mieux sentir le dos (4 séries)',v205:1},
- {n:['pull over','pull-over','pull-over haltère','pullover'],c:'Pull-over haltère',bw:0,st:1,d:'J3',s:4,s1:2,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · essai en S1 : 2 séries après 2 de tirage bras tendus ; garder ensuite celui qui fait le mieux sentir le dos (4 séries)',v205:1},
+ {n:['pull over','pull-over','pull-over haltère','pullover'],c:'Pull-over haltère',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min',v205:1},   /* v232 : tirage bras tendus retiré, pull-over à 4 séries dès S1 (Luka, 31/12) */
  {n:['développé militaire','developpe militaire','développé militaire à la barre'],c:'Développé militaire à la barre',bw:0,st:2.5,d:'J2',s:4,lo:8,hi:12,x:'1-2 en réserve · devant, à la barre · repos 1,5-2 min · superset avec les tractions prise large',v205:1},
  {n:['curl haltères','curl halteres'],c:'Curl haltères',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec l\'extension triceps'},
  {n:['dumbbell overhead triceps extension','extension triceps au-dessus de la tête'],c:'Extension triceps au-dessus de la tête',bw:0,st:1,d:'J3',s:4,lo:10,hi:15,x:'0-1 en réserve · repos 1,5-2 min · superset avec le curl'}];
@@ -3884,6 +3884,14 @@ function msp3V205(){
   var R=msp3Find(['rowing anneaux','rowing aux anneaux']); if(R&&R.prog.tpl==='acc'){ R.prog.tplWas='acc'; R.prog.tpl='off'; }
   MSP3ACC.forEach(function(a){ if(a.v205)msp3Acc(a); });
   S.lifts.forEach(function(L){ if(L.prog.tpl==='msp3-vol'&&sglDip(L)&&(L.prog.sglVSets==null||+L.prog.sglVSets===3))L.prog.sglVSets=4; });   /* dips en amplitude complète : 4 séries (Luka, 26/12) */
+}
+/* v232 (Luka, 31/12) : tirage bras tendus aux anneaux retiré du programme (historique gardé), pull-over à 4 séries dès la S1,
+   Weighted Dip Support Hold : une série de plus. Une fois, sur l'état déjà installé ; la séance du jour suit le programme. */
+function msp3V232(){
+  var T=msp3Find(['tirage bras tendus aux anneaux','tirage bras tendu aux anneaux','tirage bras tendu']); if(T&&T.prog.tpl==='acc'){ T.prog.tplWas='acc'; T.prog.tpl='off'; }
+  var Po=msp3Find(['pull over','pull-over','pull-over haltère','pullover']); if(Po&&Po.prog.tpl==='acc'){ delete Po.prog.accS1; Po.prog.accSets=4;
+    if(/essai en S1/.test(Po.prog.desc||''))Po.prog.desc='0-1 en réserve · repos 1,5-2 min'; }
+  var W=msp3Find(['weighted dip support hold']); if(W&&W.prog.tpl==='acc'){ W.prog.accSets=(+W.prog.accSets||3)+1; if(+W.prog.accS1>0)W.prog.accS1=+W.prog.accS1+1; }
 }
 function msp3InstHTML(){
   if(lisOn())return '<details class="lisx"><summary>Installer le programme Helms volume</summary><div class="btnrow" style="margin-top:4px"><button type="button" class="act mini" data-msp3inst="1">Installer le programme Helms volume (Fiches, 21/12)</button></div><p class="note">'+msp3InstTxt()+'</p></details>';   /* v204 */
@@ -8219,7 +8227,8 @@ function panelHTML(key){
   var f=findLine(key); if(!f)return '';
   var x=f.line, L=S.lifts[x.li], e=entryOf(key);
   var sdjp=PANELIN==='today'&&x.tg==='single'&&x.load!=null&&sdjOn();   /* v202 : single du jour guidé, saisie détaillée repliée */
-  var sets=[]; for(var i=0;i<x.sets;i++){
+  var nSets=Math.max(x.sets,(e&&(e.tries||e.sets)||[]).length);   /* v232 : séries ajoutées dans la séance */
+  var sets=[]; for(var i=0;i<nSets;i++){
     var tr=saisieOf(e), done=tr&&tr[i]!=null?tr[i]:(!e&&x.tgt?tgtAt(x,i):null);   /* lot 96 : tour pré-rempli */
     var cls=done==null?'':(done>=tgtAt(x,i)?'done':'short');
     var ld0=done==null||!e?null:ldAt(e,i);   /* v225 : charge de la série */
@@ -8267,7 +8276,7 @@ function panelHTML(key){
     '<h4 class="n'+col(x.li)+'" data-ptit="1" role="button" tabindex="0" title="refermer">'+x.name+' — prescrit '+(x.rx?rxOf(x):(x.load==null?'lest à saisir':F(x.load))+' '+S.sep+' '+x.reps+(x.sets>1?' '+S.sep+' '+x.sets:''))+'</h4>'+(sdjp?sdjPanel(x,f.w+'|'+f.day)+'<details class="chd"><summary class="note">Saisie détaillée (note, réserve, vidéo, sauté)</summary>':'')+descHTML(L)+tpPanel(x,L)+   /* lot 46 (R5) ; lot 118 */
     '<div class="row">'+
       '<div class="field sm"><label>'+(L.useBw?'Lest fait (kg)':'Charge faite (kg)')+'</label><input data-fld="load" class="numin" type="text" inputmode="decimal" value="'+((e&&e.load!=null?e.load:x.load)==null?'':F(e&&e.load!=null?e.load:x.load))+'"></div>'+
-      (x.sets>1?'<div class="field" style="flex:1 1 auto"><label>'+uW(L,'Mètres par série','Secondes par série','Reps réussies par série').replace(' série',fmtOf(L)?' tour':' série')+' — touchez pour valider</label><div class="pillrow">'+sets.join('')+'</div>'+(isU(L)||fmtOf(L)||x.efmt?'':'<div data-ldcap></div>')+'</div>'
+      (x.sets>1?'<div class="field" style="flex:1 1 auto"><label>'+uW(L,'Mètres par série','Secondes par série','Reps réussies par série').replace(' série',fmtOf(L)?' tour':' série')+' — touchez pour valider</label><div class="pillrow">'+sets.join('')+(fmtOf(L)||x.efmt?'':'<button class="pill sub" data-setadd="1" title="ajouter une série à cette séance">+ série</button>')+'</div>'+(isU(L)||fmtOf(L)||x.efmt?'':'<div data-ldcap></div>')+'</div>'
         :'<div class="field sm"><label>'+uW(L,'Mètres faits','Secondes tenues','Reps réussies')+'</label><input data-fld="reps" class="numin"'+atAttr(e,0)+' type="text" inputmode="numeric" value="'+(e&&saisieOf(e)[0]!=null?saisieOf(e)[0]:(repDflt(x.reps)==null?'':repDflt(x.reps)))+'"></div>')+
     '</div>'+
     '<div data-presc>'+prescHTML(x,e&&e.load!=null?e.load:x.load)+'</div>'+   /* lot 64 (réponse 9) */
@@ -8464,6 +8473,11 @@ function panelClick(e){
     var b=e.target.closest('button'); if(!b)return;
     if(b.dataset.dropadd!=null){ dropAdd(p,b.dataset.dropadd==='rp'); e.stopPropagation(); return; }   /* v229 */   /* v168 */
     if(b.dataset.ldall!=null){ ldAll(p); e.stopPropagation(); return; }   /* v225 */
+    if(b.dataset.setadd!=null){   /* v232 (Luka, 31/12) : une série de plus dans cette séance seulement (le programme ne change pas) */
+      var nn=p.querySelectorAll('[data-set]').length, nb=document.createElement('button');
+      nb.className='pill set'; nb.dataset.set=String(nn); nb.textContent='S'+(nn+1); b.parentNode.insertBefore(nb,b);
+      e.stopPropagation(); nb.click(); return;
+    }
     if(b.dataset.drm!=null){ var drw=b.closest('[data-drow]'); if(drw)drw.remove(); e.stopPropagation(); return; }
     if(b.dataset.set!=null){
       var f=findLine(p.dataset.panel), min=tgtAt(f.line,+b.dataset.set), dft=f.line.tgt?min:repDflt(f.line.reps);   /* lot 96 */   /* D2 : borne haute */
