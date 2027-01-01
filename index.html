@@ -979,6 +979,23 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
 #ftx .ftf{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px;opacity:.75}
 #ftx .ftf span{flex:1 1 auto}
 #ftx .ftf button{white-space:nowrap;min-height:36px;padding:0 12px;border:1px solid var(--rule);border-radius:var(--r);background:none;color:inherit;font:600 13px/1 var(--txt)}
+/* v235 (audit du 01/01, choix de Luka) : tout sous html[data-e235] (bouton essai dans ⚙) ; ordinateur = au-dessus de 1100 px */
+html[data-e235] header .iconbtn{min-height:44px;min-width:44px}
+@media (min-width:1100px){
+  html[data-e235] #p-data svg{max-width:460px;display:block}
+  html[data-e235] #p-data .e235two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  html[data-e235] #p-data .e235two [data-esscv]{display:none}
+  html[data-e235] #p-data p,html[data-e235] #p-data li,html[data-e235] #p-data .cmp,html[data-e235] #p-data .kv{max-width:75ch}
+  html[data-e235] #cardch{grid-column:1/-1!important}
+  html[data-e235] #cardch>.cardbody{column-count:2;column-gap:28px}
+  html[data-e235] #cardch>.cardbody>*{break-inside:avoid}
+  html[data-e235] #cardch>.cardbody>#chgrid{break-before:column;margin-top:0}
+  html[data-canape]{zoom:1.35}
+}
+html[data-e235] #p-today .line[data-key]:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#e235opt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+#e235opt .chk{display:none}
+@media (min-width:1100px){ #e235opt .chk{display:flex} }
 </style>
 </head>
 <body>
@@ -1007,6 +1024,7 @@ textarea.ft{field-sizing:content;min-height:3.2em;max-height:45vh;font-size:16px
       <div class="field sm"><label for="sep">Séparateur</label>
         <select id="sep"><option value="×" selected>×</option><option value="*">*</option></select></div>
     </div>
+    <div id="e235opt"><button type="button" class="act ghost mini" id="e235tog"></button><label class="chk"><input type="checkbox" id="e235can">Affichage canapé (gros caractères sur l'ordinateur)</label></div>   <!-- v235 -->
     <label class="chk"><input type="checkbox" id="uibw" checked>PdC en haut de l'écran</label>
     <label class="chk"><input type="checkbox" id="uivib" checked>Vibration quand une série est enregistrée</label>
     <div id="appprof"></div>   <!-- lot 112 : personne en cours et changement -->
@@ -1562,7 +1580,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v234';   /* lot 74 */
+var APPV='v235';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -8443,7 +8461,7 @@ function showPick(p,b,line){
   Array.prototype.forEach.call(p.querySelectorAll('[data-set]'),function(x){x.removeAttribute('data-sel');});
   b.setAttribute('data-sel','1');
   var mn=repMin(line.reps), hi=repMax(line.reps), list=[], v, Lp=S.lifts[line.li], sp=fmtOf(Lp)==='tabata'?5:isU(Lp)?accStepOf(Lp.prog):1;   /* lot 46 */
-  if(/^\d/.test(String(line.reps))){ for(v=Math.max(0,hi-4*sp);v<=hi+6*sp;v+=sp)list.push(v);   /* lot 89 : jusqu'à prescrit + 6 */ }
+  if(/^\d/.test(String(line.reps))){ for(v=Math.max(0,e235On()?Math.min(hi-4*sp,mn-2*sp):hi-4*sp);v<=hi+6*sp;v+=sp)list.push(v);   /* v235 : dès 2 sous le bas de la fourchette */   /* lot 89 : jusqu'à prescrit + 6 */ }
   else { for(v=1;v<=15;v++)list.push(v); }
   p.querySelector('[data-pickrow]').innerHTML=list.map(function(q){
     return '<button class="pill'+(q>=mn?'':' sub')+'" data-pick="'+q+'">'+q+'</button>';
@@ -8501,7 +8519,8 @@ function panelClick(e){
     if(b.dataset.drm!=null){ var drw=b.closest('[data-drow]'); if(drw)drw.remove(); e.stopPropagation(); return; }
     if(b.dataset.set!=null){
       var wasV=b.classList.contains('done')||b.classList.contains('short');   /* v233 */
-      var f=findLine(p.dataset.panel), min=tgtAt(f.line,+b.dataset.set), dft=f.line.tgt?min:repDflt(f.line.reps);   /* lot 96 */   /* D2 : borne haute */
+      var f=findLine(p.dataset.panel), min=tgtAt(f.line,+b.dataset.set), dft=f.line.tgt?min:repDflt(f.line.reps);   /* lot 96 */
+      if(!f.line.tgt&&e235On()){ var dl5=e235Last(f.line,+b.dataset.set,p); if(dl5!=null)dft=dl5; }   /* v235 : reps de la dernière fois à cette série, même charge */   /* D2 : borne haute */
       if(b.classList.contains('done')||b.classList.contains('short')||dft==null)showPick(p,b,f.line);
       else { b.textContent=dft+uRepN(S.lifts[f.line.li],dft); b.className='pill set '+(dft>=min?'done':'short'); atStamp(b); ldStamp(p,b); hidePick(p); }   /* lot 43 (C2) ; v225 */
       curSet(p,b,wasV); ldCap(p); refreshV(p); e.stopPropagation(); return;
@@ -8601,6 +8620,17 @@ function toggleFail(key){
 /* v225 : une série prend la charge écrite dans le champ au moment où elle est validée ; changer la charge ensuite
    ne touche que les séries pas encore validées. La légende sous les séries le dit, avec « Toutes à … » pour tout aligner. */
 function ldField(p){ var el=p.querySelector('[data-fld=load]'); return el?num(String(el.value).replace(',','.'),null):null; }
+/* v235 (audit du 01/01, choix de Luka) : au premier toucher d'une série, les reps faites à cette même série la dernière fois,
+   si la charge est la même (sinon le haut de la fourchette, comme avant). Formats (EMOM, tabata…) et distances : inchangés. */
+function e235On(){ try{ return localStorage.getItem('cp-essai-v235')!=='0'; }catch(e){ return true; } }
+function e235Last(line,i,p){
+  var L=S.lifts[line.li]; if(!L||fmtOf(L)||isU(L))return null;
+  var e=lastPerf(line.li,line.role,line.key); if(!e||!e.sets)return null;
+  var v=e.sets[i]; if(v==null||!(+v>=0))return null;
+  var lp=e.loads&&e.loads[i]!=null?+e.loads[i]:(e.load!=null?+e.load:null), lc=p?ldField(p):null; if(lc==null&&line.load!=null)lc=+line.load;
+  if(lp==null||lc==null||!isFinite(lp)||!isFinite(lc)||Math.abs(lp-lc)>0.01)return null;
+  return +v;
+}
 function ldStamp(p,b){ if(!b||!b.dataset||b.dataset.ld!=null)return; var v=ldField(p); if(v!=null)b.dataset.ld=String(v); }
 function ldRead(p,sets,load){
   var ps=p.querySelectorAll('[data-set]'); if(!ps.length)return null;
@@ -15417,6 +15447,40 @@ if(DKQ){
     .observe(document.body,{childList:true,subtree:true});
   window.ftOpen=open;
 })();
+/* v235 (audit du 01/01, choix de Luka) : bouton essai OUI/NON (par appareil), affichage canapé (ordinateur, par appareil),
+   lignes de la Séance du jour atteignables au clavier (Tab, puis Entrée ou Espace). */
+(function(){
+  var R=document.documentElement;
+  function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function lw(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  function apply(){
+    var on=e235On(), b=document.getElementById('e235tog'), c=document.getElementById('e235can');
+    if(on)R.setAttribute('data-e235',''); else R.removeAttribute('data-e235');
+    if(on&&ls('cp-canape')==='1')R.setAttribute('data-canape',''); else R.removeAttribute('data-canape');
+    if(b)b.textContent='Essai téléphone et ordinateur (v235) : '+(on?'OUI':'NON');
+    if(c){ c.checked=ls('cp-canape')==='1'; c.disabled=!on; }
+    keys();
+  }
+  function keys(){
+    var on=e235On();
+    Array.prototype.forEach.call(document.querySelectorAll('#p-today .line[data-key]'),function(l){
+      if(on){ if(!l.hasAttribute('tabindex')){ l.setAttribute('tabindex','0'); l.setAttribute('role','button'); } }
+      else if(l.getAttribute('role')==='button'){ l.removeAttribute('tabindex'); l.removeAttribute('role'); }
+    });
+  }
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    if(t&&t.id==='e235tog'){ lw('cp-essai-v235',e235On()?'0':'1'); apply(); try{ renderAll(); }catch(er){} }
+  });
+  document.addEventListener('change',function(e){ if(e.target&&e.target.id==='e235can'){ lw('cp-canape',e.target.checked?'1':'0'); apply(); } });
+  document.addEventListener('keydown',function(e){
+    var t=e.target; if(!e235On()||!t||!t.matches||!t.matches('#p-today .line[data-key]'))return;
+    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); t.click(); }
+  });
+  var to=document.getElementById('p-today');
+  if(to&&window.MutationObserver)new MutationObserver(function(){ keys(); }).observe(to,{childList:true,subtree:true});
+  apply();
+})();
 </script>
 <!-- ===== v217 ESSAI Données en 6 pages (27/12/2026 ; v215 = 4 pages, fil « Auditer et améliorer l'onglet Données ») : bloc en fin d'index.html, bouton OUI/NON en haut de Données.
      Rien n'est écrit dans les données : lecture seule. Bouton « Essai : OUI/NON » pour comparer avec l'onglet actuel. ===== -->
@@ -15730,6 +15794,7 @@ function repsDu(i,d){ try{ var mv=mvOf(i), l=(S.velo||[]).filter(function(v){ret
   var P=vsFitPts(vsPts(mv).filter(function(o){ return String(o.v.date)<String(d); })), mx=0.6; l.forEach(function(v){ v.reps.forEach(function(r){ if(r.vitesse_moy_ms!=null&&r.vitesse_moy_ms*1.15>mx)mx=r.vitesse_moy_ms*1.15; }); });
   return work.map(function(v){ return vsRow(v,P,mx)+'<div class="hv">'+veloRepsSvg(v)+veloSvg(v)+'</div>'; }).join(''); }catch(err){ return '<p class="note">Graphiques indisponibles : '+esc(err.message)+'</p>'; } }
 /* v217 : comparaison de la page Séance : vitesse ou hauteur, contre la dernière fois, la meilleure ou les 3 dernières à la même charge */
+function e235Two(){ try{ return e235On()&&matchMedia('(min-width:1100px)').matches; }catch(e){ return false; } }   /* v235 */
 var CMPV='v', CMPM='last'; try{ var _c=(localStorage.getItem('cp-ess-cmp')||'').split('|'); if(_c[0])CMPV=_c[0]; if(_c[1])CMPM=_c[1]; }catch(e){}
 function gVals(G,f){ var n=vGrpNx(G), o=[]; for(var i=0;i<n;i++){ var xs=G.sets.map(function(v){ var r=vOk(v)[i]; return r&&r[f]!=null?+r[f]:null; }).filter(function(x){return x!=null;}); o.push(xs.length?vMoyA(xs):null); } return o; }
 function gMoy(a,k){ var x=a.slice(0,k).filter(function(y){return y!=null;}); return x.length?vMoyA(x):null; }
@@ -15803,7 +15868,7 @@ function seancePage(){
     h+='<div class="big2">'+esc(serieTxt(key))+' '+fleche(c)+'</div><p class="gr" style="margin:0 0 4px">'+esc(resTxt(key).replace(/^ · /,''))+(key.state==='miss'?' · raté':'')+'</p><div class="cmp">'+c.lignes.join('<br>')+'</div>';
     mine.filter(function(e){ return e!==key; }).forEach(function(e){ h+='<p style="margin:4px 0 0;font-size:14px">'+esc(serieTxt(e))+esc(resTxt(e))+' '+fleche(compare(e))+'</p>'; });
     var g=[]; try{ g=vGrpDay(mvOf(i),d); }catch(err){}
-    if(g.length)h+=cmpBox(g[0]);
+    if(g.length){ if(e235Two()){ var cv0=CMPV; CMPV='v'; var bv=cmpBox(g[0]); CMPV='h'; var bh=cmpBox(g[0]); CMPV=cv0; h+='<div class="e235two">'+bv+bh+'</div>'; } else h+=cmpBox(g[0]); }   /* v235 */
     var R=repsDu(i,d); if(R||g.length)h+='<details><summary>Voir les reps et l’analyse complète ›</summary>'+g.map(vCmpCard).join('')+R+'</details>';
     mine.forEach(function(e){ if(e.note)h+='<p class="note" style="margin:4px 0">« '+esc(e.note)+' »</p>'; });
     h+='</div>'; });
