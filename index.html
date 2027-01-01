@@ -16,6 +16,18 @@
 @font-face{font-family:'IBM Plex Sans Condensed';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/ibm-plex-sans-condensed-latin-500-normal.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Sans Condensed';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/ibm-plex-sans-condensed-latin-600-normal.woff2) format('woff2')}
 @font-face{font-family:'IBM Plex Sans Condensed';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/ibm-plex-sans-condensed-latin-700-normal.woff2) format('woff2')}
+/* v236 : essai Séance / Programme / Mouvements */
+#p-today.ess236 #cardform.folded{padding:2px 12px;margin:0 0 8px;background:none;box-shadow:none;border:1px solid color-mix(in srgb,var(--rule) 60%,transparent)}
+#p-today.ess236 #cardform.folded>h2{font-size:14px;font-weight:500;min-height:36px;color:var(--muted)}
+#p-today.ess236 #cardform.folded>h2 em{font-size:12.5px}
+.essbar{opacity:.8}.essbar .act{font-size:12.5px}
+.essvl{font-weight:500;font-size:.92em}.essvl.g{color:var(--muted);font-weight:400}
+.esscz{margin:2px 0 6px;font-size:13.5px;color:var(--ink)}
+details.essfl summary{cursor:pointer}
+#liftlist .essgrp{margin:0 0 10px}
+#liftlist .essgh{font:600 15px/1.3 var(--txt);margin:6px 0 8px;min-height:40px;display:flex;align-items:center;gap:4px;cursor:pointer}
+#liftlist .esssum{margin:2px 0 0}
+#liftlist .essed{margin-top:10px;border-top:1px solid var(--rule);padding-top:10px}
 </style>
 <style>
 /* Lot 57 B : deux palettes (S.pal, bouton 🎨 de l'en-tête), chacune en clair et en sombre (S.theme).
@@ -1066,6 +1078,7 @@ html[data-e235] #p-today .line[data-key]:focus-visible{outline:2px solid var(--i
   <div id="todayout"></div>
   <button class="act donebtn" id="tdone">Marquer la séance comme faite</button>
   <button class="act ghost donebtn" id="tskip">Séance sautée</button>
+  <div class="btnrow essbar"><button type="button" class="act ghost mini" id="essStog">Essai Séance : OUI</button></div>   <!-- v236 -->
   <div class="card" id="cardsess">
     <h2>Réglages de la séance <em>date du bloc, poids du jour</em></h2>
     <div class="row">
@@ -1092,6 +1105,7 @@ html[data-e235] #p-today .line[data-key]:focus-visible{outline:2px solid var(--i
     <button type="button" class="pill" data-pv="bloc">Bloc en cours</button>
     <button type="button" class="pill" data-pv="sim">Simuler</button>
   </div>
+  <div class="btnrow essbar" style="margin:0 0 8px"><button type="button" class="act ghost mini" id="essPtog">Essai Programme : OUI</button></div>   <!-- v236 -->
   <div class="card" id="cardassign" data-fdef="1">   <!-- v204 : replié la 1re fois -->
     <h2>Réglages du bloc <em>gabarits, génération</em></h2>
     <div id="asglock" role="status"></div>   <!-- lot 129 -->
@@ -1516,6 +1530,7 @@ html[data-e235] #p-today .line[data-key]:focus-visible{outline:2px solid var(--i
 
 <!-- ======================= MOUVEMENTS ======================= -->
 <section class="page" id="p-lifts">
+  <div class="btnrow essbar" style="margin:0 0 8px"><button type="button" class="act ghost mini" id="essMtog">Essai Mouvements : OUI</button></div>   <!-- v236 -->
   <div id="liftlist"></div>
 
   <div class="card">
@@ -1580,7 +1595,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v235';   /* lot 74 */
+var APPV='v236';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -2495,8 +2510,8 @@ function chev(k){return '<span class="fchev">'+(fold(k)?'\u25b8':'\u25be')+'</sp
    \u00e9gale, l'ordre du journal (ordre de saisie) est conserv\u00e9. */
 function byDateAsc(a,b){var x=String(a.date||''), y=String(b.date||''); return x<y?-1:(x>y?1:0);}
 function byDateDesc(a,b){return -byDateAsc(a,b);}
-function loadLab(L,v){return (L&&Math.abs(+v||0)<0.01)?(L.zeroLab||'PdC'):F(v);}   /* lot 111 : L.zeroLab = « ? » tant que la charge de départ n'est pas trouvée */
-function loadKg(L,v){return (L&&Math.abs(+v||0)<0.01)?(L.zeroLab||'PdC'):F(v)+' kg';}
+function loadLab(L,v){return (L&&Math.abs(+v||0)<0.01)?(essZero(L)?'charge à saisir':(L.zeroLab||'PdC')):F(v);}   /* v236 : charge seule jamais faite */   /* lot 111 : L.zeroLab = « ? » tant que la charge de départ n'est pas trouvée */
+function loadKg(L,v){return (L&&Math.abs(+v||0)<0.01)?(essZero(L)?'charge à saisir':(L.zeroLab||'PdC')):F(v)+' kg';}   /* v236 */
 function esc(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 
 /* ================= ajustements =================
@@ -3503,7 +3518,7 @@ function sglVitRir(e,key){   /* réserve selon la vitesse d'un single filmé (v1
 }
 function sglPlan(L,idx){
   var P=L.prog, days=sglDaysOf(L), N=sglNOf(P), V=sglV(L), out={s:{},v:{},e:{}}, done=[], e0=null, nw=S.nwk, eta=sglEtaOf(L);
-  var dpi=dpIncOf(P), vs=null, vReps=V.lo, vNote='';
+  var dpi=dpIncOf(P), vs=null, vReps=V.lo, vNote=''; out.hist=[];   /* v236 : historique des singles pour expliquer un recalcul */
   for(var w=0;w<nw;w++){
     var rw=sglRpeW(P,w), R=10-rw.rpe;
     days.forEach(function(lab){
@@ -3519,13 +3534,13 @@ function sglPlan(L,idx){
         else if(e.rir!=null){
           var q=+e.rir, vr=sglVit(P)?sglVitRir(e,key):null;
           if(vr&&Math.abs(vr.rir-q)>=2){ tag=' · <b class="vswarn">réserve notée '+F(q)+', selon la vitesse '+F(vr.rir)+'</b> : e1RM sur la moyenne'; q=(q+vr.rir)/2; }
-          var v=e1rm(L,+e.load,+e.sets[0],q,bwOf(e)); done.push(v); (out.e[w]=out.e[w]||[]).push(v);
+          var v=e1rm(L,+e.load,+e.sets[0],q,bwOf(e)); done.push(v); (out.e[w]=out.e[w]||[]).push(v); out.hist.push({key:key,date:e.date,rir:+e.rir,R:R,v:v});   /* v236 */
           if(!tag&&+e.rir-R>=2)tag=' · plus facile que prévu';
           if(R-(+e.rir)>=2)tag+=' · plus dur que prévu : l\'e1RM du jour baisse';
           tag+=' · e1RM du jour '+F(Math.round(v*10)/10)+' kg';
         }
       }
-      out.s[w+'|'+lab]={w:w,lab:lab,rpe:rw.rpe,R:R,ref:ref,load:ld,dl:rw.dl,key:key,info:info+tag}; SGLONE[idx+'|'+ld]=1;
+      out.s[w+'|'+lab]={w:w,lab:lab,rpe:rw.rpe,R:R,ref:ref,load:ld,dl:rw.dl,key:key,info:info+tag,bw:ha.bw}; out.e0=e0;   /* v236 : bw, e0 */ SGLONE[idx+'|'+ld]=1;
     });
     if(V.day){   /* variante en double progression autorégulée (helms-359, helms-360) */
       var lab2=V.day, ha2=hAt(L,w,lab2), key2='h|'+idx+'|'+w+'|'+lab2+'|1'+BK(), bw2=ha2.bw;
@@ -5152,6 +5167,7 @@ function renderLifts(){
       (S.lifts.length>1?'<div class="btnrow"><button class="act ghost mini" data-del="'+i+'">Supprimer</button></div>':'')+
     '</div>';
   }).join('');
+  essLiftsAfter();   /* v236 */
 }
 $('liftlist').addEventListener('input',function(e){
   var t=e.target, i=t.dataset.i; if(i==null)return; var L=S.lifts[+i], f=t.dataset.f, v=t.value;
@@ -6436,7 +6452,8 @@ function brGrid(prm){   /* lot 127 : prm = records à venir */
     var L=S.lifts[li], g=by[li]; g.days.sort(function(a,b){return ord.indexOf(a)-ord.indexOf(b);});
     if(g.days.length>4){ many=true; return ''; }
     var vr=g.days.filter(function(d){return g.vr[d];}).map(function(d){return d+' : '+esc(g.vr[d]);}).join(' · ');
-    var t='<div class="bgl"><div class="tagname n'+col(li)+'">'+esc(L.name)+(vr?'<span class="bgv">'+vr+'</span>':'')+'</div>'+
+    var czp=(ESSP&&!SIM)?essCause(li):null;   /* v236 : recalcul expliqué */
+    var t='<div class="bgl"><div class="tagname n'+col(li)+'">'+esc(L.name)+(vr?'<span class="bgv">'+vr+'</span>':'')+'</div>'+(czp?'<p class="note esscz">'+essCauseTxt(czp,'p')+'</p>':'')+
       '<table class="bgt"><thead><tr><th class="bgw"></th>'+g.days.map(function(d){return '<th>'+d+'</th>';}).join('')+'</tr></thead><tbody>';
     PLAN.forEach(function(wk){ var r=g.rows[wk.w]; if(!r)return;
       var d0=g.days.filter(function(d){return r[d];})[0], dt=d0?dayDt(wk.w,d0):null;
@@ -7173,7 +7190,8 @@ function pgGrid(){
     var L=S.lifts[li], g=by[li]; g.days.sort(function(a,b){return ord.indexOf(a)-ord.indexOf(b);});
     if(g.days.length>4){ many[li]=1; return ''; }
     var vr=g.days.filter(function(d){return g.vr[d];}).map(function(d){return d+' : '+esc(g.vr[d]);}).join(' · ');
-    var t='<div class="bgl"><div class="tagname n'+col(li)+'">'+esc(L.name)+(vr?'<span class="bgv">'+vr+'</span>':'')+'</div>'+
+    var czp=(ESSP&&!SIM)?essCause(li):null;   /* v236 : recalcul expliqué */
+    var t='<div class="bgl"><div class="tagname n'+col(li)+'">'+esc(L.name)+(vr?'<span class="bgv">'+vr+'</span>':'')+'</div>'+(czp?'<p class="note esscz">'+essCauseTxt(czp,'p')+'</p>':'')+
       '<table class="bgt"><thead><tr><th class="bgw"></th>'+g.days.map(function(d){return '<th>'+d+'</th>';}).join('')+'</tr></thead><tbody>';
     PLAN.forEach(function(wk){ var r=g.rows[wk.w]; if(!r)return;
       var d0=r['*']?'DL':g.days.filter(function(d){return r[d];})[0], dt=d0?dayDt(wk.w,d0):null;
@@ -7188,8 +7206,8 @@ function pgGrid(){
       .filter(function(d){return d.lines.length;})}); }).filter(function(wk){return wk.days.length;});
     var box=document.createElement('div'); renderPlan(box,wks,'p','week'); h+='<div class="pgmany">'+box.innerHTML+'</div>';
   }
-  var pch=[]; PLAN.forEach(function(wk){ wk.days.forEach(function(d){ if(d.pfch)pch.push('<b>'+pfLab(wk.w+'|'+d.label)+'</b> (le '+frDate(d.pfch.d)+(d.pfch.l&&d.pfch.l.length?', '+esc(d.pfch.l.join(', ')):'')+')'); }); });
-  if(h&&pch.length)h='<p class="note pfnote">⚑ Réglages changés à partir de '+pch.join(' ; ')+'. Les séances d’avant restent comme elles étaient.</p>'+h;   /* v173 */
+  var pch=[], pcr=[]; PLAN.forEach(function(wk){ wk.days.forEach(function(d){ if(d.pfch){ pcr.push(d.pfch); pch.push('<b>'+pfLab(wk.w+'|'+d.label)+'</b> (le '+frDate(d.pfch.d)+(d.pfch.l&&d.pfch.l.length?', '+esc(d.pfch.l.join(', ')):'')+')'); } }); });
+  if(h&&pch.length)h=(ESSP?'<details class="note pfnote essfl"><summary>'+essPfShort(pcr)+'</summary>Réglages changés à partir de '+pch.join(' ; ')+'. Les séances d’avant restent comme elles étaient.</details>':'<p class="note pfnote">⚑ Réglages changés à partir de '+pch.join(' ; ')+'. Les séances d’avant restent comme elles étaient.</p>')+h;   /* v173 ; v236 : une ligne, le détail au toucher */
   return h?h+'<p class="bgn">En gras la 1re série du jour (top set), dessous les suivantes. Touchez une case pour la saisir.'+(Object.keys(PRF).length?' 🏆 : record si la série est faite comme prévu (comparée à vos records actuels).':'')+(hid?' Secondaires masquées.':'')+'</p>':
     '<p class="note">Rien à afficher'+(hid?' : seuls des mouvements secondaires sont prévus (puce « Secondaires »).':'.')+'</p>';
 }
@@ -7207,7 +7225,7 @@ function renderPlan(into,weeks,pfx,scope){
     week.days.forEach(function(day){
       var kd=pfx+'d'+week.w+'-'+day.label;
       var pfc=!SIM&&day.pfch;   /* v173 : séance de départ d'un changement de réglage */
-      html+=(pfx==='t')?'<div class="day dt'+(pfc?' pfday':'')+'">'+(pfc?pfNoteHTML(day.pfch):''):
+      html+=(pfx==='t')?'<div class="day dt'+(pfc?' pfday':'')+'">'+(pfc?essPfDay(day):''):
         '<div class="day'+(fold(kd)?' folded':'')+(pfc?' pfday':'')+'"><div class="dayn" data-fold="'+kd+'">'+chev(kd)+
         day.label+dayDate(week.w,day.label)+(!SIM&&S.done&&S.done[week.w+'|'+day.label]?' ✓':'')+(pfc?' <span class="pfmk">⚑ réglages changés</span>':'')+'</div>'+(pfc?pfNoteHTML(day.pfch):'');
       txt+=day.label+'\n';
@@ -7280,11 +7298,11 @@ function zConfDo(b){
 }
 /* v200 : RIR ou RPE visé, sous la prescription, en Séance du jour ; mis en avant quand il sert à choisir la charge (lest libre) */
 function tqH(x){ return x.tq?'<span class="tq'+(x.load==null?' tqc':'')+'"'+(x.tqt?' title="'+esc(x.tqt)+'"':'')+'>'+esc(x.tq)+'</span>':''; }
-function planLoad(x){ return x.load==null?'lest à saisir':loadLab(S.lifts[x.li],x.load); }
+function planLoad(x){ var vl=essVarLab(x); if(vl)return vl; return x.load==null?'lest à saisir':loadLab(S.lifts[x.li],x.load); }   /* v236 : variante en S1 / après */
 /* v178 (demande de Luka du 03/12) : la charge dans une couleur un peu différente des reps et des séries, pour les distinguer
    d'un coup d'œil (Séance du jour, Programme, Tableau, dernière fois, Données). Texte brut (copie, export) : inchangé. */
 function ldH(t){ return '<span class="ld">'+t+'</span>'; }
-function planLoadH(x){ return x.load==null?planLoad(x):ldH(planLoad(x)); }
+function planLoadH(x){ var vl=essVarLab(x); if(vl)return '<span class="essvl'+(/^d/.test(vl)?' g':'')+'">'+vl+'</span>'; return x.load==null?planLoad(x):ldH(planLoad(x)); }   /* v236 */
 function prescH(x,sep){ return x.rx?planLoadH(x)+' · '+x.rx:planLoadH(x)+sep+x.reps+(x.sets>1?sep+x.sets:''); }
 /* v178 : en Séance du jour, une ligne enregistrée montre ce qui a été fait (charge et reps de chaque série), plus le prévu ;
    ↑ quand c'est plus que prévu. Le prévu reste dans le détail de la ligne. */
@@ -7309,6 +7327,8 @@ function lisLastH(x){
   var d=(x.load!=null&&e.load!=null)?(+x.load)-(+e.load):null;
   var dl=d===null?'':(Math.abs(d)<0.01?'même lest qu’aujourd’hui':'aujourd’hui '+F(Math.abs(d))+' kg '+(d>0?'de plus':'de moins'));
   var sub=[e.date?'le '+lisDt(e.date):'',e.tries?'tentées '+e.tries.map(function(v){return v==null?'—':v;}).join('/'):'',e.fin?finCourt(e):'',dl].filter(Boolean).join(' · ');
+  var cz=(ESSS&&x.tg==='single'&&d!==null&&Math.abs(d)>=0.01)?essCause(x.li):null;   /* v236 : la cause d'une charge qui bouge */
+  if(cz)sub+='<br>'+essCauseTxt(cz,'s');
   return kvH('Dernière fois','<b>'+(ldMulti(e)?ldTxt(L,e,S.sep,loadLab,ldH,uM(L)):ldH(loadLab(L,e.load))+' '+S.sep+' '+reps+uM(L))+'</b> '+rs,sub);
 }
 function lisRecH(x,lab){
@@ -7331,11 +7351,13 @@ function lisDetH(x,day){
   else if(inf)more.push(inf);
   var pv=SIM||x.rx?null:entryOf(x.key);
   if(pv&&pv.state&&pv.state!=='skip')h+=kvH('Prévu',prescH(x,' '+S.sep+' '));
-  h+=lisLastH(x)+lisRecH(x,day.label);
+  var rcH=lisRecH(x,day.label), rcX='';   /* v236 : « Pour le battre » seulement à moins d'une rep du record ; sinon le record passe dans Détails */
+  if(ESSS&&rcH&&!essNearRec(x,L)){ rcX=rcH.replace(/<div class="kv"><span class="kl">Pour le battre[\s\S]*$/,''); rcH=''; }
+  h+=lisLastH(x)+rcH;
   if(x.tempo)h+=kvH('Tempo',tpTxt(L,x.tempo));
   var dsc=descOf(L), first=day.lines.filter(function(l){return l.li===x.li;})[0];
   if(dsc&&first===x)more.push('Exécution : '+esc(dsc.t));
-  return '<div class="lisf">'+h+(more.length?'<details class="lisx"><summary>Détails</summary>'+more.map(function(t){return '<p class="note">'+t+'</p>';}).join('')+'</details>':'')+'</div>';
+  return '<div class="lisf">'+h+(more.length||rcX?'<details class="lisx"><summary>Détails</summary>'+rcX+more.map(function(t){return '<p class="note">'+t+'</p>';}).join('')+'</details>':'')+'</div>';
 }
 function prevuH(x){
   if(SIM||x.rx)return '';
@@ -7688,7 +7710,7 @@ function asgLockApply(){
     else if(el.getAttribute('data-vlk')){ el.disabled=false; el.removeAttribute('data-vlk'); }
   });
 }
-function asgRelock(){ if(ASGUNL||PFASK){ ASGUNL=0; PFASK=0; PFPEND=null; asgLockApply(); } }
+function asgRelock(){ if(ASGUNL||PFASK){ ASGUNL=0; PFASK=0; PFPEND=null; asgLockApply(); essProgAfter(); } }
 /* ===== v173 (27/11, demande de Luka) : un réglage du bloc en cours qui change ne touche pas aux séances d'avant =====
    « Si l'on change un réglage au bloc en cours, ça ne change pas les séances déjà enregistrées, et visuellement ça signale le
    changement. Le changement commence à la séance première après la dernière faite. Prévenir avec alerte avant le changement et
@@ -7789,6 +7811,7 @@ function generate(){
   if(pl.length)$('out').insertAdjacentHTML('afterbegin',prSum(pl));
   renderSync(); renderCloseBox();   /* lot 59 */
   $('indout').innerHTML=indHTML();   /* lot 78 */
+  essProgAfter();   /* v236 */
   reopenPanel('out');
 }
 function renderSync(){
@@ -9029,7 +9052,8 @@ function syFusion(ro){   /* ro : contenu de GitHub ; rend {o, nRecu, nIci} */
   var base=syClone(remoteNewer?ro:lo), other=syClone(remoteNewer?lo:ro);
   var nm0=function(x){ return String(x==null?'':x).trim().toLowerCase(); }, by={};
   /* v211 : les anciens noms du développé couché sur banc en sac de sable désignent le même mouvement d'un appareil à l'autre */
-  var nm=function(x){ var n=nm0(x); return (/^sand ?bench press$/.test(n)||n==='développé couché prise serrée'||/^développé couché prise serrée \((rangé dans |banc sac de sable)/.test(n))?'#bss':n; };
+  var AL={}; [base,other].forEach(function(o){ (o&&Array.isArray(o.lifts)?o.lifts:[]).forEach(function(L){ if(L&&Array.isArray(L.alias))L.alias.forEach(function(a){ AL[nm0(a)]=nm0(L.name); }); }); });   /* v236 : un mouvement renommé garde son ancien nom en alias */
+  var nm=function(x){ var n=nm0(x); n=AL[n]||n; return (/^sand ?bench press$/.test(n)||n==='développé couché prise serrée'||/^développé couché prise serrée \((rangé dans |banc sac de sable)/.test(n))?'#bss':n; };
   if(!Array.isArray(base.lifts))base.lifts=[];
   base.lifts.forEach(function(L,i){ if(!L)return; var k=nm(L.name); if(by[k]==null||nm0(L.name)===BSS.toLowerCase()||(L.prog&&L.prog.tpl!=='off'&&nm0(base.lifts[by[k]].name)!==BSS.toLowerCase()))by[k]=i; });
   var liMap=function(li){ var L=other.lifts&&other.lifts[li]; if(li==null||!L)return li;
@@ -10236,7 +10260,7 @@ function renderToday(){
     return {w:wk.w,days:wk.days.filter(function(dd){return dd.label===sel;})};
   }).filter(function(wk){return wk.days.length;});
   renderPlan($('todayout'),weeks,'t','day');
-  $('todayout').insertAdjacentHTML('afterbegin',warmCard(weeks));
+  if(!ESSS)$('todayout').insertAdjacentHTML('afterbegin',warmCard(weeks));   /* v236 : essai, le single guidé a son échauffement */
   $('todayout').insertAdjacentHTML('afterbegin',rappelCard(k));
   $('todayout').insertAdjacentHTML('afterbegin',pdcCard(k));   /* Q1 */
   $('todayout').insertAdjacentHTML('afterbegin',rbTodayCard());   /* lot R2 : règles du programme Robin */
@@ -10246,7 +10270,7 @@ function renderToday(){
   $('todayout').insertAdjacentHTML('beforeend',notesCard(wIdx,sel));
   $('todayout').insertBefore($('cardform'),$('todayout').firstChild);
   $('todayout').appendChild($('cardsess'));
-  applyOrder('today');
+  applyOrder('today'); essSeanceAfter();   /* v236 */
   pdcPlace();   /* lot 73 */
   if(document.body.classList.contains('reorg'))drawBars();
   xFill(null);
@@ -10819,7 +10843,8 @@ function rappelCard(k){
 }
 function notesCard(wIdx,sel){
   var k=wIdx+'|'+sel;
-  return '<div class="card mini"><h2 data-ic="✎">Notes <em>contexte du bloc et de la séance</em></h2>'+
+  var nn=(S.blockNote&&String(S.blockNote).trim()?1:0)+(S.dayNotes&&S.dayNotes[k]&&String(S.dayNotes[k]).trim()?1:0);   /* v236 : « 1 note » dans le titre, même clé de repli */
+  return '<div class="card mini"><h2 data-ic="✎"'+(ESSS?' data-fk="'+'Notes contexte du bloc et de la séance'.slice(0,32)+'"':'')+'>Notes <em>'+(ESSS&&nn?nn+' note'+(nn>1?'s':''):'contexte du bloc et de la séance')+'</em></h2>'+
     '<div class="row"><div class="field w"><label>Le bloc — vaut pour toutes les séances</label>'+
       '<textarea data-note="block" rows="2" placeholder="timer 8 min par série, alternance tractions / dips…">'+esc(S.blockNote)+'</textarea></div></div>'+
     '<div class="row" style="margin-top:8px"><div class="field w"><label>Cette séance — '+(wIdx<0?'Deload':'S'+(wIdx+1)+' '+esc(sel))+'</label>'+
@@ -12671,8 +12696,8 @@ function renderCloseBox(){
       '<button class="act ghost" data-cno="1">Annuler</button></div></div>';
   }else{
     var D=S.dload&&+S.dload.b===+S.blockId?S.dload:null;
-    if(D)h+='<p class="note"><b>Deload</b> le '+frDate(D.d)+' : '+dlTxt(D)+' <button class="linkbtn" data-cdl="1">Modifier</button></p>';
-    else if(pb)h+='<p class="note"><button class="linkbtn" data-cdl="1">Ajouter une séance de deload</button> avant la semaine 1 (calculée sur le bloc '+pb.id+').</p>';   /* lot 59 B : même si des séries sont déjà notées */
+    if(D&&!(ESSP&&essDlDone()))h+='<p class="note"><b>Deload</b> le '+frDate(D.d)+' : '+dlTxt(D)+' <button class="linkbtn" data-cdl="1">Modifier</button></p>';   /* v236 : essai, plus en tête une fois fait */
+    else if(pb&&!(ESSP&&asgStarted()))h+='<p class="note"><button class="linkbtn" data-cdl="1">Ajouter une séance de deload</button> avant la semaine 1 (calculée sur le bloc '+pb.id+').</p>';   /* lot 59 B : même si des séries sont déjà notées */
     if(rb)h+='<p class="note">Bloc '+rb.id+' clôturé le '+frDate(rb.to)+'. Rien n\'est encore noté dans le bloc '+S.blockId+' : <button class="linkbtn" data-cro="1">Rouvrir le bloc '+rb.id+'</button></p>';
   }
   el.innerHTML=h?(c?h:'<div class="card cbox">'+h+'</div>'):'';
@@ -15227,6 +15252,179 @@ $('lift').addEventListener('change',function(){
   S.active=+this.value; save(); $('pbase').value=''; PBASESRC=''; renderHead(); fillCharges(); bestNote();   /* base = 1RM du nouveau mouvement */
 });
 
+/* ================= v236 : essai des pages Séance du jour, Programme et Mouvements (choix de Luka, 28/12 et 01/01) =================
+   Trois boutons « Essai … : OUI/NON » (localStorage cp-essai-seance / -prog / -mouv, OUI par défaut). NON = l'App comme en v234.
+   Séance : forme du jour en une ligne discrète en tête, carte Échauffement retirée (le single guidé a le sien), « Pour le battre »
+   seulement à moins d'une rep du record (sinon le record passe dans Détails), ⚑ seulement sur les séances qui contiennent le
+   mouvement changé, Notes repliées (« 1 note »), cause d'une charge qui bouge sous « Dernière fois ».
+   Séance et Programme : « charge à saisir » pour un mouvement à charge seule encore jamais fait (au lieu de « PdC »),
+   variante du programme Helms : S1 « calibrage, lest libre », ensuite « d'après la S1 ».
+   Programme : bloc en cours = Où en est le bloc (+ Clôturer) → tableau → réglages repliés ; recalcul expliqué au-dessus du
+   tableau du mouvement ; ⚑ en une ligne, le détail au toucher ; ligne du deload seulement tant qu'il n'est pas fait.
+   Mouvements : recherche, « Dans ce bloc » (ordre de la séance) puis les autres par dernière utilisation, puis « Pas utilisés
+   depuis 3 mois » et « Vides » repliés ; fiche = résumé en lecture, réglages derrière « Modifier » ; « Renommer » garde
+   l'ancien nom en alias (fusion entre appareils) ; « Supprimer » dans Réglages avancés avec le nombre de séries. */
+var ESSS=true, ESSP=true, ESSM=true;
+try{ ESSS=localStorage.getItem('cp-essai-seance')!=='0'; ESSP=localStorage.getItem('cp-essai-prog')!=='0'; ESSM=localStorage.getItem('cp-essai-mouv')!=='0'; }catch(_){}
+function essSP(){ return ESSS||ESSP; }
+function essLiftIdx(L){ return S.lifts.indexOf(L); }
+function essNeverDone(L){ var i=essLiftIdx(L); if(i<0)return false; return !(S.log||[]).some(function(e){ return e&&e.li===i&&e.state!=='skip'&&e.sets&&e.sets.some(function(v){return v!=null;}); }); }
+/* « charge à saisir » : mouvement à charge seule, charge 0, jamais fait */
+function essZero(L){ return essSP()&&L&&!L.useBw&&!L.zeroLab&&!isU(L)&&essNeverDone(L); }
+/* variante Helms sans lest : clé h|i|w|lab|1… */
+function essVarLab(x){ if(!essSP()||!x||x.load!=null)return null; var p=String(x.key||'').split('|'); if(p[0]!=='h'||p[4]!=='1')return null; return +p[2]===0?'calibrage, lest libre':'d’après la S1'; }
+/* cause d'un recalcul des singles (gabarit au single) */
+function essCause(li){
+  var L=S.lifts[li]; if(!L||!L.prog||!HELMS[L.prog.tpl]||!HELMS[L.prog.tpl].sgl)return null;
+  var pl; try{ pl=sglPlan(L,li); }catch(_){ return null; }
+  if(!pl.hist||!pl.hist.length)return null;
+  var rest=[];
+  Object.keys(pl.s).forEach(function(k){ var s=pl.s[k], e=entryOf(s.key); if(e&&e.state!=='skip'&&e.load!=null)return;
+    var d=s.load-rnd(pl.e0/(1+L.k*s.R)-eff(L,s.bw),L.step); rest.push({s:s,d:Math.round(d*100)/100}); });
+  if(!rest.length||rest.every(function(r){return Math.abs(r.d)<0.01;}))return null;
+  return {li:li,hist:pl.hist,rest:rest};
+}
+function essCauseTxt(c,mode){   /* mode 's' : Séance ; 'p' : Programme */
+  var dm=function(iso){ var t=frDate(iso); return t.replace(/\/\d{4}$/,''); };
+  var L=S.lifts[c.li], N=sglNOf(L.prog), hs=c.hist.slice(-N), notes=[];
+  var it=hs.map(function(h){ var e=entryOf(h.key), n=e&&e.note?String(e.note).trim():''; if(n)notes.push(dm(h.date)+' : « '+esc(n.length>90?n.slice(0,88)+'…':n)+' »');
+    return dm(h.date)+' noté '+F(h.rir)+' en réserve'+(Math.abs(h.rir-h.R)>=0.01?' (prévu '+F(h.R)+')':''); });
+  var src=(hs.length>1?'vos singles du ':'votre single du ')+it.join(', du ')+(hs.length<N?' et le 1RM de départ':'');
+  if(mode==='s')return 'Charge calculée d’après '+src+(notes.length?'<br><i>'+notes.join(' · ')+'</i>':'');
+  var ds=c.rest.map(function(r){return r.d;}).filter(function(v){return Math.abs(v)>=0.01;}), mn=Math.min.apply(null,ds), mx=Math.max.apply(null,ds), f=function(v){ return (v>0?'+':'−')+F(Math.abs(v)); };
+  var nz=c.rest.filter(function(r){return Math.abs(r.d)>=0.01;}), a=nz[0].s, b=nz[nz.length-1].s, lab=function(s){ return 'S'+(s.w+1)+' '+s.lab; };
+  return 'Recalculé d’après '+src+' : '+(Math.abs(mx-mn)<0.01?f(mn)+' kg':f(mn)+' à '+f(mx)+' kg')+' de '+lab(a)+' à '+lab(b)+' par rapport au 1RM de départ'+(notes.length?' · '+notes.join(' · '):'');
+}
+/* ---- Séance du jour ---- */
+function essNearRec(x,L){   /* la série prévue est à moins d'une rep du record */
+  var n=parseInt(x.reps,10), c=n>0?rkCell(x.li,n,false):null; if(!c||x.load==null)return true;
+  var bw=+(S.tbw!=null?S.tbw:S.bw)||0, sys=(L.useBw?eff(L,bw):0)+(+x.load||0);
+  return sys>=c.sys.sys/(1+L.k)-1e-9;
+}
+function essSeanceAfter(){
+  var p=$('p-today'); if(!p)return; p.classList.toggle('ess236',!!ESSS);
+  var b=$('essStog'); if(b)b.textContent='Essai Séance : '+(ESSS?'OUI':'NON');
+  if(!ESSS)return;
+  var to=$('todayout'), cf=$('cardform'); if(to&&cf&&cf.parentNode===to)to.insertBefore(cf,to.firstChild);
+  if(!S.e236n){ S.e236n=1; S.fold=S.fold||{}; S.fold['c:'+'Notes contexte du bloc et de la séance'.slice(0,32)]=1; }
+}
+/* ---- Programme ---- */
+var ESSPLK=null;
+function essProgAfter(){
+  var p=$('p-prog'); if(!p)return; p.classList.toggle('ess236',!!ESSP);
+  var b=$('essPtog'); if(b)b.textContent='Essai Programme : '+(ESSP?'OUI':'NON');
+  var nb=$('newblock'), ind=$('cardind'), ca=$('cardassign'), cb=$('closebox'), pp=$('progplan'), sim=$('cardsim');
+  if(!nb||!ind||!ca||!pp||!sim)return;
+  var lk=ESSP&&asgStarted()&&!ASGUNL;
+  if(lk){ p.insertBefore(cb,sim); p.insertBefore(ind,sim); p.insertBefore(pp,sim); p.insertBefore(ca,sim);
+    var box=$('essclo'); if(!box){ ind.insertAdjacentHTML('beforeend','<div id="essclo" class="btnrow" style="margin-top:10px;flex-wrap:wrap"></div>'); box=$('essclo'); }
+    if(nb.parentNode!==box){ box.appendChild(nb); box.insertAdjacentHTML('beforeend','<p class="note" style="flex:1 1 100%;margin:4px 0 0">Clôturer : archive le bilan du bloc, fixe la référence de départ du bloc suivant et propose un deload ; rien n’est effacé, et le bloc se rouvre tant que rien n’est noté dans le suivant.</p>'); } }
+  else { p.insertBefore(ca,sim); p.insertBefore(cb,sim); p.insertBefore(pp,sim); p.insertBefore(ind,sim);
+    var gb=$('print'); if(gb&&nb.parentNode!==gb.parentNode)gb.parentNode.appendChild(nb); var bx=$('essclo'); if(bx)bx.remove(); }
+  if(ESSP&&ESSPLK!==lk){ S.fold=S.fold||{}; S.fold['c:cardassign']=lk?1:0; if(lk)S.fold['c:cardind']=0; ESSPLK=lk; try{ applyFolds(); }catch(_){} }
+  if(!ESSP)ESSPLK=null;
+}
+function essDlDone(){ return !!(S.done&&Object.keys(S.done).some(function(k){ return /^-1\|/.test(k)&&S.done[k]; })); }
+function essPfShort(pch){   /* pch : [{w,lab,d,l}] */
+  var names=[], dates=[]; pch.forEach(function(c){ (c.l||[]).forEach(function(n){ if(names.indexOf(n)<0)names.push(n); }); var t=frDate(c.d).replace(/\/\d{4}$/,''); if(dates.indexOf(t)<0)dates.push(t); });
+  var nm=names.length>1?names.slice(0,-1).join(', ')+' et '+names[names.length-1]:names[0]||'Réglages';
+  return '⚑ '+esc(nm)+' changé'+(names.length>1?'s':'')+' le '+dates.join(', ');
+}
+/* ---- Mouvements ---- */
+var ESSMQ='', ESSMED={}, ESSMDEL=null, ESSMREN=null, ESSMERR='';
+function essLastUse(i){ var L=S.lifts[i], d=''; (S.log||[]).forEach(function(e){ if(e&&(e.li===i||e.lift===L.name)&&e.state!=='skip'&&e.date>d)d=e.date; }); return d; }
+function essNLog(i){ var L=S.lifts[i]; return (S.log||[]).filter(function(e){ return e&&(e.li===i||e.lift===L.name); }).length; }
+function essBlockOrd(){ var o=[]; try{ buildPlan(); }catch(_){} (PLAN||[]).forEach(function(wk){ if(wk.w<0)return; wk.days.forEach(function(d){ d.lines.forEach(function(x){ if(o.indexOf(x.li)<0)o.push(x.li); }); }); }); return o; }
+function essLastE(i){ var es=(S.log||[]).filter(function(e){ return e&&e.li===i&&e.state&&e.state!=='skip'&&e.sets&&e.sets.some(function(v){return v!=null;}); }); if(!es.length)return null; es.sort(byDateDesc); return es[0]; }
+function essLiftSum(i){
+  var L=S.lifts[i], e=essLastE(i), h='';
+  if(e)h+=kvH('Dernière série','<b>'+(ldMulti(e)?ldTxt(L,e,S.sep,loadLab,ldH,uM(L)):ldH(loadLab(L,e.load))+' '+S.sep+' '+(e.sets||[]).map(function(v){return v==null?'—':v;}).join('/')+uM(L))+'</b>',e.date?'le '+lisDt(e.date):'');
+  else h+=kvH('Dernière série','aucune');
+  if(!L.noRef&&!isU(L)){ try{ h+=L.useBw?kvH('1RM estimé','<b>'+F(rnd(rmOf(L)-eff(L),0.25))+' kg</b> de lest','au PdC du jour'):kvH('1RM estimé','<b>'+F(rnd(rmOf(L)-eff(L)+bwZ(L),0.25))+' kg</b>',''); }catch(_){} }
+  var P=L.prog, t=P&&tplOf(P.tpl);
+  if(t&&P.tpl!=='off'){ var ds=[]; (PLAN||[]).forEach(function(wk){ if(wk.w<0)return; wk.days.forEach(function(d){ if(d.lines.some(function(x){return x.li===i;})&&ds.indexOf(d.label)<0)ds.push(d.label); }); });
+    h+=kvH('Dans ce bloc',esc(t.name),ds.join(', ')); }
+  else h+=kvH('Dans ce bloc','non');
+  if(P&&HELMS[P.tpl]&&P.hStart==='man'&&P.hMan!=null)h+='<p class="note" style="margin:6px 0 0">Le bloc part du <b>1RM manuel '+F(P.hMan)+' kg</b> de lest (Programme › '+esc(L.name)+'). La « Réf. » de la fiche est un repère (Charges, autres gabarits) : la changer ne change pas les charges du bloc.</p>';
+  return '<div class="lisf esssum">'+h+'</div>';
+}
+function essLiftsAfter(){
+  var ll=$('liftlist'); if(!ll)return;
+  var pg=$('p-lifts'); if(pg)pg.classList.toggle('ess236',!!ESSM);
+  var b=$('essMtog'); if(b)b.textContent='Essai Mouvements : '+(ESSM?'OUI':'NON');
+  if(!ESSM)return;
+  var cards=Array.prototype.slice.call(ll.children), ord=essBlockOrd(), lim=new Date(Date.now()-90*864e5).toISOString().slice(0,10), G={b:[],o:[],v:[],z:[]};
+  cards.forEach(function(c,i){
+    var L=S.lifts[i]; if(!L)return; var h=c.querySelector('h2');
+    if(h)h.setAttribute('data-fk','M:'+L.name); c.setAttribute('data-fdef','1');
+    c.setAttribute('data-ename',String(L.name).toLowerCase());
+    /* fiche : résumé en lecture, réglages derrière « Modifier » */
+    var ed=document.createElement('div'); ed.className='essed'; if(!ESSMED[i])ed.hidden=true;
+    while(h&&h.nextSibling)ed.appendChild(h.nextSibling);
+    var nf=ed.querySelector('[data-f="name"]'); if(nf&&nf.closest('.field'))nf.closest('.field').remove();
+    var del=ed.querySelector('[data-del]'), adv=ed.querySelector('details.adv');
+    if(del){ var row=del.closest('.btnrow'); if(row)row.remove(); }
+    if(adv&&S.lifts.length>1){ var n=essNLog(i);
+      adv.insertAdjacentHTML('beforeend',ESSMDEL===i?'<div class="flag" style="margin-top:8px">Supprimer « '+esc(L.name)+' »'+(n?' et ses <b>'+n+' série'+(n>1?'s':'')+'</b> enregistrée'+(n>1?'s':''):' (aucune série enregistrée)')+' ?<div class="btnrow"><button class="act mini" data-essdelok="'+i+'">Supprimer</button><button class="act ghost mini" data-essdelno="1">Annuler</button></div></div>'
+        :'<div class="btnrow" style="margin-top:8px"><button class="act ghost mini" data-essdel="'+i+'">Supprimer ce mouvement…</button></div>'); }
+    var ren='<div class="essren" style="margin:0 0 8px">'+(ESSMREN===i?'<div class="row"><div class="field w"><label>Nouveau nom</label><input type="text" id="essrenin" value="'+esc(L.name)+'"></div></div>'+
+      (/^(tractions|dips)$/i.test(String(L.name).trim())?'<p class="note">L’analyse vidéo reconnaît « Tractions » et « Dips » par leur nom : à ne renommer qu’en connaissance de cause.</p>':'')+
+      (ESSMERR?'<p class="note" style="color:var(--warn)">'+ESSMERR+'</p>':'')+'<div class="btnrow"><button class="act mini" data-essrenok="'+i+'">Renommer</button><button class="act ghost mini" data-essrenno="1">Annuler</button></div>'
+      :'<button class="act ghost mini" data-essren="'+i+'">Renommer…</button>'+(L.alias&&L.alias.length?' <span class="note">anciens noms : '+esc(L.alias.join(', '))+'</span>':''))+'</div>';
+    ed.insertAdjacentHTML('afterbegin',ren);
+    var sm=document.createElement('div'); sm.innerHTML=essLiftSum(i)+'<div class="btnrow" style="margin:6px 0 0"><button class="act ghost mini" data-essed="'+i+'">'+(ESSMED[i]?'Fermer les réglages':'Modifier')+'</button></div>';
+    c.appendChild(sm.firstChild); c.appendChild(sm.firstChild); c.appendChild(ed);
+    var inb=L.prog&&L.prog.tpl!=='off'&&ord.indexOf(i)>=0, lu=essLastUse(i);
+    (inb?G.b:!lu?G.z:lu<lim?G.v:G.o).push({c:c,i:i,lu:lu});
+  });
+  G.b.sort(function(a,z){ return ord.indexOf(a.i)-ord.indexOf(z.i); });
+  [G.o,G.v].forEach(function(g){ g.sort(function(a,z){ return a.lu<z.lu?1:a.lu>z.lu?-1:0; }); });
+  var q=ESSMQ.trim().toLowerCase(), grp=[['b','Dans ce bloc',0],['o','Autres',0],['v','Pas utilisés depuis 3 mois',1],['z','Vides',1]];
+  ll.innerHTML='<div class="field w" style="margin:0 0 10px"><label for="essmq">Chercher un mouvement</label><input type="search" id="essmq" value="'+esc(ESSMQ)+'" placeholder="nom…" autocomplete="off"></div>';
+  grp.forEach(function(gg){ var g=G[gg[0]]; if(!g.length)return;
+    var fk='essm:'+gg[0], shut=!q&&(S.fold&&S.fold[fk]!=null?!!S.fold[fk]:!!gg[2]);
+    var d=document.createElement('div'); d.className='essgrp'; d.setAttribute('data-essg',gg[0]);
+    d.innerHTML='<h3 class="essgh" role="button" tabindex="0" data-essgf="'+fk+'">'+(shut?'▸ ':'▾ ')+gg[1]+' <span class="note">('+g.length+')</span></h3>';
+    g.forEach(function(o){ if(shut)o.c.hidden=true; if(q&&o.c.getAttribute('data-ename').indexOf(q)<0)o.c.hidden=true; d.appendChild(o.c); });
+    ll.appendChild(d); });
+}
+function essRename(i,nv){
+  var L=S.lifts[i]; nv=String(nv||'').trim(); if(!L||!nv||nv===L.name)return;
+  if(S.lifts.some(function(X,j){ return j!==i&&String(X.name).trim().toLowerCase()===nv.toLowerCase(); })){ ESSMERR='Un autre mouvement porte déjà ce nom.'; return; }
+  var old=L.name, now=Date.now(); L.alias=(L.alias||[]).filter(function(a){return a!==nv;}); if(L.alias.indexOf(old)<0)L.alias.push(old);
+  L.name=nv;
+  (S.log||[]).forEach(function(e){ if(e&&e.li===i&&e.lift===old){ e.lift=nv; e.mt=now; } });
+  save(); renderAll();
+}
+document.addEventListener('click',function(ev){
+  var t=ev.target; if(!t||!t.closest)return;
+  var b=t.closest('#essStog,#essPtog,#essMtog');
+  if(b){ if(b.id==='essStog'){ ESSS=!ESSS; try{ localStorage.setItem('cp-essai-seance',ESSS?'1':'0'); }catch(_){} }
+    else if(b.id==='essPtog'){ ESSP=!ESSP; try{ localStorage.setItem('cp-essai-prog',ESSP?'1':'0'); }catch(_){} }
+    else { ESSM=!ESSM; try{ localStorage.setItem('cp-essai-mouv',ESSM?'1':'0'); }catch(_){} }
+    renderAll(); return; }
+  var m=t.closest('[data-essed],[data-essren],[data-essrenok],[data-essrenno],[data-essdel],[data-essdelok],[data-essdelno],[data-essgf]');
+  if(!m||!m.closest('#liftlist'))return;
+  var d=m.dataset;
+  if(d.essed!=null){ ESSMED[+d.essed]=!ESSMED[+d.essed]; renderLifts(); applyFolds(); }
+  else if(d.essren!=null){ ESSMREN=+d.essren; ESSMED[+d.essren]=1; renderLifts(); applyFolds(); var x=$('essrenin'); if(x){ x.focus(); x.select(); } }
+  else if(d.essrenok!=null){ var v=$('essrenin')?$('essrenin').value:''; ESSMERR=''; essRename(+d.essrenok,v); if(!ESSMERR)ESSMREN=null; renderLifts(); applyFolds(); }
+  else if(d.essrenno!=null){ ESSMREN=null; ESSMERR=''; renderLifts(); applyFolds(); }
+  else if(d.essdel!=null){ ESSMDEL=+d.essdel; ADVOPEN[+d.essdel]=true; renderLifts(); applyFolds(); }
+  else if(d.essdelok!=null){ var k=+d.essdelok; ESSMDEL=null; deleteLift(k); }
+  else if(d.essdelno!=null){ ESSMDEL=null; renderLifts(); applyFolds(); }
+  else if(d.essgf){ S.fold=S.fold||{}; var g=m.closest('.essgrp'), shut=!!(g&&g.querySelector('.liftcard:not([hidden])')); S.fold[d.essgf]=shut?1:0; save(); ESSMQ=''; renderLifts(); applyFolds(); }
+});
+document.addEventListener('input',function(ev){ var t=ev.target; if(!t||t.id!=='essmq')return; ESSMQ=t.value; var q=ESSMQ.trim().toLowerCase();
+  Array.prototype.forEach.call(document.querySelectorAll('#liftlist .liftcard'),function(c){ c.hidden=!!q&&c.getAttribute('data-ename').indexOf(q)<0; });
+  if(!q){ renderLifts(); applyFolds(); var x=$('essmq'); if(x)x.focus(); } });
+
+function essPfDay(day){   /* v236 : ⚑ en Séance, seulement si la séance contient un mouvement changé, en une ligne */
+  var c=day.pfch; if(!ESSS)return pfNoteHTML(c);
+  var nm=day.lines.map(function(x){ return S.lifts[x.li]&&S.lifts[x.li].name; }), l=(c.l||[]).filter(function(n){ return nm.indexOf(n)>=0; });
+  if(c.l&&c.l.length&&!l.length)return '';
+  return '<p class="note pfnote">'+essPfShort([{d:c.d,l:l.length?l:c.l}])+'</p>';
+}
 function renderAll(){
   applyTheme();
   /* filet : si aucune page n'est marquee active, on ouvre la premiere */
@@ -15303,7 +15501,7 @@ if(simpleOn()&&curTab()==='charges')goTab('today');
 (function(){   /* lot 78 (P1) : Bloc en cours = le programme, puis Où en est le bloc, puis Réglages du bloc */
   var p=$('p-prog'); try{ p.insertBefore($('cardassign'),$('cardsim')); }catch(e){}
 })();
-['prog','charges','data','velo','lifts'].forEach(applyOrder);
+['prog','charges','data','velo','lifts'].forEach(applyOrder); essProgAfter();   /* v236 */
 setTimeout(function(){ inboxPull(); if(S.m90n){ msgBar(S.m90n+' rattachement'+(S.m90n>1?'s':'')+' automatique'+(S.m90n>1?'s':'')+' défait'+(S.m90n>1?'s':'')+' : charge différente (Données › Vitesse)'); delete S.m90n; save(); } },400);   /* lot 90 */
 progView();   /* lot 78 */
 $('pseg').addEventListener('click',function(e){
