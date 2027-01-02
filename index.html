@@ -332,7 +332,12 @@ html,body{overflow-x:clip}
 .lpd b{font-weight:600;color:inherit}
 .dt .line .nm{font-size:13.5px}
 .dt .line .pr{font-size:19px}
-.line:has(.sdjsum){flex-wrap:wrap}.line .sdjsum{flex:1 0 100%;white-space:normal;font:500 13.5px/1.35 var(--txt);color:var(--muted);margin-top:2px}.line .sdjsum b{color:var(--fg,inherit)}   /* v224 */
+.line:has(.sdjsum),.line:has(.sdjc){flex-wrap:wrap}
+.line .sdjc{flex:1 0 100%;white-space:normal;margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(128,128,128,.12);font:500 14px/1.3 var(--txt);cursor:default}
+.sdjc-r{padding:4px 0 6px;border-bottom:1px solid rgba(128,128,128,.25)}.sdjc-r:last-child{border-bottom:0}.sdjc-k{margin-bottom:3px}
+.sdjc-b{display:flex;align-items:center;gap:8px;margin:2px 0}.sdjc-l{width:5.6em;font-size:12.5px;color:var(--muted)}.sdjc-v{min-width:3em;text-align:right;font:600 16px/1 var(--num)}
+.sdjb{flex:1 1 auto;height:12px;border-radius:6px;background:rgba(128,128,128,.18);overflow:hidden}.sdjbf{display:block;height:100%;border-radius:6px;background:#8fa3c8}
+.sdjbf.vsok{background:#5cc98a}.sdjbf.vswarn{background:#f0a040}.sdjbf.sdjbp{background:rgba(160,160,160,.55)}.sdjc-t{font-size:13.5px;margin-top:2px}.sdjc-d{padding:6px 0 4px;font-size:15.5px;border-bottom:1px solid rgba(128,128,128,.25)}   /* v237 */.line .sdjsum{flex:1 0 100%;white-space:normal;font:500 13.5px/1.35 var(--txt);color:var(--muted);margin-top:2px}.line .sdjsum b{color:var(--fg,inherit)}   /* v224 */
 .sdjvh{margin:8px 0 2px;font-weight:700}.sdjv{margin:0 0 6px}.sdjvr{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:3px 0;border-bottom:1px solid rgba(128,128,128,.25)}
 .sdjvk{min-width:5.5em;color:var(--muted)}.sdjvv{font:600 17px/1.2 var(--num)}.sdjvt{flex:1 1 auto;font-size:14px}.sdjvd summary{margin-top:2px}   /* v224 */
 .line .pr .tq{display:block;margin-top:4px;font:600 11.5px/1.15 var(--txt);color:var(--muted);text-align:right;white-space:nowrap}   /* v200 */
@@ -1595,7 +1600,7 @@ var num=function(v,fb){
   return isFinite(n)?n:fb;
 };
 var RC=30/29, SCHEMA=4, BW0=85.5;   /* N6 (C1) : PdC par défaut avant la première pesée connue. Schéma 4 : voir load() */
-var APPV='v236';   /* lot 74 */
+var APPV='v237';   /* lot 74 */
 var PALS={'1':'1, Ardoise','2':'2, Piste de nuit','A':'A, Granit','B':'B, Sous-bois','C':'C, Encre et cuivre'}, PALORD=['1','2','A','B','C'];   /* lot 63 */   /* a changer avec CACHE dans sw.js a chaque mise en ligne */
 var DAYN={dim:0,lun:1,mar:2,mer:3,jeu:4,ven:5,sam:6};
 var DAYFULL={dim:'dimanche',lun:'lundi',mar:'mardi',mer:'mercredi',jeu:'jeudi',ven:'vendredi',sam:'samedi'};
@@ -3604,7 +3609,7 @@ function sglEtaOf(L){ var P=L.prog; if(P.sglEta!=null)return P.sglEta; return sg
    (garder, +2,5 / +5 kg et nouveau single, ou s'arrêter), dans des garde-fous réglables (S.sdjSet).
    L'entrée de la ligne garde le DERNIER single (l'e1RM du jour se calcule dessus) ; les singles d'avant vont dans e.sgx.
    S.sdj[warmKey(li)] = {w:{q:1} paliers faits, dip:-1|0|1 ressenti de la jauge des dips, nx:charge du single suivant demandé}. */
-var SDJ0={jN:3,jSeuil:0.07,jRep1:0,pas:2.5,pasD:2.5,marge:0.04,saut:0,max:1,plaf:2.5,plafDe:'prevu',dEcart:1.5,repli:1,v55:0.425,pente:0.02};
+var SDJ0={jN:1,jSeuil:0.07,jRep1:0,pas:2.5,pasD:2.5,marge:0.04,saut:0,max:1,plaf:2.5,plafDe:'prevu',dEcart:1.5,repli:1,v55:0.425,pente:0.02};
 function sdjSet(){ var o={}, s=S.sdjSet||{}; for(var k in SDJ0)o[k]=(s[k]!=null&&s[k]!=='')?s[k]:SDJ0[k]; return o; }
 function sdjOn(){ return !(S.sdjSet&&S.sdjSet.off); }
 function v3(x){ return Number(Number(x).toFixed(3)).toString().replace('.',','); }
@@ -3635,7 +3640,7 @@ document.addEventListener('click',function(ev){ var a=ev.target.closest&&ev.targ
   if(p)try{ sessionStorage.setItem('sdjRet',JSON.stringify({k:p.dataset.panel,t:Date.now()})); }catch(_){} },true);
 function sdjRetour(){
   var r=null; try{ r=JSON.parse(sessionStorage.getItem('sdjRet')||'null'); sessionStorage.removeItem('sdjRet'); }catch(_){ r=null; }
-  if(!r||!r.k||Date.now()-r.t>30*60000||document.querySelector('[data-panel]')||!$('p-today').classList.contains('on'))return;
+  if(!r||!r.k||Date.now()-r.t>120*60000||document.querySelector('[data-panel]')||!$('p-today').classList.contains('on'))return;
   var l=Array.prototype.filter.call($('todayout').querySelectorAll('.line[data-key]'),function(x){return x.dataset.key===r.k;})[0];
   if(l){ openPanel(l,r.k); if(typeof panelTop==='function')panelTop(l); }
 }
@@ -3662,22 +3667,50 @@ function sdjJourV(mv,date){
   return out.sort(function(a,b){ return (b.jg-a.jg)||(a.ld-b.ld); });
 }
 function sdjTag(o){ if(o.ref==null)return null; var d=o.v-o.ref, sj=+sdjSet().jSeuil;
-  return d<-sj?{c:'vswarn',t:'plus lente'}:d>sj?{c:'vsok',t:'plus rapide'}:{c:'',t:'comme d\'habitude'}; }
+  return d<-sj?{c:'vswarn',t:'plus lente'}:d>sj?{c:'vsok',t:'plus rapide'}:{c:'',t:'comme la dernière fois'}; }
 function sdjJourH(mv,date,court){
   var l=sdjJourV(mv,date); if(!l.length)return '';
   if(court)return l.map(function(o){ var g=sdjTag(o);
     return (o.jg?'Jauge ':'')+F(o.ld)+' kg <b>'+v2(o.v)+'</b>'+(g?' ('+v2(o.ref)+') <b class="'+g.c+'">'+g.t+'</b>':''); }).join(' · ');
   return '<div class="sdjv">'+l.map(function(o){ var g=sdjTag(o);
     return '<div class="sdjvr"><span class="sdjvk">'+(o.jg?'Jauge ':'')+F(o.ld)+' kg</span><span class="sdjvv"><b>'+v2(o.v)+'</b> m/s</span>'+
-      '<span class="sdjvt">'+(g?'habituel '+v2(o.ref)+' · <b class="'+g.c+'">'+g.t+'</b>':'pas de vidéo d\'avant')+'</span></div>'; }).join('')+
+      '<span class="sdjvt">'+(g?'dernière fois '+v2(o.ref)+' · <b class="'+g.c+'">'+g.t+'</b>':'pas de vidéo d\'avant')+'</span></div>'; }).join('')+
     '<details class="sdjvd"><summary class="note">Détails</summary><p class="note">'+l.map(function(o){ return F(o.ld)+' kg : '+o.n+' rep'+(o.n>1?'s':'')+' filmée'+(o.n>1?'s':'')+(o.dt?' ('+o.dt+')':'')+
       (o.nr?', comparée à '+o.nr+' séance'+(o.nr>1?'s':'')+' ('+o.dates.map(frDate).join(', ')+')':''); }).join(' ; ')+
     '. Vitesse moyenne des 2 premières reps, seuil ± '+F(+sdjSet().jSeuil)+' m/s. Seule la jauge propose de changer la charge ; le reste est là pour que vous jugiez.</p></details></div>';
 }
-function sdjLineSum(x){   /* résumé sur la ligne du single, sans ouvrir le panneau */
-  if(!sdjOn()||x.tg!=='single')return ''; var L=S.lifts[x.li]; if(!L)return '';
-  var e=entryOf(x.key), date=(e&&e.date)||todayISO();
-  var h=sdjJourH(sglDip(L)?'dips':'tractions',date,1); return h?'<span class="sdjsum">🎥 '+h+'</span>':'';
+/* v237 (Luka, 02/01) : carte sous la ligne du single, dans la Séance du jour, dès qu'une vidéo est analysée :
+   chaque palier filmé (l'avant-dernier et la jauge) comparé à la fois précédente à la même charge, en barres ;
+   la charge du single qui en découle (verdict de la jauge, le même que dans le single guidé) ; puis chaque single
+   filmé : vitesse, cible, verdict et suite. Même calcul que le single guidé (SDJSUM rempli par sdjPanel). */
+var SDJSUM={};
+function sdjBar(v,mx,cl){ var w=Math.max(4,Math.min(100,Math.round(v/mx*100))); return '<span class="sdjb"><span class="sdjbf '+(cl||'')+'" style="width:'+w+'%"></span></span>'; }
+function f2sdj(x){ return x==null?'—':(+x).toFixed(2).replace('.',','); }
+function sdjLineSum(x){
+  if(!sdjOn()||x.tg!=='single'||x.load==null)return ''; var L=S.lifts[x.li]; if(!L)return '';
+  try{ sdjPanel(x,x.key); }catch(_){ return ''; }
+  var M=SDJSUM[x.key]; if(!M)return '';
+  var mv=M.dip?'dips':'tractions', l=sdjJourV(mv,M.date), h='';
+  l.slice().sort(function(a,b){ return a.ld-b.ld; }).forEach(function(o){
+    var g=sdjTag(o), mx=Math.max(o.v,o.ref||0)*1.15||1, d=o.ref!=null?o.v-o.ref:null;
+    h+='<div class="sdjc-r"><div class="sdjc-k">'+(o.jg?'<b>Jauge</b> ':'Palier ')+F(o.ld)+' kg'+(o.dt?' <span class="vswarn">⚠</span>':'')+'</div>'+
+      '<div class="sdjc-b"><span class="sdjc-l">aujourd\'hui</span>'+sdjBar(o.v,mx,g?g.c:'')+'<b class="sdjc-v">'+f2sdj(o.v)+'</b></div>'+
+      (o.ref!=null?'<div class="sdjc-b"><span class="sdjc-l">'+frDate(o.dates[0]).slice(0,5)+'</span>'+sdjBar(o.ref,mx,'sdjbp')+'<span class="sdjc-v">'+f2sdj(o.ref)+'</span></div>'+
+        '<div class="sdjc-t"><b class="'+(g?g.c:'')+'">'+(d>0?'▲ ':d<0?'▼ ':'')+(d>=0?'+':'−')+f2sdj(Math.abs(d))+' m/s · '+g.t+'</b></div>':'<div class="sdjc-t note">pas de vidéo d\'avant à cette charge</div>')+'</div>';
+  });
+  var dec='';
+  if(!M.dip&&M.known){ var dd=M.dep-M.prevu;
+    dec='<div class="sdjc-d">→ Single à <b>'+loadKg(L,M.dep)+'</b>'+(Math.abs(dd)<0.01?' <span class="note">(charge prévue)</span>':' <b class="'+(dd>0?'vsok':'vswarn')+'">('+(dd>0?'+':'−')+F(Math.abs(dd))+' kg sur le prévu)</b>')+'</div>'; }
+  else if(M.dip&&M.dipV!=null){ var d2=M.dep-M.prevu; dec='<div class="sdjc-d">→ Single à <b>'+loadKg(L,M.dep)+'</b> <span class="note">(selon votre ressenti de la jauge)</span></div>'; }
+  var sg='';
+  M.sg.forEach(function(o){ var dd=o.v!=null?o.v-M.vt:null, cl=dd==null?'':Math.abs(dd)<=M.marge?'vsok':dd<0?'vswarn':'vsok';
+    sg+='<div class="sdjc-r"><div class="sdjc-k"><b>Single '+o.n+'</b> '+F(o.load)+' kg</div>'+
+      (o.v!=null?'<div class="sdjc-b"><span class="sdjc-l">vitesse</span>'+sdjBar(o.v,Math.max(o.v,M.vt+M.marge)*1.15,cl)+'<b class="sdjc-v">'+f2sdj(o.v)+'</b></div>'+
+        '<div class="sdjc-b"><span class="sdjc-l">cible</span>'+sdjBar(M.vt,Math.max(o.v,M.vt+M.marge)*1.15,'sdjbp')+'<span class="sdjc-v">'+f2sdj(M.vt)+'</span></div>':
+        (o.rpe!=null?'<div class="sdjc-t">RPE noté '+F(o.rpe)+' · visé '+F(M.rpeC)+'</div>':''))+
+      '<div class="sdjc-t">'+o.a+(o.nx!=null?' → <b>refaites un single à '+loadKg(L,o.nx)+'</b>':'')+'</div></div>'; });
+  if(!h&&!sg&&!dec)return '';
+  return '<div class="sdjc" data-sdjc="'+x.key+'">'+h+dec+sg+'</div>';
 }
 function sdjDipJauge(date,J,lien){
   if(J==null)return '';
@@ -3685,7 +3718,7 @@ function sdjDipJauge(date,J,lien){
   if(D.t==null) h=D.why?'<b class="vswarn">Vidéo trouvée mais pas lue comme la jauge</b> : '+D.why+'.':'Vous pouvez aussi la filmer : <a class="linkbtn" href="'+lien+'&w='+J+'&r=2">Analyser ›</a> (indication seulement).';
   else { h='Vidéo de la jauge : <b>'+v2(D.t)+' m/s</b>'+(D.dt?' <span class="vswarn">('+D.dt+')</span>':'');
     if(!D.n) h+=' · pas encore de jauge d\'avant à '+F(J)+' kg mesurée de la même façon : la comparaison viendra aux prochaines séances.';
-    else { var d=D.t-D.ref; h+=' contre '+v2(D.ref)+' d\'habitude ('+D.n+' dernière'+(D.n>1?'s':'')+') : '+(Math.abs(d)<0.05?'comme d\'habitude':d>0?'plus rapide':'plus lente')+'.'; }
+    else { var d=D.t-D.ref; h+=' contre '+v2(D.ref)+' la dernière fois ('+D.n+' dernière'+(D.n>1?'s':'')+') : '+(Math.abs(d)<0.05?'comme la dernière fois':d>0?'plus rapide':'plus lente')+'.'; }
     h+=' <span class="muted">Indication seulement : votre ressenti décide.</span>'; }
   return '<p class="note" style="margin:2px 0 4px">'+h+'</p>';
 }
@@ -3713,8 +3746,8 @@ function sdjPanel(x,k){
     if(JT.t!=null){ known=true;
       if(JT.n<1){ verd='Jauge analysée ('+v2(JT.t)+' m/s) ; pas encore de jauge d\'avant pour comparer : charge prévue'; }
       else { var d=JT.t-JT.ref, sj=+c.jSeuil; dep=d<-sj?x.load-pas:d>sj?x.load+pas:x.load;
-        verd=d<-sj?'Jauge plus lente que d\'habitude : <b class="vswarn">jour moins bon</b>, on commence un peu plus léger':d>sj?'Jauge plus rapide que d\'habitude : <b class="vsok">bon jour</b>, on commence un peu plus lourd':'Jauge comme d\'habitude : <b>jour normal</b>, charge prévue';
-        verd+=' <span class="muted">('+v2(JT.t)+' m/s contre '+v2(JT.ref)+' d\'habitude)</span>'+(JT.dt?'<br><span class="vswarn">'+JT.dt+'</span>':'');
+        verd=d<-sj?'Jauge plus lente que la dernière fois : <b class="vswarn">jour moins bon</b>, on commence un peu plus léger':d>sj?'Jauge plus rapide que la dernière fois : <b class="vsok">bon jour</b>, on commence un peu plus lourd':'Jauge comme la dernière fois : <b>jour normal</b>, charge prévue';
+        verd+=' <span class="muted">('+v2(JT.t)+' m/s contre '+v2(JT.ref)+' la dernière fois)</span>'+(JT.dt?'<br><span class="vswarn">'+JT.dt+'</span>':'');
         why='Jauge '+v3(JT.t)+' m/s ('+(JT.dt||'moyenne des 2 reps')+(+c.jRep1?' ; ici rep 1':'')+') contre '+v3(JT.ref)+' (moyenne des '+JT.n+' dernières, '+JT.dates.map(frDate).join(', ')+') : écart '+(d>=0?'+':'−')+v3(Math.abs(d))+' m/s, seuil '+F(sj)+'.';
         if(JT.x){ var xx=JT.x, xr=JT.xr, sg=function(z){ return z==null?'—':(z>=0?'+':'−')+v3(Math.abs(z)); };
           why+=' Autres repères, pas encore pris en compte : course '+(xx.h!=null?F(Math.round(xx.h))+' cm':'—')+(xr.h!=null?' (habituelle '+F(Math.round(xr.h))+')':'')+
@@ -3725,7 +3758,7 @@ function sdjPanel(x,k){
   /* singles faits */
   var hist=has?(e.sgx||[]).concat([{load:+e.load,rir:e.rir,reps:+e.sets[0]}]):[];
   var cap=rnd((c.plafDe==='depart'?dep:x.load)+(+c.plaf),L.step), maxN=1+Math.max(0,Math.round(+c.max));
-  var rows=[], act=null, pend=0, fin='', whyS=[];
+  var rows=[], act=null, pend=0, fin='', whyS=[], sgS=[];
   hist.forEach(function(s,i){
     var last=i===hist.length-1, rpe=s.rir!=null?10-s.rir:null, vv=!dip?sdjVit(L,x.key,s.load,date):null, a='', nx=null, w2='';
     if(s.reps<1){ a='<b class="vswarn">raté</b> : on s\'arrête là'; fin='stop'; }
@@ -3743,12 +3776,14 @@ function sdjPanel(x,k){
       else if(nx>cap){ if(s.load+0.001<cap)nx=cap; else { a+=', mais on est au plafond ('+loadKg(L,cap)+') : terminé'; nx=null; fin='ok'; } }
     }
     if(!last){ nx=null; fin=''; }
+    sgS.push({n:i+1,load:s.load,v:vv?vv.v:null,rpe:rpe,a:a,nx:last?nx:null});   /* v237 : pour la carte de la Séance du jour */
     rows.push('<div class="note" style="margin:2px 0">Single '+(i+1)+' à '+loadKg(L,s.load)+' : '+a+(last&&nx!=null?' → <b>refaites un single à '+loadKg(L,nx)+'</b>':'')+'</div>');
     if(w2)whyS.push('Single '+(i+1)+' : '+w2.slice(3)+'.');
     if(last)act=nx;
   });
   var cur=!hist.length?dep:(act!=null?act:null), nRec=hist.length;
   if(cur==null&&hist.length&&pend){ cur=hist[hist.length-1].load; nRec=hist.length-1; }
+  SDJSUM[x.key]={L:L,dip:dip,prevu:x.load,dep:dep,known:known,dipV:st.dip,sg:sgS,next:act,fin:fin,pend:pend,vt:vt,marge:+c.marge,rpeC:rpeC,date:date};   /* v237 */
   var stp=hist.length?3:(known||jgDone?2:1);
   /* rendu */
   var ok='<b class="vsok">✓</b> ', h='<div class="sdjp" style="border-left:3px solid var(--acc,#888);padding:4px 0 6px 10px;margin:6px 0 10px">'+
